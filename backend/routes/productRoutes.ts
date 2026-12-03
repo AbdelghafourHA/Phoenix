@@ -1,0 +1,91 @@
+import { Router } from "express";
+import {
+  createProduct,
+  getAllProducts,
+  getSingleProduct,
+  getBrands,
+  updateProduct,
+  deleteProduct,
+  bulkDeleteProducts,
+  bulkUpdateProductStatus,
+  applyDiscount,
+  toggleProductFeatured,
+  getMyCategoryIds,
+} from "../controllers/productController";
+import { validate } from "../middlewares/validate";
+import {
+  createProductSchema,
+  updateProductSchema,
+} from "../validators/productValidator";
+import {
+  protect,
+  restrictTo,
+  optionalAuth,
+} from "../middlewares/authMiddleware";
+import { validateObjectId } from "../middlewares/validateObjectId";
+
+const router = Router();
+
+// 1. Public Routes
+router.get("/", optionalAuth, getAllProducts);
+// Must stay ABOVE "/:id", otherwise "brands" would be read as an id
+router.get(
+  "/brands",
+  (_req, res, next) => {
+    res.set(
+      "Cache-Control",
+      "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
+    );
+    next();
+  },
+  getBrands
+);
+// Seller only. Also ABOVE "/:id" for the same reason
+router.get("/my-categories", protect, restrictTo("seller"), getMyCategoryIds);
+router.get("/:id", validateObjectId(), optionalAuth, getSingleProduct);
+
+// 2. Protected Routes
+router.use(protect);
+
+router.patch("/discounts", restrictTo("seller"), applyDiscount);
+
+// Publish / move to draft for several products (seller: own products, admin: any)
+router.patch(
+  "/bulk-status",
+  restrictTo("seller", "super-admin"),
+  bulkUpdateProductStatus
+);
+
+// Bulk delete must be registered before /:id.
+router.delete("/bulk", restrictTo("seller", "super-admin"), bulkDeleteProducts);
+
+router.post(
+  "/",
+  restrictTo("seller", "super-admin"),
+  validate(createProductSchema),
+  createProduct
+);
+
+router.put(
+  "/:id",
+  validateObjectId(),
+  restrictTo("seller", "super-admin"),
+  validate(updateProductSchema),
+  updateProduct
+);
+
+router.delete(
+  "/:id",
+  validateObjectId(),
+  restrictTo("seller", "super-admin"),
+  deleteProduct
+);
+
+router.put(
+  "/:id/featured",
+  validateObjectId(),
+  restrictTo("super-admin"),
+  toggleProductFeatured
+);
+
+export default router;

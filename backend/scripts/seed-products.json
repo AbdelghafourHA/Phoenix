@@ -1,0 +1,662 @@
+[
+  {
+    "name": "قميص قطني رجالي كلاسيك",
+    "description": "قميص رجالي من القطن الخالص بقصة مريحة، مناسب للعمل والمناسبات اليومية.",
+    "category": "fashion",
+    "subCategory": "clothing",
+    "audience": "men",
+    "brand": "Tassili",
+    "basePrice": 2800,
+    "options": [
+      {
+        "name": "المقاس",
+        "values": ["S", "M", "L", "XL"]
+      },
+      {
+        "name": "اللون",
+        "values": ["أبيض", "أزرق"]
+      }
+    ],
+    "stock": 25,
+    "isFeatured": true,
+    "ratings": 4.6,
+    "numReviews": 48
+  },
+  {
+    "name": "فستان سهرة نسائي أنيق",
+    "description": "فستان سهرة بقصة عصرية وقماش ناعم، يضفي إطلالة راقية في الأعراس والحفلات.",
+    "category": "fashion",
+    "subCategory": "clothing",
+    "audience": "women",
+    "brand": "Casbah",
+    "basePrice": 7500,
+    "options": [
+      {
+        "name": "المقاس",
+        "values": ["S", "M", "L"]
+      },
+      {
+        "name": "اللون",
+        "values": ["أسود", "أحمر"]
+      }
+    ],
+    "stock": 12,
+    "isFeatured": true,
+    "ratings": 4.8,
+    "numReviews": 65
+  },
+  {
+    "name": "جاكيت جينز للجنسين",
+    "description": "جاكيت جينز متين بتصميم كلاسيكي يناسب الرجال والنساء في جميع الفصول.",
+    "category": "fashion",
+    "subCategory": "clothing",
+    "audience": "unisex",
+    "brand": "Hoggar",
+    "basePrice": 6200,
+    "options": [
+      {
+        "name": "المقاس",
+        "values": ["M", "L", "XL"]
+      }
+    ],
+    "stock": 15,
+    "isFeatured": false,
+    "ratings": 4.3,
+    "numReviews": 22
+  },
+  {
+    "name": "حذاء رياضي رجالي للجري",
+    "description": "حذاء خفيف الوزن بنعل مرن وتهوية ممتازة، مثالي للجري والتمارين اليومية.",
+    "category": "fashion",
+    "subCategory": "shoes",
+    "audience": "men",
+    "brand": "Aurès Sport",
+    "basePrice": 9800,
+    "options": [
+      {
+        "name": "المقاس",
+        "values": ["41", "42", "43", "44"]
+      },
+      {
+        "name": "اللون",
+        "values": ["أسود", "رمادي"]
+      }
+    ],
+    "stock": 18,
+    "isFeatured": true,
+    "ratings": 4.5,
+    "numReviews": 91
+  },
+  {
+    "name": "حذاء نسائي بكعب عالٍ",
+    "description": "حذاء نسائي مريح بكعب متوسط وتصميم أنيق يناسب السهرات والعمل.",
+    "category": "fashion",
+    "subCategory": "shoes",
+    "audience": "women",
+    "brand": "Casbah",
+    "basePrice": 5600,
+    "options": [
+      {
+        "name": "المقاس",
+        "values": ["37", "38", "39", "40"]
+      }
+    ],
+    "stock": 14,
+    "isFeatured": false,
+    "ratings": 4.2,
+    "numReviews": 30
+  },
+  {
+    "name": "حقيبة يد جلدية نسائية",
+    "description": "حقيبة يد من الجلد الصناعي عالي الجودة بجيوب داخلية متعددة وإغلاق آمن.",
+    "category": "fashion",
+    "subCategory": "bags-accessories",
+    "audience": "women",
+    "brand": "Medina",
+    "basePrice": 8900,
+    "options": [
+      {
+        "name": "اللون",
+        "values": ["بني", "أسود", "بيج"]
+      }
+    ],
+    "stock": 10,
+    "isFeatured": true,
+    "ratings": 4.7,
+    "numReviews": 54
+  },
+  {
+    "name": "ساعة يد رجالية ستانلس ستيل",
+    "description": "ساعة رجالية مقاومة للماء بسوار من الستانلس ستيل وتصميم فاخر.",
+    "category": "fashion",
+    "subCategory": "watches-jewelry",
+    "audience": "men",
+    "brand": "Tassili",
+    "basePrice": 14500,
+    "options": [
+      {
+        "name": "اللون",
+        "values": ["فضي", "ذهبي"]
+      }
+    ],
+    "stock": 8,
+    "isFeatured": false,
+    "ratings": 4.4,
+    "numReviews": 27
+  },
+  {
+    "name": "عقد فضة عيار 925",
+    "description": "عقد من الفضة الخالصة عيار 925 بتصميم ناعم، هدية مثالية للمناسبات.",
+    "category": "fashion",
+    "subCategory": "watches-jewelry",
+    "audience": "women",
+    "brand": "Medina",
+    "basePrice": 6900,
+    "stock": 6,
+    "isFeatured": false,
+    "ratings": 4.9,
+    "numReviews": 38
+  },
+  {
+    "name": "هاتف ذكي 128 جيجا بشاشة AMOLED",
+    "description": "هاتف ذكي بشاشة AMOLED وكاميرا ثلاثية وبطارية تدوم يوماً كاملاً مع شحن سريع.",
+    "category": "electronics",
+    "subCategory": "phones-tablets",
+    "audience": null,
+    "brand": "Sahara Tech",
+    "basePrice": 62000,
+    "options": [
+      {
+        "name": "اللون",
+        "values": ["أسود", "أزرق"]
+      }
+    ],
+    "stock": 20,
+    "isFeatured": true,
+    "ratings": 4.5,
+    "numReviews": 112
+  },
+  {
+    "name": "حاسوب محمول 15.6 بوصة",
+    "description": "حاسوب محمول بمعالج حديث وشاشة Full HD، مناسب للدراسة والعمل والمهام اليومية.",
+    "category": "electronics",
+    "subCategory": "computers",
+    "audience": null,
+    "brand": "Sahara Tech",
+    "basePrice": 135000,
+    "options": [
+      {
+        "name": "الذاكرة",
+        "values": ["8GB", "16GB"]
+      }
+    ],
+    "stock": 9,
+    "isFeatured": true,
+    "ratings": 4.6,
+    "numReviews": 41
+  },
+  {
+    "name": "سماعات لاسلكية بلوتوث",
+    "description": "سماعات بلوتوث بعزل ضوضاء وبطارية تصل إلى 24 ساعة مع علبة شحن.",
+    "category": "electronics",
+    "subCategory": "tv-audio",
+    "audience": null,
+    "brand": "Sahara Tech",
+    "basePrice": 7900,
+    "options": [
+      {
+        "name": "اللون",
+        "values": ["أبيض", "أسود"]
+      }
+    ],
+    "stock": 40,
+    "isFeatured": false,
+    "ratings": 4.3,
+    "numReviews": 77
+  },
+  {
+    "name": "تلفاز ذكي 50 بوصة 4K",
+    "description": "تلفاز ذكي بدقة 4K ونظام تشغيل يدعم التطبيقات والبث، مع جهاز تحكم صوتي.",
+    "category": "electronics",
+    "subCategory": "tv-audio",
+    "audience": null,
+    "brand": "Hoggar Vision",
+    "basePrice": 78000,
+    "stock": 7,
+    "isFeatured": false,
+    "ratings": 4.4,
+    "numReviews": 33
+  },
+  {
+    "name": "شاحن سريع 65 واط",
+    "description": "شاحن سريع بمنفذين USB-C يشحن الهاتف والحاسوب المحمول بكفاءة وأمان.",
+    "category": "electronics",
+    "subCategory": "electronics-accessories",
+    "audience": null,
+    "brand": "Sahara Tech",
+    "basePrice": 3900,
+    "stock": 60,
+    "isFeatured": false,
+    "ratings": 4.6,
+    "numReviews": 120
+  },
+  {
+    "name": "حافظة هاتف شفافة مقاومة للصدمات",
+    "description": "حافظة شفافة بحواف مقواة تحمي الهاتف من السقوط دون أن تخفي تصميمه.",
+    "category": "electronics",
+    "subCategory": "electronics-accessories",
+    "audience": null,
+    "brand": "Sahara Tech",
+    "basePrice": 1200,
+    "stock": 0,
+    "status": "out_of_stock",
+    "isFeatured": false,
+    "ratings": 4.0,
+    "numReviews": 15
+  },
+  {
+    "name": "أريكة 3 مقاعد بقماش مخملي",
+    "description": "أريكة مريحة بهيكل خشبي متين وقماش مخملي ناعم، تناسب غرف الجلوس العصرية.",
+    "category": "home-garden",
+    "subCategory": "furniture",
+    "audience": null,
+    "brand": "Djurdjura Home",
+    "basePrice": 89000,
+    "options": [
+      {
+        "name": "اللون",
+        "values": ["رمادي", "أخضر", "بيج"]
+      }
+    ],
+    "stock": 5,
+    "isFeatured": true,
+    "ratings": 4.7,
+    "numReviews": 19
+  },
+  {
+    "name": "طقم أواني طهي 12 قطعة",
+    "description": "طقم أواني من الستانلس ستيل بقاعدة سميكة توزع الحرارة وأغطية زجاجية.",
+    "category": "home-garden",
+    "subCategory": "kitchen-dining",
+    "audience": null,
+    "brand": "Djurdjura Home",
+    "basePrice": 12500,
+    "stock": 16,
+    "isFeatured": true,
+    "ratings": 4.5,
+    "numReviews": 63
+  },
+  {
+    "name": "مزهرية سيراميك مزخرفة",
+    "description": "مزهرية سيراميك مصنوعة يدوياً بنقوش تقليدية، تضيف لمسة جمالية لأي ركن.",
+    "category": "home-garden",
+    "subCategory": "decoration",
+    "audience": null,
+    "brand": "Medina",
+    "basePrice": 2400,
+    "options": [
+      {
+        "name": "المقاس",
+        "values": ["صغير", "كبير"]
+      }
+    ],
+    "stock": 22,
+    "isFeatured": false,
+    "ratings": 4.4,
+    "numReviews": 17
+  },
+  {
+    "name": "غسالة أوتوماتيكية 8 كلغ",
+    "description": "غسالة أوتوماتيكية بسعة 8 كلغ وبرامج متعددة موفرة للماء والطاقة.",
+    "category": "home-garden",
+    "subCategory": "appliances",
+    "audience": null,
+    "brand": "Hoggar Vision",
+    "basePrice": 69000,
+    "stock": 6,
+    "isFeatured": false,
+    "ratings": 4.3,
+    "numReviews": 28
+  },
+  {
+    "name": "طاولة طعام خشبية مع 6 كراسي",
+    "description": "طاولة طعام من الخشب الصلب مع ستة كراسي مبطنة، تتسع لجميع أفراد العائلة.",
+    "category": "home-garden",
+    "subCategory": "furniture",
+    "audience": null,
+    "brand": "Djurdjura Home",
+    "basePrice": 120000,
+    "stock": 3,
+    "isFeatured": false,
+    "ratings": 4.8,
+    "numReviews": 11
+  },
+  {
+    "name": "مكنسة كهربائية قوية 2000 واط",
+    "description": "مكنسة كهربائية بقوة شفط عالية وفلتر HEPA، مع ملحقات للزوايا والأثاث.",
+    "category": "home-garden",
+    "subCategory": "appliances",
+    "audience": null,
+    "brand": "Hoggar Vision",
+    "basePrice": 24000,
+    "stock": 14,
+    "isFeatured": false,
+    "ratings": 4.2,
+    "numReviews": 35
+  },
+  {
+    "name": "كريم مرطب للوجه بفيتامين E",
+    "description": "كريم يومي خفيف يرطب البشرة ويمنحها نضارة، مناسب لجميع أنواع البشرة.",
+    "category": "beauty-health",
+    "subCategory": "skincare",
+    "audience": "women",
+    "brand": "Aurès Beauty",
+    "basePrice": 2200,
+    "stock": 35,
+    "isFeatured": false,
+    "ratings": 4.5,
+    "numReviews": 58
+  },
+  {
+    "name": "أحمر شفاه مات طويل الثبات",
+    "description": "أحمر شفاه بتركيبة مخملية مريحة تدوم لساعات دون أن تجف الشفاه.",
+    "category": "beauty-health",
+    "subCategory": "makeup",
+    "audience": "women",
+    "brand": "Aurès Beauty",
+    "basePrice": 1800,
+    "options": [
+      {
+        "name": "اللون",
+        "values": ["أحمر", "وردي", "نيود"]
+      }
+    ],
+    "stock": 45,
+    "isFeatured": true,
+    "ratings": 4.6,
+    "numReviews": 84
+  },
+  {
+    "name": "عطر رجالي خشبي 100 مل",
+    "description": "عطر رجالي بنفحات خشبية وتوابل دافئة، ثبات عالٍ يناسب المساء والمناسبات.",
+    "category": "beauty-health",
+    "subCategory": "perfumes",
+    "audience": "men",
+    "brand": "Casbah",
+    "basePrice": 7800,
+    "stock": 18,
+    "isFeatured": false,
+    "ratings": 4.7,
+    "numReviews": 46
+  },
+  {
+    "name": "عطر نسائي زهري 100 مل",
+    "description": "عطر نسائي بنفحات الورد والفانيليا، رائحة ناعمة وجذابة تدوم طويلاً.",
+    "category": "beauty-health",
+    "subCategory": "perfumes",
+    "audience": "women",
+    "brand": "Casbah",
+    "basePrice": 8600,
+    "stock": 17,
+    "isFeatured": true,
+    "ratings": 4.8,
+    "numReviews": 72
+  },
+  {
+    "name": "زيت أرغان طبيعي للشعر",
+    "description": "زيت أرغان خالص يغذي الشعر ويمنحه لمعاناً ويقلل التقصف، يُستعمل بقطرات قليلة.",
+    "category": "beauty-health",
+    "subCategory": "hair-care",
+    "audience": null,
+    "brand": "Aurès Beauty",
+    "basePrice": 2600,
+    "stock": 30,
+    "isFeatured": false,
+    "ratings": 4.5,
+    "numReviews": 40
+  },
+  {
+    "name": "تمر دقلة نور 1 كلغ",
+    "description": "تمر دقلة نور فاخر من واحات الجنوب الجزائري، طري وحلو المذاق في علبة 1 كلغ.",
+    "category": "food-grocery",
+    "subCategory": "spices-dates",
+    "audience": null,
+    "brand": "Oasis",
+    "basePrice": 1100,
+    "stock": 80,
+    "isFeatured": true,
+    "ratings": 4.9,
+    "numReviews": 130
+  },
+  {
+    "name": "زيت زيتون بكر ممتاز 1 لتر",
+    "description": "زيت زيتون بكر ممتاز معصور على البارد من زيتون القبائل، حموضة منخفضة.",
+    "category": "food-grocery",
+    "subCategory": "groceries",
+    "audience": null,
+    "brand": "Djurdjura Farm",
+    "basePrice": 1800,
+    "stock": 50,
+    "isFeatured": true,
+    "ratings": 4.8,
+    "numReviews": 96
+  },
+  {
+    "name": "مقروط اللوز التقليدي 500 غ",
+    "description": "مقروط باللوز والعسل محضّر بالطريقة التقليدية، طازج ويُناسب الأعياد والضيافة.",
+    "category": "food-grocery",
+    "subCategory": "sweets-pastries",
+    "audience": null,
+    "brand": "Dar El Halwa",
+    "basePrice": 1500,
+    "stock": 25,
+    "isFeatured": false,
+    "ratings": 4.7,
+    "numReviews": 52
+  },
+  {
+    "name": "قهوة محمصة مطحونة 250 غ",
+    "description": "قهوة محمصة ومطحونة بنكهة غنية ورائحة قوية، مناسبة للقهوة التركية والإسبريسو.",
+    "category": "food-grocery",
+    "subCategory": "beverages",
+    "audience": null,
+    "brand": "Café Alger",
+    "basePrice": 1600,
+    "stock": 40,
+    "isFeatured": false,
+    "ratings": 4.4,
+    "numReviews": 33
+  },
+  {
+    "name": "عسل طبيعي من الجبال 500 غ",
+    "description": "عسل طبيعي خالص من مناحل الجبال، غير مغشوش ويحتفظ بقيمته الغذائية.",
+    "category": "food-grocery",
+    "subCategory": "groceries",
+    "audience": null,
+    "brand": "Djurdjura Farm",
+    "basePrice": 3200,
+    "stock": 20,
+    "isFeatured": false,
+    "ratings": 4.9,
+    "numReviews": 61
+  },
+  {
+    "name": "بهارات رأس الحانوت 100 غ",
+    "description": "خلطة رأس الحانوت الأصلية بتوابل مختارة تمنح الأطباق نكهة جزائرية مميزة.",
+    "category": "food-grocery",
+    "subCategory": "spices-dates",
+    "audience": null,
+    "brand": "Oasis",
+    "basePrice": 450,
+    "stock": 70,
+    "isFeatured": false,
+    "ratings": 4.6,
+    "numReviews": 44
+  },
+  {
+    "name": "طقم ملابس أطفال قطني",
+    "description": "طقم من قطعتين من القطن الناعم المريح لبشرة الأطفال، بألوان مرحة.",
+    "category": "kids-baby",
+    "subCategory": "kids-clothing",
+    "audience": "kids",
+    "brand": "Petit Tassili",
+    "basePrice": 2900,
+    "options": [
+      {
+        "name": "المقاس",
+        "values": ["2-3 سنوات", "4-5 سنوات", "6-7 سنوات"]
+      },
+      {
+        "name": "اللون",
+        "values": ["أزرق", "وردي"]
+      }
+    ],
+    "stock": 20,
+    "isFeatured": false,
+    "ratings": 4.5,
+    "numReviews": 29
+  },
+  {
+    "name": "مكعبات بناء تعليمية 100 قطعة",
+    "description": "مجموعة مكعبات ملونة آمنة تنمّي الخيال والمهارات الحركية لدى الأطفال.",
+    "category": "kids-baby",
+    "subCategory": "toys",
+    "audience": "kids",
+    "brand": "Petit Tassili",
+    "basePrice": 2300,
+    "stock": 32,
+    "isFeatured": true,
+    "ratings": 4.7,
+    "numReviews": 47
+  },
+  {
+    "name": "حفاضات أطفال مقاس 4 (60 قطعة)",
+    "description": "حفاضات ناعمة عالية الامتصاص تحمي بشرة الطفل وتمنحه راحة طوال الليل.",
+    "category": "kids-baby",
+    "subCategory": "baby-care",
+    "audience": "kids",
+    "brand": "Bébé Soin",
+    "basePrice": 2100,
+    "stock": 55,
+    "isFeatured": false,
+    "ratings": 4.4,
+    "numReviews": 88
+  },
+  {
+    "name": "عربة أطفال قابلة للطي",
+    "description": "عربة أطفال خفيفة قابلة للطي بسهولة مع مظلة وحزام أمان وعجلات ثابتة.",
+    "category": "kids-baby",
+    "subCategory": "baby-care",
+    "audience": "kids",
+    "brand": "Bébé Soin",
+    "basePrice": 28000,
+    "options": [
+      {
+        "name": "اللون",
+        "values": ["رمادي", "أزرق"]
+      }
+    ],
+    "stock": 7,
+    "isFeatured": false,
+    "ratings": 4.3,
+    "numReviews": 14
+  },
+  {
+    "name": "كرة قدم احترافية مقاس 5",
+    "description": "كرة قدم بجودة المباريات، مادة مقاومة للماء وخياطة متينة تدوم طويلاً.",
+    "category": "sports-outdoor",
+    "subCategory": null,
+    "audience": "unisex",
+    "brand": "Aurès Sport",
+    "basePrice": 3500,
+    "stock": 26,
+    "isFeatured": false,
+    "ratings": 4.5,
+    "numReviews": 36
+  },
+  {
+    "name": "دراجة هوائية جبلية 26 بوصة",
+    "description": "دراجة جبلية بإطار ألمنيوم خفيف و21 سرعة ومكابح قوية للمسارات الوعرة.",
+    "category": "sports-outdoor",
+    "subCategory": null,
+    "audience": "unisex",
+    "brand": "Aurès Sport",
+    "basePrice": 42000,
+    "options": [
+      {
+        "name": "اللون",
+        "values": ["أسود", "أحمر"]
+      }
+    ],
+    "stock": 6,
+    "isFeatured": true,
+    "ratings": 4.6,
+    "numReviews": 21
+  },
+  {
+    "name": "دفتر ملاحظات جلدي مع قلم",
+    "description": "دفتر أنيق بغلاف جلدي وأوراق عالية الجودة، مناسب للدراسة والعمل والهدايا.",
+    "category": "books-stationery",
+    "subCategory": null,
+    "audience": null,
+    "brand": "Medina",
+    "basePrice": 1200,
+    "stock": 28,
+    "isFeatured": false,
+    "ratings": 4.3,
+    "numReviews": 18
+  },
+  {
+    "name": "طقم أقلام ألوان خشبية 48 لوناً",
+    "description": "طقم أقلام ألوان بألوان زاهية وتلوين ناعم، يناسب الأطفال والرسامين الهواة.",
+    "category": "books-stationery",
+    "subCategory": null,
+    "audience": "kids",
+    "brand": "Petit Tassili",
+    "basePrice": 800,
+    "stock": 48,
+    "isFeatured": false,
+    "ratings": 4.6,
+    "numReviews": 27
+  },
+  {
+    "name": "زيت محرك 5W-30 سعة 4 لتر",
+    "description": "زيت محرك صناعي بالكامل يحمي المحرك ويوفر الوقود، مناسب لمعظم السيارات الحديثة.",
+    "category": "automotive",
+    "subCategory": null,
+    "audience": null,
+    "brand": "Sahara Auto",
+    "basePrice": 6200,
+    "stock": 24,
+    "isFeatured": false,
+    "ratings": 4.4,
+    "numReviews": 31
+  },
+  {
+    "name": "حامل هاتف للسيارة بمغناطيس",
+    "description": "حامل هاتف مغناطيسي يثبت على فتحة التكييف بإحكام ويدور 360 درجة.",
+    "category": "automotive",
+    "subCategory": null,
+    "audience": null,
+    "brand": "Sahara Auto",
+    "basePrice": 1400,
+    "stock": 50,
+    "isFeatured": false,
+    "ratings": 4.2,
+    "numReviews": 23
+  },
+  {
+    "name": "صندوق هدايا فاخر مع بطاقة تهنئة",
+    "description": "صندوق هدايا أنيق جاهز للإهداء في الأعياد والمناسبات مع بطاقة تهنئة مرفقة.",
+    "category": "other",
+    "subCategory": null,
+    "audience": null,
+    "brand": "Medina",
+    "basePrice": 3800,
+    "stock": 12,
+    "status": "draft",
+    "isFeatured": false,
+    "ratings": 0,
+    "numReviews": 0
+  }
+]
