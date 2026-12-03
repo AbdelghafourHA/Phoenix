@@ -1,0 +1,820 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  keepPreviousData,
+} from "@tanstack/react-query";
+import { useLocale } from "next-intl";
+import {
+  Search,
+  RefreshCw,
+  ChevronDown,
+  ChevronUp,
+  Package,
+  Truck,
+  MapPin,
+  Phone,
+  User,
+  Loader2,
+  ClipboardList,
+} from "lucide-react";
+import { apiClient } from "@/lib/api-client";
+import { formatPrice } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
+
+type Status = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
+
+type Item = {
+  product: string;
+  sku: string;
+  name: string;
+  image?: string | null;
+  attributes?: Record<string, string>;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+};
+
+type Group = {
+  _id: string;
+  seller?: string;
+  sellerName: string;
+  items: Item[];
+  subtotal: number;
+  status: Status;
+  statusHistory?: {
+    status: Status;
+    at: string;
+    by: string;
+  }[];
+};
+
+type Order = {
+  _id: string;
+  orderNumber: string;
+  createdAt: string;
+  updatedAt: string;
+  customer?:
+    | {
+        _id: string;
+        name?: string;
+        email?: string;
+      }
+    | string;
+  customerInfo?: {
+    name?: string;
+    email?: string;
+  };
+  sellerGroups: Group[];
+  delivery: {
+    fullName: string;
+    phone: string;
+    wilayaCode: number;
+    wilayaNameAr: string;
+    wilayaNameFr: string;
+    communeNameAr: string;
+    communeNameFr: string;
+    type: "home" | "office";
+    address?: string;
+    note?: string;
+  };
+  paymentMethod: "cod";
+  subtotal?: number;
+  deliveryFee?: number;
+  total?: number;
+  paymentStatus?: "pending" | "paid";
+  paymentCollectedAt?: string | null;
+  paymentCollectedBy?:
+    | {
+        _id: string;
+        name?: string;
+        email?: string;
+      }
+    | string
+    | null;
+};
+
+type Props = {
+  scope: "seller" | "admin";
+};
+
+const statuses: Status[] = [
+  "pending",
+  "confirmed",
+  "shipped",
+  "delivered",
+  "cancelled",
+];
+
+const labels: Record<Status, string> = {
+  pending: "قيد الانتظار",
+  confirmed: "تم التأكيد",
+  shipped: "تم الشحن",
+  delivered: "تم التسليم",
+  cancelled: "ملغي",
+};
+
+const transitions: Record<Status, Status[]> = {
+  pending: ["confirmed", "cancelled"],
+  confirmed: ["shipped", "cancelled"],
+  shipped: ["delivered", "cancelled"],
+  delivered: [],
+  cancelled: [],
+};
+
+const statusClass: Record<Status, string> = {
+  pending: "bg-amber-100 text-amber-800",
+  confirmed: "bg-blue-100 text-blue-800",
+  shipped: "bg-violet-100 text-violet-800",
+  delivered: "bg-emerald-100 text-emerald-800",
+  cancelled: "bg-red-100 text-red-800",
+};
+
+export default function OrdersDashboard({ scope }: Props) {
+  const locale = useLocale();
+  const queryClient = useQueryClient();
+
+  const isAdmin = scope === "admin";
+
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [status, setStatus] = useState("all");
+  const [wilaya, setWilaya] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [page, setPage] = useState(1);
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      setPage(1);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const query = useMemo(() => {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: "15",
+    });
+
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (status !== "all") params.set("status", status);
+    if (wilaya.trim()) params.set("wilaya", wilaya.trim());
+    if (from) params.set("from", from);
+    if (to) params.set("to", to);
+
+    return params.toString();
+  }, [page, debouncedSearch, status, wilaya, from, to]);
+
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
+    queryKey: [isAdmin ? "admin-orders" : "seller-orders", query],
+    queryFn: () =>
+      apiClient(`/orders/${isAdmin ? "admin" : "seller"}?${query}`),
+    placeholderData: keepPreviousData,
+  });
+
+  const orders: Order[] = data?.data?.orders ?? [];
+  const pagination = data?.pagination;
+
+  const counts: Record<Status, number> = data?.data?.statusCounts ?? {
+    pending: 0,
+    confirmed: 0,
+    shipped: 0,
+    delivered: 0,
+    cancelled: 0,
+  };
+
+  const updateMutation = useMutation({
+    mutationFn: ({
+      orderId,
+      sellerGroupId,
+      nextStatus,
+    }: {
+      orderId: string;
+      sellerGroupId: string;
+      nextStatus: Status;
+    }) =>
+      apiClient(`/orders/${orderId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: nextStatus,
+          sellerGroupId,
+        }),
+      }),
+
+    onSuccess: () => {
+      toast.success("تم تحديث حالة الطلب بنجاح");
+
+      queryClient.invalidateQueries({
+        queryKey: [isAdmin ? "admin-orders" : "seller-orders"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["orders-pending-count"],
+      });
+    },
+
+    onError: (error: Error) => {
+      toast.error(error.message || "تعذر تحديث الطلب");
+    },
+  });
+
+  const paymentMutation = useMutation({
+    mutationFn: (orderId: string) =>
+      apiClient(`/orders/${orderId}/payment`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: "paid",
+        }),
+      }),
+
+    onSuccess: () => {
+      toast.success("تم تأكيد تحصيل المبلغ");
+
+      queryClient.invalidateQueries({
+        queryKey: ["admin-orders"],
+      });
+    },
+
+    onError: (error: Error) => {
+      toast.error(error.message);
+    },
+  });
+
+  const resetFilters = () => {
+    setSearch("");
+    setStatus("all");
+    setWilaya("");
+    setFrom("");
+    setTo("");
+    setPage(1);
+    setExpanded(null);
+  };
+
+  const statusBadge = (value: Status) => (
+    <Badge className={`${statusClass[value]} border-0`}>{labels[value]}</Badge>
+  );
+
+  const wilayaName = (order: Order) =>
+    locale === "ar" ? order.delivery.wilayaNameAr : order.delivery.wilayaNameFr;
+
+  const communeName = (order: Order) =>
+    locale === "ar"
+      ? order.delivery.communeNameAr
+      : order.delivery.communeNameFr;
+
+  const changeStatus = (order: Order, group: Group, nextStatus: Status) => {
+    if (
+      nextStatus === "cancelled" &&
+      !window.confirm("هل أنت متأكد من إلغاء طلب هذا البائع فقط؟")
+    ) {
+      return;
+    }
+
+    updateMutation.mutate({
+      orderId: order._id,
+      sellerGroupId: group._id,
+      nextStatus,
+    });
+  };
+
+  return (
+    <div className="space-y-6" dir="rtl">
+      {/* Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold">
+            {isAdmin ? "إدارة جميع الطلبات" : "طلبات متجري"}
+          </h1>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            {isAdmin
+              ? "متابعة الطلبات والشحنات وجميع البائعين."
+              : "تابع طلبات منتجات متجرك وحدّث حالة تجهيزها."}
+          </p>
+        </div>
+
+        <Button
+          variant="outline"
+          onClick={() => refetch()}
+          disabled={isFetching}
+        >
+          <RefreshCw
+            className={`ml-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
+          />
+          تحديث
+        </Button>
+      </div>
+
+      {/* Statistics */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+        {statuses.map((s) => (
+          <button
+            key={s}
+            onClick={() => {
+              setStatus(s);
+              setPage(1);
+            }}
+            className={`rounded-xl border bg-card p-4 text-right transition hover:border-primary ${
+              status === s
+                ? "border-primary ring-1 ring-primary"
+                : "border-border"
+            }`}
+          >
+            <p className="text-xs text-muted-foreground">{labels[s]}</p>
+
+            <p className="mt-2 text-2xl font-bold tabular-nums">
+              {counts[s] ?? 0}
+            </p>
+          </button>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <section className="space-y-3 rounded-xl border bg-card p-4">
+        <div className="relative">
+          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+
+          <Input
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="ابحث برقم الطلب أو اسم العميل أو الهاتف..."
+            className="pr-9"
+          />
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <select
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+            className="h-10 rounded-md border bg-background px-3 text-sm"
+          >
+            <option value="all">كل الحالات</option>
+
+            {statuses.map((s) => (
+              <option key={s} value={s}>
+                {labels[s]}
+              </option>
+            ))}
+          </select>
+
+          <Input
+            value={wilaya}
+            onChange={(e) => {
+              setWilaya(e.target.value);
+              setPage(1);
+            }}
+            placeholder="رقم الولاية (مثال: 16)"
+            inputMode="numeric"
+          />
+
+          <Input
+            type="date"
+            value={from}
+            onChange={(e) => {
+              setFrom(e.target.value);
+              setPage(1);
+            }}
+            aria-label="من تاريخ"
+          />
+
+          <Input
+            type="date"
+            value={to}
+            onChange={(e) => {
+              setTo(e.target.value);
+              setPage(1);
+            }}
+            aria-label="إلى تاريخ"
+          />
+        </div>
+
+        <div className="flex justify-end">
+          <Button size="sm" variant="ghost" onClick={resetFilters}>
+            مسح الفلاتر
+          </Button>
+        </div>
+      </section>
+
+      {/* Loading / Error / Empty */}
+      {isLoading ? (
+        <div className="flex justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      ) : isError ? (
+        <div className="rounded-xl border bg-card p-10 text-center">
+          <p className="text-sm text-muted-foreground">تعذر تحميل الطلبات.</p>
+
+          <Button className="mt-4" onClick={() => refetch()}>
+            إعادة المحاولة
+          </Button>
+        </div>
+      ) : orders.length === 0 ? (
+        <div className="rounded-xl border bg-card px-4 py-16 text-center">
+          <ClipboardList className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
+
+          <p className="font-semibold">لا توجد طلبات مطابقة</p>
+
+          <p className="mt-1 text-sm text-muted-foreground">
+            جرّب تغيير البحث أو الفلاتر.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {/* Orders */}
+          {orders.map((order) => {
+            const isOpen = expanded === order._id;
+
+            return (
+              <article
+                key={order._id}
+                className="overflow-hidden rounded-xl border bg-card"
+              >
+                <div className="flex flex-col gap-4 p-4 sm:p-5">
+                  {/* Order header */}
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs text-muted-foreground">رقم الطلب</p>
+
+                      <h2 className="mt-1 font-bold">{order.orderNumber}</h2>
+
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {new Date(order.createdAt).toLocaleString(locale)}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {order.sellerGroups.map((group) => (
+                        <span key={group._id}>{statusBadge(group.status)}</span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Admin customer information */}
+                  {isAdmin && (
+                    <div className="rounded-lg bg-muted/50 p-3 text-sm">
+                      <p className="font-semibold">{order.delivery.fullName}</p>
+
+                      <p className="text-muted-foreground">
+                        {order.customerInfo?.email ??
+                          (typeof order.customer === "object"
+                            ? order.customer?.email
+                            : "")}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Summary */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                    <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+                      <span className="inline-flex items-center gap-1">
+                        <Package className="h-4 w-4" />
+                        {order.sellerGroups.reduce(
+                          (n, g) =>
+                            n + g.items.reduce((a, i) => a + i.quantity, 0),
+                          0
+                        )}{" "}
+                        قطعة
+                      </span>
+
+                      {isAdmin && (
+                        <span>
+                          الإجمالي:{" "}
+                          <b className="text-foreground">
+                            {formatPrice(order.total ?? 0, locale)}
+                          </b>
+                        </span>
+                      )}
+
+                      <span>
+                        {order.paymentMethod === "cod"
+                          ? "الدفع عند الاستلام"
+                          : order.paymentMethod}
+                      </span>
+                    </div>
+
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setExpanded(isOpen ? null : order._id)}
+                    >
+                      {isOpen ? "إخفاء التفاصيل" : "تفاصيل الطلب"}
+
+                      {isOpen ? (
+                        <ChevronUp className="mr-2 h-4 w-4" />
+                      ) : (
+                        <ChevronDown className="mr-2 h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Expanded details */}
+                {isOpen && (
+                  <div className="space-y-5 border-t bg-muted/20 p-4 sm:p-5">
+                    {/* Seller groups */}
+                    {order.sellerGroups.map((group) => (
+                      <section
+                        key={group._id}
+                        className="rounded-lg border bg-card p-4"
+                      >
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="font-semibold">
+                              {group.sellerName}
+                            </h3>
+
+                            <p className="text-xs text-muted-foreground">
+                              {group.items.length} منتج مختلف
+                            </p>
+                          </div>
+
+                          {statusBadge(group.status)}
+                        </div>
+
+                        {/* Items */}
+                        <div className="space-y-3">
+                          {group.items.map((item, index) => (
+                            <div
+                              key={`${item.sku}-${index}`}
+                              className="flex items-center gap-3 border-b pb-3 last:border-0 last:pb-0"
+                            >
+                              {item.image ? (
+                                <img
+                                  src={item.image}
+                                  alt=""
+                                  className="h-14 w-14 rounded-md border object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-14 w-14 items-center justify-center rounded-md bg-muted">
+                                  <Package className="h-5 w-5" />
+                                </div>
+                              )}
+
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-medium">
+                                  {item.name}
+                                </p>
+
+                                <p className="text-xs text-muted-foreground">
+                                  SKU: {item.sku} · الكمية: {item.quantity}
+                                </p>
+
+                                {Object.entries(item.attributes ?? {}).map(
+                                  ([key, value]) => (
+                                    <p
+                                      key={key}
+                                      className="text-xs text-muted-foreground"
+                                    >
+                                      {key}: {value}
+                                    </p>
+                                  )
+                                )}
+                              </div>
+
+                              <div className="text-left text-sm font-semibold">
+                                {formatPrice(item.lineTotal, locale)}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Seller subtotal and actions */}
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                          <p className="text-sm">
+                            مجموع البائع:{" "}
+                            <b>{formatPrice(group.subtotal, locale)}</b>
+                          </p>
+
+                          <div className="flex flex-wrap gap-2">
+                            {transitions[group.status].map((next) => (
+                              <Button
+                                key={next}
+                                size="sm"
+                                variant={
+                                  next === "cancelled"
+                                    ? "destructive"
+                                    : "default"
+                                }
+                                disabled={updateMutation.isPending}
+                                onClick={() => changeStatus(order, group, next)}
+                              >
+                                {next === "confirmed"
+                                  ? "تأكيد الطلب"
+                                  : next === "shipped"
+                                  ? "تحديد كمشحون"
+                                  : next === "delivered"
+                                  ? "تحديد كمُسلّم"
+                                  : "إلغاء هذا الجزء"}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* History */}
+                        {group.statusHistory?.length ? (
+                          <details className="mt-3 text-xs text-muted-foreground">
+                            <summary className="cursor-pointer font-medium">
+                              سجل تغييرات الحالة
+                            </summary>
+
+                            <ul className="mt-2 space-y-1">
+                              {group.statusHistory.map((h, i) => (
+                                <li key={i}>
+                                  {labels[h.status]} —{" "}
+                                  {new Date(h.at).toLocaleString(locale)} (
+                                  {h.by})
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        ) : null}
+                      </section>
+                    ))}
+
+                    {/* Shared shipment */}
+                    <section className="rounded-lg border bg-card p-4">
+                      <h3 className="mb-3 flex items-center gap-2 font-semibold">
+                        <Truck className="h-4 w-4" />
+                        بيانات الشحنة المشتركة
+                      </h3>
+
+                      <div className="grid gap-2 text-sm sm:grid-cols-2">
+                        <p className="flex items-center gap-2">
+                          <User className="h-4 w-4 text-muted-foreground" />
+                          {order.delivery.fullName}
+                        </p>
+
+                        <p className="flex items-center gap-2">
+                          <Phone className="h-4 w-4 text-muted-foreground" />
+                          {order.delivery.phone}
+                        </p>
+
+                        <p className="flex items-center gap-2">
+                          <MapPin className="h-4 w-4 text-muted-foreground" />
+                          {wilayaName(order)} — {communeName(order)}
+                        </p>
+
+                        <p>
+                          {order.delivery.type === "home"
+                            ? "توصيل للمنزل"
+                            : "توصيل للمكتب"}
+                        </p>
+
+                        {order.delivery.address && (
+                          <p className="sm:col-span-2">
+                            العنوان: {order.delivery.address}
+                          </p>
+                        )}
+
+                        {order.delivery.note && (
+                          <p className="sm:col-span-2">
+                            ملاحظة: {order.delivery.note}
+                          </p>
+                        )}
+                      </div>
+                    </section>
+
+                    {/* Admin financial summary */}
+                    {isAdmin && (
+                      <section className="rounded-lg border bg-card p-4">
+                        <h3 className="mb-3 font-semibold">
+                          ملخص الدفع — الدفع عند الاستلام
+                        </h3>
+
+                        <div className="space-y-2 text-sm">
+                          <div className="flex justify-between">
+                            <span>مجموع المنتجات</span>
+                            <span>
+                              {formatPrice(order.subtotal ?? 0, locale)}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between">
+                            <span>رسوم التوصيل (مرة واحدة)</span>
+                            <span>
+                              {formatPrice(order.deliveryFee ?? 0, locale)}
+                            </span>
+                          </div>
+
+                          <div className="flex justify-between border-t pt-2 font-bold">
+                            <span>الإجمالي</span>
+                            <span>{formatPrice(order.total ?? 0, locale)}</span>
+                          </div>
+                        </div>
+
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+                          <div>
+                            <p className="text-sm font-semibold">
+                              حالة تحصيل الدفع عند الاستلام
+                            </p>
+
+                            <p className="text-xs text-muted-foreground">
+                              {order.paymentStatus === "paid"
+                                ? "تم تحصيل المبلغ"
+                                : "لم يتم تحصيل المبلغ بعد"}
+                            </p>
+                          </div>
+
+                          {order.paymentStatus !== "paid" &&
+                            order.sellerGroups.length > 0 &&
+                            order.sellerGroups.some(
+                              (group) => group.status === "delivered"
+                            ) &&
+                            order.sellerGroups.every(
+                              (group) =>
+                                group.status === "delivered" ||
+                                group.status === "cancelled"
+                            ) && (
+                              <Button
+                                size="sm"
+                                disabled={paymentMutation.isPending}
+                                onClick={() =>
+                                  paymentMutation.mutate(order._id)
+                                }
+                              >
+                                تأكيد تحصيل المبلغ
+                              </Button>
+                            )}
+                        </div>
+                        {order.paymentStatus === "paid" && (
+                          <div className="mt-4 space-y-2 border-t pt-4 text-sm">
+                            <p>
+                              <span className="text-muted-foreground">
+                                تاريخ تحصيل المبلغ:{" "}
+                              </span>
+                              <b>
+                                {order.paymentCollectedAt
+                                  ? new Date(
+                                      order.paymentCollectedAt
+                                    ).toLocaleString(locale)
+                                  : "غير متوفر"}
+                              </b>
+                            </p>
+
+                            <p>
+                              <span className="text-muted-foreground">
+                                تم التحصيل بواسطة:{" "}
+                              </span>
+                              <b>
+                                {typeof order.paymentCollectedBy === "object"
+                                  ? order.paymentCollectedBy?.name ||
+                                    order.paymentCollectedBy?.email ||
+                                    "غير متوفر"
+                                  : order.paymentCollectedBy || "غير متوفر"}
+                              </b>
+                            </p>
+                          </div>
+                        )}
+                      </section>
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+
+          {/* Pagination */}
+          {pagination && pagination.totalPages > 1 && (
+            <div className="flex items-center justify-center gap-3 pt-3">
+              <Button
+                variant="outline"
+                disabled={page <= 1 || isFetching}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                السابق
+              </Button>
+
+              <span className="text-sm tabular-nums">
+                {page} / {pagination.totalPages}
+              </span>
+
+              <Button
+                variant="outline"
+                disabled={page >= pagination.totalPages || isFetching}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                التالي
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

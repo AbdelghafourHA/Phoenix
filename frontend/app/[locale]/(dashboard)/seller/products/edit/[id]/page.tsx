@@ -1,0 +1,108 @@
+"use client";
+
+import { useParams } from "next/navigation";
+import { useRouter } from "@/i18n/navigation";
+import { Loader2, PackageX } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { apiClient } from "@/lib/api-client";
+import ProductForm from "@/components/dashboard/ProductForm";
+import { makeSku } from "@/components/dashboard/VariantManager";
+import type { ProductValues } from "@/lib/validations/product";
+
+export default function EditProductPage() {
+  const router = useRouter();
+  const params = useParams();
+  const id = params.id as string;
+  const queryClient = useQueryClient();
+
+  // Always fresh: the form is built from this data once
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ["seller-product-edit", id],
+    queryFn: () => apiClient(`/products/${id}`),
+    staleTime: 0,
+    gcTime: 0,
+  });
+
+  const handleSubmit = async (values: ProductValues) => {
+    await apiClient(`/products/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(values),
+    });
+
+    queryClient.invalidateQueries({ queryKey: ["seller-products"] });
+    queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+    queryClient.invalidateQueries({ queryKey: ["store-products"] });
+    queryClient.invalidateQueries({ queryKey: ["product", id] });
+
+    toast.success("تم تحديث المنتج بنجاح!");
+    router.push("/seller/products");
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex h-[60vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const product = data?.data?.product;
+
+  if (isError || !product) {
+    return (
+      <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-muted-foreground">
+        <PackageX className="h-12 w-12" />
+        <p>تعذر تحميل المنتج.</p>
+      </div>
+    );
+  }
+
+  const initialValues: ProductValues = {
+    name: product.name,
+    description:
+      typeof product.description === "string"
+        ? { ar: product.description, fr: "", en: "" }
+        : {
+            ar: product.description?.ar ?? "",
+            fr: product.description?.fr ?? "",
+            en: product.description?.en ?? "",
+          },
+    category: product.category?._id ?? product.category,
+    subCategory: product.subCategory?._id ?? product.subCategory ?? null,
+    audience: product.audience ?? null,
+    brand: product.brand ?? "",
+    basePrice: product.basePrice,
+    images: product.images || [],
+    options: product.options || [],
+    variants:
+      product.variants?.length > 0
+        ? product.variants.map((v: any) => ({
+            ...v,
+            attributes: v.attributes ?? {},
+            images: v.images ?? [],
+          }))
+        : [
+            {
+              sku: makeSku(),
+              attributes: {},
+              price: product.basePrice,
+              stock: 0,
+              images: [],
+            },
+          ],
+    // "out_of_stock" is automatic: in the form such a product is simply "active"
+    status: product.status === "draft" ? "draft" : "active",
+  };
+
+  return (
+    <ProductForm
+      key={product._id}
+      initialValues={initialValues}
+      title="تعديل المنتج"
+      subtitle="قم بتحديث تفاصيل المنتج أدناه."
+      submitLabel="حفظ التعديلات"
+      onSubmit={handleSubmit}
+    />
+  );
+}
