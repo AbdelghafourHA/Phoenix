@@ -11,7 +11,7 @@ const envSchema = z.object({
   CLOUDINARY_API_SECRET: z.string().min(1, "CLOUDINARY_API_SECRET is required"),
   CLIENT_URL: z.string().optional(),
   PORT: z.string().optional(),
-  NODE_ENV: z.string().optional(),
+  NODE_ENV: z.enum(["development", "production", "test"]).optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
