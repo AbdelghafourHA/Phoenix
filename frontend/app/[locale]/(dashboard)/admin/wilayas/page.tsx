@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocale } from "next-intl";
 import { toast } from "sonner";
 import {
   Search,
@@ -39,107 +38,9 @@ interface Wilaya {
   isActive: boolean;
 }
 
-const copy = {
-  ar: {
-    title: "إدارة الولايات والتوصيل",
-    subtitle: "تحكم في أسعار التوصيل للمكتب والمنزل وتوفر الخدمة لكل ولاية.",
-    search: "ابحث باسم الولاية أو رقمها...",
-    wilaya: "الولاية",
-    communes: "البلديات",
-    office: "التوصيل للمكتب",
-    home: "التوصيل للمنزل",
-    status: "الحالة",
-    active: "مفعلة",
-    inactive: "معطلة",
-    activate: "تفعيل",
-    deactivate: "تعطيل",
-    save: "حفظ التغييرات",
-    saving: "جارٍ الحفظ...",
-    refresh: "تحديث",
-    all: "كل الولايات",
-    enabled: "الولايات المفعلة",
-    disabled: "الولايات المعطلة",
-    noResults: "لا توجد ولايات مطابقة للبحث.",
-    loading: "جارٍ تحميل الولايات...",
-    error: "تعذر تحميل الولايات.",
-    saved: "تم حفظ إعدادات التوصيل بنجاح.",
-    saveError: "تعذر حفظ الإعدادات.",
-    unsaved: "تغييرات غير محفوظة",
-    currency: "دج",
-    count: "ولاية",
-    note: "الولايات المعطلة لن تظهر للعملاء في صفحة إتمام الطلب.",
-    invalidPrice: "يجب أن يكون السعر رقماً صحيحاً غير سالب.",
-  },
-  en: {
-    title: "Wilayas & Delivery Management",
-    subtitle:
-      "Manage office and home delivery prices and availability for each wilaya.",
-    search: "Search by wilaya name or code...",
-    wilaya: "Wilaya",
-    communes: "Communes",
-    office: "Office delivery",
-    home: "Home delivery",
-    status: "Status",
-    active: "Active",
-    inactive: "Inactive",
-    activate: "Activate",
-    deactivate: "Deactivate",
-    save: "Save changes",
-    saving: "Saving...",
-    refresh: "Refresh",
-    all: "All wilayas",
-    enabled: "Active wilayas",
-    disabled: "Inactive wilayas",
-    noResults: "No matching wilayas found.",
-    loading: "Loading wilayas...",
-    error: "Could not load wilayas.",
-    saved: "Delivery settings saved successfully.",
-    saveError: "Could not save delivery settings.",
-    unsaved: "Unsaved changes",
-    currency: "DZD",
-    count: "wilayas",
-    note: "Inactive wilayas will not appear to customers at checkout.",
-    invalidPrice: "Price must be a non-negative whole number.",
-  },
-  fr: {
-    title: "Gestion des wilayas et de la livraison",
-    subtitle:
-      "Gérez les tarifs de livraison au bureau et à domicile pour chaque wilaya.",
-    search: "Rechercher par nom ou code de wilaya...",
-    wilaya: "Wilaya",
-    communes: "Communes",
-    office: "Livraison au bureau",
-    home: "Livraison à domicile",
-    status: "Statut",
-    active: "Active",
-    inactive: "Inactive",
-    activate: "Activer",
-    deactivate: "Désactiver",
-    save: "Enregistrer",
-    saving: "Enregistrement...",
-    refresh: "Actualiser",
-    all: "Toutes les wilayas",
-    enabled: "Wilayas actives",
-    disabled: "Wilayas inactives",
-    noResults: "Aucune wilaya correspondante.",
-    loading: "Chargement des wilayas...",
-    error: "Impossible de charger les wilayas.",
-    saved: "Les tarifs ont été enregistrés.",
-    saveError: "Impossible d'enregistrer les tarifs.",
-    unsaved: "Modifications non enregistrées",
-    currency: "DA",
-    count: "wilayas",
-    note: "Les wilayas inactives ne seront pas proposées aux clients lors du paiement.",
-    invalidPrice: "Le tarif doit être un nombre entier positif ou nul.",
-  },
-} as const;
-
-type Locale = keyof typeof copy;
 type Filter = "all" | "active" | "inactive";
 
 export default function AdminWilayasPage() {
-  const locale = useLocale() as Locale;
-  const t = copy[locale] ?? copy.ar;
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
@@ -204,10 +105,10 @@ export default function AdminWilayasPage() {
       await queryClient.invalidateQueries({
         queryKey: ["shipping-wilayas"],
       });
-      toast.success(t.saved);
+      toast.success("تم حفظ إعدادات التوصيل بنجاح.");
     },
     onError: (error: Error) => {
-      toast.error(error.message || t.saveError);
+      toast.error(error.message || "تعذر حفظ الإعدادات.");
     },
   });
 
@@ -264,7 +165,7 @@ export default function AdminWilayasPage() {
     );
 
     if (invalid) {
-      toast.error(t.invalidPrice);
+      toast.error("يجب أن يكون السعر رقماً صحيحاً غير سالب.");
       return;
     }
 
@@ -274,11 +175,7 @@ export default function AdminWilayasPage() {
   const handleRefresh = async () => {
     if (hasChanges) {
       const confirmed = window.confirm(
-        locale === "ar"
-          ? "ستفقد التغييرات غير المحفوظة. هل تريد المتابعة؟"
-          : locale === "fr"
-          ? "Les modifications non enregistrées seront perdues. Continuer ?"
-          : "Unsaved changes will be lost. Continue?"
+        "ستفقد التغييرات غير المحفوظة. هل تريد المتابعة؟"
       );
 
       if (!confirmed) return;
@@ -289,14 +186,15 @@ export default function AdminWilayasPage() {
   };
 
   return (
-    <div
-      className="mx-auto max-w-7xl space-y-6"
-      dir={locale === "ar" ? "rtl" : "ltr"}
-    >
+    <div className="mx-auto max-w-7xl space-y-6" dir="rtl">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t.title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t.subtitle}</p>
+          <h1 className="text-2xl font-bold tracking-tight">
+            إدارة الولايات والتوصيل
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            تحكم في أسعار التوصيل للمكتب والمنزل وتوفر الخدمة لكل ولاية.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -309,7 +207,7 @@ export default function AdminWilayasPage() {
             <RefreshCw
               className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
             />
-            {t.refresh}
+            تحديث
           </Button>
 
           <Button
@@ -322,7 +220,7 @@ export default function AdminWilayasPage() {
             ) : (
               <Save className="h-4 w-4" />
             )}
-            {saveMutation.isPending ? t.saving : t.save}
+            {saveMutation.isPending ? "جارٍ الحفظ..." : "حفظ التغييرات"}
           </Button>
         </div>
       </div>
@@ -330,24 +228,24 @@ export default function AdminWilayasPage() {
       {hasChanges && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
           <span className="h-2 w-2 rounded-full bg-amber-500" />
-          {t.unsaved} ({Object.keys(drafts).length})
+          تغييرات غير محفوظة ({Object.keys(drafts).length})
         </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           icon={<MapPin className="h-5 w-5" />}
-          label={t.all}
+          label="كل الولايات"
           value={rows.length}
         />
         <StatCard
           icon={<CheckCircle2 className="h-5 w-5 text-emerald-600" />}
-          label={t.enabled}
+          label="الولايات المفعلة"
           value={activeCount}
         />
         <StatCard
           icon={<XCircle className="h-5 w-5 text-muted-foreground" />}
-          label={t.disabled}
+          label="الولايات المعطلة"
           value={inactiveCount}
         />
       </div>
@@ -359,7 +257,7 @@ export default function AdminWilayasPage() {
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder={t.search}
+              placeholder="ابحث باسم الولاية أو رقمها..."
               className="pl-9 rtl:pl-3 rtl:pr-9"
             />
           </div>
@@ -367,9 +265,9 @@ export default function AdminWilayasPage() {
           <div className="flex flex-wrap gap-2">
             {(
               [
-                ["all", t.all],
-                ["active", t.enabled],
-                ["inactive", t.disabled],
+                ["all", "كل الولايات"],
+                ["active", "الولايات المفعلة"],
+                ["inactive", "الولايات المعطلة"],
               ] as const
             ).map(([value, label]) => (
               <Button
@@ -388,39 +286,39 @@ export default function AdminWilayasPage() {
         {isLoading ? (
           <div className="flex min-h-64 items-center justify-center gap-3 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />
-            {t.loading}
+            جارٍ تحميل الولايات...
           </div>
         ) : isError ? (
           <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-center">
-            <p className="text-sm text-destructive">{t.error}</p>
+            <p className="text-sm text-destructive">تعذر تحميل الولايات.</p>
             <Button variant="outline" onClick={() => refetch()}>
-              {t.refresh}
+              تحديث
             </Button>
           </div>
         ) : filteredRows.length === 0 ? (
           <div className="flex min-h-48 items-center justify-center text-sm text-muted-foreground">
-            {t.noResults}
+            لا توجد ولايات مطابقة للبحث.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t.wilaya}</TableHead>
-                  <TableHead>{t.communes}</TableHead>
+                  <TableHead>الولاية</TableHead>
+                  <TableHead>البلديات</TableHead>
                   <TableHead>
                     <span className="inline-flex items-center gap-2">
                       <Building2 className="h-4 w-4" />
-                      {t.office}
+                      التوصيل للمكتب
                     </span>
                   </TableHead>
                   <TableHead>
                     <span className="inline-flex items-center gap-2">
                       <Truck className="h-4 w-4" />
-                      {t.home}
+                      التوصيل للمنزل
                     </span>
                   </TableHead>
-                  <TableHead>{t.status}</TableHead>
+                  <TableHead>الحالة</TableHead>
                 </TableRow>
               </TableHeader>
 
@@ -456,7 +354,7 @@ export default function AdminWilayasPage() {
                       <TableCell>
                         <PriceInput
                           value={row.officePrice}
-                          currency={t.currency}
+                          currency="دج"
                           onChange={(value) =>
                             handlePriceChange(row, "officePrice", value)
                           }
@@ -466,7 +364,7 @@ export default function AdminWilayasPage() {
                       <TableCell>
                         <PriceInput
                           value={row.homePrice}
-                          currency={t.currency}
+                          currency="دج"
                           onChange={(value) =>
                             handlePriceChange(row, "homePrice", value)
                           }
@@ -483,7 +381,7 @@ export default function AdminWilayasPage() {
                                 : ""
                             }
                           >
-                            {row.isActive ? t.active : t.inactive}
+                            {row.isActive ? "مفعلة" : "معطلة"}
                           </Badge>
 
                           <Button
@@ -495,7 +393,7 @@ export default function AdminWilayasPage() {
                               updateDraft(row, { isActive: !row.isActive })
                             }
                           >
-                            {row.isActive ? t.deactivate : t.activate}
+                            {row.isActive ? "تعطيل" : "تفعيل"}
                           </Button>
                         </div>
                       </TableCell>
@@ -508,7 +406,9 @@ export default function AdminWilayasPage() {
         )}
       </div>
 
-      <p className="text-xs text-muted-foreground">{t.note}</p>
+      <p className="text-xs text-muted-foreground">
+        الولايات المعطلة لن تظهر للعملاء في صفحة إتمام الطلب.
+      </p>
     </div>
   );
 }

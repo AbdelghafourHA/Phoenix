@@ -12,6 +12,7 @@ import categoryRoutes from "./routes/categoryRoutes";
 import cartRoutes from "./routes/cartRoutes";
 import shippingRoutes from "./routes/shippingRoutes";
 import orderRoutes from "./routes/orderRoutes";
+import aiRoutes from "./routes/aiRoutes";
 import Order from "./models/Order";
 import ShippingZone from "./models/ShippingZone";
 import { apiLimiter } from "./middlewares/rateLimiters";
@@ -57,6 +58,7 @@ app.use("/api/categories", categoryRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/shipping", shippingRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/ai", aiRoutes);
 
 app.get("/", (_req, res) => res.send("🚀 API is running perfectly!"));
 app.use(notFound);

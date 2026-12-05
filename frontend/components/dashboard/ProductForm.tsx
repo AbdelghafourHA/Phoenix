@@ -22,7 +22,7 @@ import {
   deleteUploadedImage,
 } from "@/lib/upload";
 import VariantManager, { makeSku } from "@/components/dashboard/VariantManager";
-
+import AiProductWriter from "@/components/dashboard/AiProductWriter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -336,6 +336,8 @@ export default function ProductForm({
               <CardDescription>اسم المنتج، وصفه، وتصنيفه.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <AiProductWriter form={form} categoryTree={categoryTree} />
+
               <FormField
                 control={form.control}
                 name="name"

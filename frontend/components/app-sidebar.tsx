@@ -180,7 +180,7 @@ export function AppSidebar() {
                 <ChevronsUpDown className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden shrink-0" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
-                className="w-[--radix-dropdown-menu-trigger-width] min-w-56 rounded-lg"
+                className="min-w-56 rounded-lg"
                 side="bottom"
                 align="end"
                 sideOffset={4}
@@ -189,7 +189,7 @@ export function AppSidebar() {
                   onClick={handleLogout}
                   className="text-destructive cursor-pointer h-10 font-medium"
                 >
-                  <LogOut className="mr-2 h-4 w-4" />
+                  <LogOut className="me-2 h-4 w-4" />
                   تسجيل الخروج
                 </DropdownMenuItem>
               </DropdownMenuContent>

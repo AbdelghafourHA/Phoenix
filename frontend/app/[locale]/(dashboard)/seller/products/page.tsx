@@ -254,7 +254,7 @@ export default function SellerProductsPage() {
             className="h-10"
             onClick={() => setDiscountDialog({ ids: selectedIds, lock: false })}
           >
-            <Percent className="h-4 w-4 ml-2" />
+            <Percent className="h-4 w-4 me-2" />
             تطبيق خصم
           </Button>
           <Button
@@ -262,7 +262,7 @@ export default function SellerProductsPage() {
             className="h-10 text-destructive"
             onClick={() => setDeleteTarget({ kind: "all" })}
           >
-            <Trash2 className="h-4 w-4 ml-2" />
+            <Trash2 className="h-4 w-4 me-2" />
             حذف الكل
           </Button>
           <Link
@@ -271,7 +271,7 @@ export default function SellerProductsPage() {
               className: "bg-primary hover:bg-primary/90 text-white h-10 px-4",
             })}
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" />
             إضافة منتج جديد
           </Link>
         </div>
@@ -311,7 +311,7 @@ export default function SellerProductsPage() {
                 })
               }
             >
-              <Eye className="h-4 w-4 ml-2" />
+              <Eye className="h-4 w-4 me-2" />
               نشر
             </Button>
             <Button
@@ -325,7 +325,7 @@ export default function SellerProductsPage() {
                 })
               }
             >
-              <EyeOff className="h-4 w-4 ml-2" />
+              <EyeOff className="h-4 w-4 me-2" />
               نقل إلى مسودة
             </Button>
             <Button
@@ -335,7 +335,7 @@ export default function SellerProductsPage() {
                 setDiscountDialog({ ids: selectedIds, lock: true })
               }
             >
-              <Percent className="h-4 w-4 ml-2" />
+              <Percent className="h-4 w-4 me-2" />
               خصم على المحدد
             </Button>
             <Button
@@ -344,7 +344,7 @@ export default function SellerProductsPage() {
               disabled={bulkDeleteMutation.isPending}
               onClick={() => setDeleteTarget({ kind: "selected" })}
             >
-              <Trash2 className="h-4 w-4 ml-2" />
+              <Trash2 className="h-4 w-4 me-2" />
               حذف المحدد
             </Button>
             <Button
@@ -533,7 +533,7 @@ export default function SellerProductsPage() {
                             router.push(`/seller/products/edit/${product._id}`)
                           }
                         >
-                          <Edit className="mr-2 h-4 w-4" />
+                          <Edit className="me-2 h-4 w-4" />
                           تعديل
                         </DropdownMenuItem>
                         <DropdownMenuItem
@@ -545,7 +545,7 @@ export default function SellerProductsPage() {
                             })
                           }
                         >
-                          <Percent className="mr-2 h-4 w-4" />
+                          <Percent className="me-2 h-4 w-4" />
                           تطبيق خصم
                         </DropdownMenuItem>
                         <DropdownMenuItem
@@ -555,7 +555,7 @@ export default function SellerProductsPage() {
                           }
                           disabled={deleteMutation.isPending}
                         >
-                          <Trash2 className="mr-2 h-4 w-4" />
+                          <Trash2 className="me-2 h-4 w-4" />
                           {deleteMutation.isPending ? "جاري الحذف..." : "حذف"}
                         </DropdownMenuItem>
                       </DropdownMenuContent>

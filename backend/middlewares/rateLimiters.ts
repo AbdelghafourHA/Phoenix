@@ -1,3 +1,4 @@
+import { Request } from "express";
 import { rateLimit } from "express-rate-limit";
 
 const tooMany = (message: string) => ({ status: "error", message });
@@ -39,4 +40,33 @@ export const orderLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: tooMany("Too many orders, please try again later"),
+});
+
+// AI writer: the limit is per SELLER (not per IP). Only successful answers
+// count, so an AI outage never uses up a seller's allowance.
+const perSeller = (req: Request) =>
+  String((req as any).user?.id ?? "anonymous");
+
+export const aiHourlyLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: 6,
+  keyGenerator: perSeller,
+  skipFailedRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany(
+    "You used the AI assistant a lot this hour. Please try again later"
+  ),
+});
+
+export const aiDailyLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000, // 1 day
+  limit: 10,
+  keyGenerator: perSeller,
+  skipFailedRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany(
+    "You reached today's limit of the AI assistant. Try again tomorrow"
+  ),
 });

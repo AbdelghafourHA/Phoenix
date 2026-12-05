@@ -17,6 +17,8 @@ import {
   getDiscountStatus,
   type DiscountInfo,
 } from "../utils/pricing";
+import { expandSearchQuery } from "../utils/aiSearch";
+import { isGeminiConfigured } from "../utils/gemini";
 
 // Every image a product uses: its main images + the images of all its variants.
 const collectImages = (product: {
@@ -508,10 +510,37 @@ export const getAllProducts = async (
 
     // Search: every word must match, ignoring accents, case and Arabic letter variants
     if (req.query.search) {
-      const searchCondition = await buildSearchCondition(
-        String(req.query.search)
-      );
-      if (searchCondition) andConditions.push(searchCondition);
+      const rawSearch = String(req.query.search);
+      const searchCondition = await buildSearchCondition(rawSearch);
+
+      if (searchCondition) {
+        let finalCondition: any = searchCondition;
+
+        // Nothing matches (dialect, French, Latin-script Arabic...)? Ask the AI
+        // for other words for the same thing. Cached, so every page of the
+        // same search gets the same answer.
+        if (isGeminiConfigured()) {
+          const found = await Product.exists({
+            ...filter,
+            $and: [...andConditions, searchCondition],
+          });
+          if (!found) {
+            const alternatives = await expandSearchQuery(rawSearch);
+            if (alternatives.length > 0) {
+              const extra = (
+                await Promise.all(
+                  alternatives.map((phrase) => buildSearchCondition(phrase))
+                )
+              ).filter((condition) => condition !== null);
+              if (extra.length > 0) {
+                finalCondition = { $or: [searchCondition, ...extra] };
+              }
+            }
+          }
+        }
+
+        andConditions.push(finalCondition);
+      }
     }
 
     if (andConditions.length > 0) filter.$and = andConditions;

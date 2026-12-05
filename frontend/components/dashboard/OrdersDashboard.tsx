@@ -309,7 +309,7 @@ export default function OrdersDashboard({ scope }: Props) {
           disabled={isFetching}
         >
           <RefreshCw
-            className={`ml-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
+            className={`me-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
           />
           تحديث
         </Button>
@@ -516,9 +516,9 @@ export default function OrdersDashboard({ scope }: Props) {
                       {isOpen ? "إخفاء التفاصيل" : "تفاصيل الطلب"}
 
                       {isOpen ? (
-                        <ChevronUp className="mr-2 h-4 w-4" />
+                        <ChevronUp className="me-2 h-4 w-4" />
                       ) : (
-                        <ChevronDown className="mr-2 h-4 w-4" />
+                        <ChevronDown className="me-2 h-4 w-4" />
                       )}
                     </Button>
                   </div>

@@ -145,7 +145,7 @@ export default function AdminCustomersPage() {
           disabled={totalCustomers === 0}
           className="h-10 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
-          <Trash2 className="ml-2 h-4 w-4" />
+          <Trash2 className="me-2 h-4 w-4" />
           حذف جميع الزبائن
         </Button>
       </div>
@@ -192,7 +192,7 @@ export default function AdminCustomersPage() {
               disabled={bulkDeleteMutation.isPending}
               onClick={() => setBulkDeleteOpen(true)}
             >
-              <Trash2 className="h-4 w-4 ml-2" />
+              <Trash2 className="h-4 w-4 me-2" />
               حذف المحدد
             </Button>
             <Button
@@ -302,7 +302,7 @@ export default function AdminCustomersPage() {
                     className="text-right align-middle text-muted-foreground"
                     dir="ltr"
                   >
-                    {new Date(customer.createdAt).toLocaleDateString()}
+                    {new Date(customer.createdAt).toLocaleDateString("ar-DZ")}
                   </TableCell>
                   <TableCell className="text-center align-middle">
                     <Button

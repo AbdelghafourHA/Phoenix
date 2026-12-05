@@ -281,7 +281,7 @@ export default function AdminCategoriesPage() {
           onClick={() => openCreate()}
           className="bg-primary hover:bg-primary/90 text-white h-10 px-4"
         >
-          <Plus className="mr-2 h-4 w-4" />
+          <Plus className="me-2 h-4 w-4" />
           إضافة تصنيف
         </Button>
       </div>
@@ -378,7 +378,7 @@ export default function AdminCategoriesPage() {
                           className="cursor-pointer"
                           onClick={() => openEdit(category)}
                         >
-                          <Edit className="mr-2 h-4 w-4" />
+                          <Edit className="me-2 h-4 w-4" />
                           تعديل
                         </DropdownMenuItem>
                         {!isChild && (
@@ -386,7 +386,7 @@ export default function AdminCategoriesPage() {
                             className="cursor-pointer"
                             onClick={() => openCreate(category._id)}
                           >
-                            <FolderPlus className="mr-2 h-4 w-4" />
+                            <FolderPlus className="me-2 h-4 w-4" />
                             إضافة تصنيف فرعي
                           </DropdownMenuItem>
                         )}
@@ -396,9 +396,9 @@ export default function AdminCategoriesPage() {
                           disabled={toggleMutation.isPending}
                         >
                           {category.isActive ? (
-                            <EyeOff className="mr-2 h-4 w-4" />
+                            <EyeOff className="me-2 h-4 w-4" />
                           ) : (
-                            <Eye className="mr-2 h-4 w-4" />
+                            <Eye className="me-2 h-4 w-4" />
                           )}
                           {category.isActive ? "إخفاء" : "إظهار"}
                         </DropdownMenuItem>
@@ -406,7 +406,7 @@ export default function AdminCategoriesPage() {
                           className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
                           onClick={() => setDeleteTarget(category)}
                         >
-                          <Trash2 className="mr-2 h-4 w-4" />
+                          <Trash2 className="me-2 h-4 w-4" />
                           حذف
                         </DropdownMenuItem>
                       </DropdownMenuContent>

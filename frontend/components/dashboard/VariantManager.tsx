@@ -311,7 +311,7 @@ export default function VariantManager({
                 onClick={() => removeOption(option.name)}
                 className="text-destructive h-8"
               >
-                <Trash2 className="h-4 w-4 ml-1" /> حذف الخيار
+                <Trash2 className="h-4 w-4 me-1" /> حذف الخيار
               </Button>
             </div>
 

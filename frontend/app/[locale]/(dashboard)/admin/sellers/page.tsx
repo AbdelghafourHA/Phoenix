@@ -242,7 +242,7 @@ export default function AdminSellersPage() {
               />
             }
           >
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" />
             إضافة بائع جديد
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
@@ -401,7 +401,7 @@ export default function AdminSellersPage() {
               disabled={bulkDeleteMutation.isPending}
               onClick={() => setBulkDeleteOpen(true)}
             >
-              <Trash2 className="h-4 w-4 ml-2" />
+              <Trash2 className="h-4 w-4 me-2" />
               حذف المحدد
             </Button>
             <Button
@@ -532,7 +532,7 @@ export default function AdminSellersPage() {
                     className="text-right align-middle text-muted-foreground"
                     dir="ltr"
                   >
-                    {new Date(seller.createdAt).toLocaleDateString()}
+                    {new Date(seller.createdAt).toLocaleDateString("ar-DZ")}
                   </TableCell>
                   <TableCell className="text-center align-middle">
                     <DropdownMenu>
@@ -551,7 +551,7 @@ export default function AdminSellersPage() {
                           disabled={toggleFeaturedMutation.isPending}
                         >
                           <Star
-                            className={`mr-2 h-4 w-4 ${
+                            className={`me-2 h-4 w-4 ${
                               seller.isFeatured ? "fill-amber text-amber" : ""
                             }`}
                           />
@@ -564,7 +564,7 @@ export default function AdminSellersPage() {
                             setIsDialogOpen(true);
                           }}
                         >
-                          <Edit className="mr-2 h-4 w-4" />
+                          <Edit className="me-2 h-4 w-4" />
                           تعديل
                         </DropdownMenuItem>
                         <DropdownMenuItem
@@ -572,7 +572,7 @@ export default function AdminSellersPage() {
                           onClick={() => handleDelete(seller._id)}
                           disabled={deleteMutation.isPending}
                         >
-                          <Trash2 className="mr-2 h-4 w-4" />
+                          <Trash2 className="me-2 h-4 w-4" />
                           {deleteMutation.isPending ? "جاري الحذف..." : "حذف"}
                         </DropdownMenuItem>
                       </DropdownMenuContent>

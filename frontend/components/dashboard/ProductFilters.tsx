@@ -150,7 +150,7 @@ export default function ProductFilters({
         className="h-10"
         onClick={() => set({ onSale: !value.onSale })}
       >
-        <Percent className="h-4 w-4 ml-2" />
+        <Percent className="h-4 w-4 me-2" />
         عروض فقط
       </Button>
 
@@ -161,7 +161,7 @@ export default function ProductFilters({
           className="h-10 text-muted-foreground"
           onClick={() => onChange(DEFAULT_FILTERS)}
         >
-          <X className="h-4 w-4 ml-2" />
+          <X className="h-4 w-4 me-2" />
           مسح الفلاتر
         </Button>
       )}

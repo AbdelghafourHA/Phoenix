@@ -233,7 +233,7 @@ export default function AdminProductsPage() {
             className="h-10 text-destructive"
             onClick={() => setBulkDeleteMode("category")}
           >
-            <Trash2 className="h-4 w-4 ml-2" />
+            <Trash2 className="h-4 w-4 me-2" />
             حذف تصنيف
           </Button>
           <Button
@@ -241,7 +241,7 @@ export default function AdminProductsPage() {
             className="h-10 text-destructive"
             onClick={() => setBulkDeleteMode("all")}
           >
-            <Trash2 className="h-4 w-4 ml-2" />
+            <Trash2 className="h-4 w-4 me-2" />
             حذف الكل
           </Button>
         </div>
@@ -281,7 +281,7 @@ export default function AdminProductsPage() {
                 })
               }
             >
-              <Eye className="h-4 w-4 ml-2" />
+              <Eye className="h-4 w-4 me-2" />
               نشر
             </Button>
             <Button
@@ -295,7 +295,7 @@ export default function AdminProductsPage() {
                 })
               }
             >
-              <EyeOff className="h-4 w-4 ml-2" />
+              <EyeOff className="h-4 w-4 me-2" />
               نقل إلى مسودة
             </Button>
             <Button
@@ -304,7 +304,7 @@ export default function AdminProductsPage() {
               disabled={bulkDeleteMutation.isPending}
               onClick={() => setDeleteTarget({ kind: "selected" })}
             >
-              <Trash2 className="h-4 w-4 ml-2" />
+              <Trash2 className="h-4 w-4 me-2" />
               حذف المحدد
             </Button>
             <Button
@@ -505,7 +505,7 @@ export default function AdminProductsPage() {
                           disabled={toggleFeaturedMutation.isPending}
                         >
                           <Star
-                            className={`mr-2 h-4 w-4 ${
+                            className={`me-2 h-4 w-4 ${
                               product.isFeatured ? "fill-amber text-amber" : ""
                             }`}
                           />
@@ -520,7 +520,7 @@ export default function AdminProductsPage() {
                           }
                           disabled={deleteMutation.isPending}
                         >
-                          <Trash2 className="mr-2 h-4 w-4" />
+                          <Trash2 className="me-2 h-4 w-4" />
                           {deleteMutation.isPending
                             ? "جاري الحذف..."
                             : "حذف المنتج"}
