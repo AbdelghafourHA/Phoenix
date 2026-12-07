@@ -27,6 +27,7 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().optional(),
+  BREVO_API_KEY: z.string().optional(),
   CLIENT_URL: z.string().optional(),
   PORT: z.string().optional(),
   NODE_ENV: z.string().optional(),
