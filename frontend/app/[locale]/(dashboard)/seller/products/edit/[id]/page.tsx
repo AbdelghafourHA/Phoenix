@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { Loader2, PackageX } from "lucide-react";
@@ -16,6 +17,10 @@ export default function EditProductPage() {
   const id = params.id as string;
   const queryClient = useQueryClient();
 
+  // The stock the seller SAW when the form opened (kept even if the page
+  // refetches in the background), sent as `stockBase` on save
+  const baseStock = useRef<Map<string, number> | null>(null);
+
   // Always fresh: the form is built from this data once
   const { data, isLoading, isError } = useQuery({
     queryKey: ["seller-product-edit", id],
@@ -25,9 +30,14 @@ export default function EditProductPage() {
   });
 
   const handleSubmit = async (values: ProductValues) => {
+    const variants = values.variants.map((variant) => {
+      const before = baseStock.current?.get(variant.sku);
+      return before === undefined ? variant : { ...variant, stockBase: before };
+    });
+
     await apiClient(`/products/${id}`, {
       method: "PUT",
-      body: JSON.stringify(values),
+      body: JSON.stringify({ ...values, variants }),
     });
 
     queryClient.invalidateQueries({ queryKey: ["seller-products"] });
@@ -55,6 +65,12 @@ export default function EditProductPage() {
         <PackageX className="h-12 w-12" />
         <p>تعذر تحميل المنتج.</p>
       </div>
+    );
+  }
+
+  if (baseStock.current === null) {
+    baseStock.current = new Map<string, number>(
+      (product.variants ?? []).map((v: any) => [v.sku, v.stock])
     );
   }
 

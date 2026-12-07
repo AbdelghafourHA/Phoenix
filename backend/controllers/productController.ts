@@ -195,7 +195,6 @@ const canonicalBrand = async (
   excludeProductId?: string
 ): Promise<string> => {
   const existing = await Product.findOne({
-    isDeleted: { $ne: true },
     brand: brandRegex(brand),
     ...(excludeProductId ? { _id: { $ne: excludeProductId } } : {}),
   })
@@ -408,7 +407,7 @@ export const getAllProducts = async (
       throw new AppError('stock must be "in", "out" or "low"', 400);
     }
 
-    const filter: any = { isDeleted: { $ne: true } };
+    const filter: any = {};
     // Conditions that use $or are collected here so they never overwrite each other
     const andConditions: any[] = [];
 
@@ -525,7 +524,7 @@ export const getAllProducts = async (
             $and: [...andConditions, searchCondition],
           });
           if (!found) {
-            const alternatives = await expandSearchQuery(rawSearch);
+            const alternatives = await expandSearchQuery(rawSearch, req.ip);
             if (alternatives.length > 0) {
               const extra = (
                 await Promise.all(
@@ -553,29 +552,50 @@ export const getAllProducts = async (
     // Sorting (whitelist + _id tie-breaker for stable pagination)
     const sortOptions = SORT_MAP[String(req.query.sort)] || SORT_MAP.newest;
 
-    const pipeline: PipelineStage[] = [
-      { $match: filter },
-      effectivePriceStage(now),
-      ...(Object.keys(priceRange).length > 0
-        ? [{ $match: { effectivePrice: priceRange } } as PipelineStage]
-        : []),
-      {
-        $facet: {
-          items: [
-            { $sort: sortOptions },
-            { $skip: skip },
-            { $limit: limit },
-            { $project: LIST_FIELDS },
-          ],
-          total: [{ $count: "count" }],
+    const usesPrice =
+      Object.keys(priceRange).length > 0 || "effectivePrice" in sortOptions;
+
+    let items: any[];
+    let totalProducts: number;
+
+    if (usesPrice) {
+      // Price filter or price sort: the real price must be computed first
+      const pipeline: PipelineStage[] = [
+        { $match: filter },
+        effectivePriceStage(now),
+        ...(Object.keys(priceRange).length > 0
+          ? [{ $match: { effectivePrice: priceRange } } as PipelineStage]
+          : []),
+        {
+          $facet: {
+            items: [
+              { $sort: sortOptions },
+              { $skip: skip },
+              { $limit: limit },
+              { $project: LIST_FIELDS },
+            ],
+            total: [{ $count: "count" }],
+          },
         },
-      },
-    ];
+      ];
 
-    const [result] = await Product.aggregate(pipeline);
-    const totalProducts: number = result?.total?.[0]?.count ?? 0;
-
-    const items: any[] = result?.items ?? [];
+      const [result] = await Product.aggregate(pipeline).allowDiskUse(true);
+      totalProducts = result?.total?.[0]?.count ?? 0;
+      items = result?.items ?? [];
+    } else {
+      // Everything else: the sort and the page come straight from an index,
+      // and the price is never computed for the products we skip
+      [items, totalProducts] = await Promise.all([
+        Product.aggregate([
+          { $match: filter },
+          { $sort: sortOptions },
+          { $skip: skip },
+          { $limit: limit },
+          { $project: LIST_FIELDS },
+        ]),
+        Product.countDocuments(filter),
+      ]);
+    }
     const products: any[] = await Product.populate(items, [
       { path: "sellerId", select: "name", options: { lean: true } },
       { path: "category", select: "name slug", options: { lean: true } },
@@ -588,6 +608,11 @@ export const getAllProducts = async (
         ...enrichProductWithDiscount(product),
         isNew: isNewProduct(product.createdAt),
         quickAdd: getQuickAdd(options, variants),
+        // Total units over all variants (the seller's table shows it)
+        totalStock: (variants ?? []).reduce(
+          (sum: number, variant: { stock: number }) => sum + variant.stock,
+          0
+        ),
       })
     );
 
@@ -619,7 +644,6 @@ export const getAllProducts = async (
 export const getBrands = async (req: Request, res: Response): Promise<void> => {
   try {
     const match: any = {
-      isDeleted: { $ne: true },
       status: { $in: ["active", "out_of_stock"] },
       brand: { $nin: ["", null] },
     };
@@ -664,7 +688,7 @@ export const getSingleProduct = async (
   try {
     const { id } = req.params;
 
-    const product = await Product.findOne({ _id: id, isDeleted: { $ne: true } })
+    const product = await Product.findOne({ _id: id })
       .populate("sellerId", "name")
       .populate("category", "name slug")
       .populate("subCategory", "name slug")
@@ -711,10 +735,7 @@ export const updateProduct = async (
   try {
     const { id } = req.params;
 
-    const product = await Product.findOne({
-      _id: id,
-      isDeleted: { $ne: true },
-    });
+    const product = await Product.findOne({ _id: id });
 
     if (!product) {
       res.status(404).json({ status: "error", message: "Product not found" });
@@ -739,7 +760,6 @@ export const updateProduct = async (
     delete updates.ratings;
     delete updates.numReviews;
     delete updates.isFeatured;
-    delete updates.isDeleted;
     delete updates._id;
 
     // Same spelling for the same brand (an empty string removes the brand)
@@ -825,6 +845,24 @@ export const updateProduct = async (
       }
     }
 
+    // Customers lower the stock while the seller is editing. The form sends the
+    // stock the seller SAW (stockBase) and the stock they WANT: only the
+    // difference is applied on top of the live stock, so those orders are kept.
+    if (updates.variants) {
+      const liveStock = new Map<string, number>(
+        product.variants.map((v) => [v.sku, v.stock] as [string, number])
+      );
+      updates.variants = updates.variants.map((variant: any) => {
+        const { stockBase, ...rest } = variant;
+        const live = liveStock.get(variant.sku);
+        if (live === undefined || stockBase === undefined) return rest;
+        return {
+          ...rest,
+          stock: Math.max(0, live + (variant.stock - stockBase)),
+        };
+      });
+    }
+
     // Status follows the stock (draft stays draft)
     updates.status = getStatusFromStock(
       updates.status ?? product.status,
@@ -848,14 +886,24 @@ export const updateProduct = async (
 
     // 1. Update the database FIRST. If validation fails here, nothing was
     //    deleted from Cloudinary and the product is still intact.
-    const updatedProduct = await Product.findByIdAndUpdate(
-      id,
+    // The filter on updatedAt makes sure nothing (e.g. an order) changed the
+    // product between our read and this write.
+    const updatedProduct = await Product.findOneAndUpdate(
+      { _id: id, updatedAt: (product as any).updatedAt },
       { $set: updates },
       { new: true, runValidators: true }
     ).lean();
 
     if (!updatedProduct) {
-      res.status(404).json({ status: "error", message: "Product not found" });
+      const stillExists = await Product.exists({
+        _id: id,
+      });
+      res.status(stillExists ? 409 : 404).json({
+        status: "error",
+        message: stillExists
+          ? "The product changed while you were saving. Please try again."
+          : "Product not found",
+      });
       return;
     }
 
@@ -881,6 +929,121 @@ export const updateProduct = async (
   }
 };
 
+// Quick stock adjustment: add or remove units of one or more variants without
+// opening the full edit page. Body: { adjustments: [{ sku, delta }] }
+export const adjustProductStock = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { adjustments } = req.body as {
+      adjustments: { sku: string; delta: number }[];
+    };
+
+    const product = await Product.findOne({ _id: id })
+      .select("sellerId variants.sku")
+      .lean();
+
+    if (!product) {
+      throw new AppError("Product not found", 404);
+    }
+
+    const currentUserId = (req as any).user.id;
+    const isSuperAdmin = (req as any).user.role === "super-admin";
+
+    if (!isSuperAdmin && product.sellerId.toString() !== currentUserId) {
+      throw new AppError(
+        "Unauthorized: You can only edit your own products",
+        403
+      );
+    }
+
+    const knownSkus = new Set(product.variants.map((variant) => variant.sku));
+    if (adjustments.some((adjustment) => !knownSkus.has(adjustment.sku))) {
+      throw new AppError("One or more variants were not found", 404);
+    }
+
+    // ONE atomic update for all the variants: it is applied completely or not
+    // at all. Removing units only matches if that variant still has enough
+    // stock, so the stock can never go below 0 (even if orders arrive at the
+    // same moment).
+    const result = await Product.updateOne(
+      {
+        _id: id,
+        $and: adjustments.map(({ sku, delta }) => ({
+          variants: {
+            $elemMatch: delta < 0 ? { sku, stock: { $gte: -delta } } : { sku },
+          },
+        })),
+      },
+      {
+        $inc: Object.fromEntries(
+          adjustments.map(({ delta }, index) => [
+            `variants.$[v${index}].stock`,
+            delta,
+          ])
+        ),
+      },
+      {
+        arrayFilters: adjustments.map(({ sku }, index) => ({
+          [`v${index}.sku`]: sku,
+        })),
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      // The product exists and the SKUs are known, so the stock must have
+      // changed (an order, another tab) and is now too low for this removal
+      throw new AppError(
+        "Not enough stock to remove that amount. Please refresh and try again.",
+        409
+      );
+    }
+
+    // Bring the status back in line with the new stock (draft stays draft).
+    // The status in the filter makes sure we never overwrite a change made at
+    // the same moment: in that case we simply read again.
+    let saved: {
+      status: "active" | "draft" | "out_of_stock";
+      variants: { sku: string; stock: number }[];
+    } | null = null;
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      saved = await Product.findOne({ _id: id })
+        .select("status variants.sku variants.stock")
+        .lean();
+      if (!saved) break;
+
+      const status = getStatusFromStock(saved.status, saved.variants);
+      if (status === saved.status) break;
+
+      const changed = await Product.updateOne(
+        { _id: id, status: saved.status },
+        { $set: { status } }
+      );
+      if (changed.modifiedCount === 1) {
+        saved = { ...saved, status };
+        break;
+      }
+    }
+
+    res.status(200).json({
+      status: "success",
+      message: "Stock updated successfully",
+      data: {
+        product: {
+          _id: id,
+          status: saved?.status,
+          variants: saved?.variants.map(({ sku, stock }) => ({ sku, stock })),
+        },
+      },
+    });
+  } catch (error) {
+    sendError(res, error);
+  }
+};
+
 export const deleteProduct = async (
   req: Request,
   res: Response
@@ -890,7 +1053,6 @@ export const deleteProduct = async (
 
     const product = await Product.findOne({
       _id: id,
-      isDeleted: { $ne: true },
     });
 
     if (!product) {
@@ -948,7 +1110,7 @@ export const bulkDeleteProducts = async (
       );
     }
 
-    const filter: any = { isDeleted: { $ne: true } };
+    const filter: any = {};
 
     // A seller can only ever reach his own products. The admin reaches everyone's.
     if (!isSuperAdmin) filter.sellerId = currentUserId;
@@ -1076,7 +1238,6 @@ export const bulkUpdateProductStatus = async (
 
     const products = await Product.find({
       _id: { $in: uniqueIds },
-      isDeleted: { $ne: true },
     }).select("sellerId variants.stock");
 
     if (products.length !== uniqueIds.length) {
@@ -1157,7 +1318,6 @@ export const applyDiscount = async (
     // Only the seller's own products, whatever the target is
     const filter: any = {
       sellerId,
-      isDeleted: { $ne: true },
     };
 
     if (hasProductIds) {
@@ -1301,7 +1461,6 @@ export const toggleProductFeatured = async (
 
     const product = await Product.findOne({
       _id: id,
-      isDeleted: { $ne: true },
     });
     if (!product) {
       res.status(404).json({ status: "error", message: "Product not found" });
@@ -1336,7 +1495,6 @@ export const getMyCategoryIds = async (
   try {
     const match = {
       sellerId: toObjectId((req as any).user.id),
-      isDeleted: { $ne: true },
     };
 
     const [categories, subCategories] = await Promise.all([

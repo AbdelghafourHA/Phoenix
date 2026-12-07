@@ -6,6 +6,8 @@ import {
   Loader2,
   Search,
   Trash2,
+  Ban,
+  UserCheck,
   ChevronRight,
   ChevronLeft,
 } from "lucide-react";
@@ -36,6 +38,7 @@ import {
 } from "@/components/ui/table";
 import { toast } from "sonner";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
+import { localizeApiMessage } from "@/lib/api-messages";
 
 // For "delete all" the admin must type this word first
 const CONFIRM_WORD = "حذف";
@@ -44,6 +47,7 @@ interface Customer {
   _id: string;
   name: string;
   email: string;
+  isActive?: boolean;
   createdAt: string;
 }
 
@@ -100,6 +104,21 @@ export default function AdminCustomersPage() {
     onError: (error: any) => toast.error(error.message || "حدث خطأ"),
   });
 
+  const toggleActiveMutation = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      apiClient(`/auth/customers/${id}/active`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive }),
+      }),
+    onSuccess: (_response, variables) => {
+      refresh();
+      toast.success(
+        variables.isActive ? "تم تفعيل حساب الزبون" : "تم تعطيل حساب الزبون"
+      );
+    },
+    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+  });
+
   const bulkDeleteMutation = useMutation({
     mutationFn: (body: { customerIds: string[] } | { all: true }) =>
       apiClient("/auth/customers/bulk", {
@@ -110,7 +129,7 @@ export default function AdminCustomersPage() {
       setSelectedIds([]);
       setCurrentPage(1);
       refresh();
-      toast.success(response.message || "تم الحذف بنجاح");
+      toast.success(localizeApiMessage(response.message) || "تم الحذف بنجاح");
     },
     onError: (error: any) =>
       toast.error(error.message || "حدث خطأ أثناء حذف الزبائن"),
@@ -240,8 +259,8 @@ export default function AdminCustomersPage() {
               <TableHead className="text-right font-semibold">
                 تاريخ التسجيل
               </TableHead>
-              <TableHead className="text-center font-semibold w-[80px]">
-                حذف
+              <TableHead className="text-center font-semibold w-[110px]">
+                الإجراءات
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -293,6 +312,11 @@ export default function AdminCustomersPage() {
                         {customer.name.charAt(0).toUpperCase()}
                       </div>
                       {customer.name}
+                      {customer.isActive === false && (
+                        <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                          معطّل
+                        </span>
+                      )}
                     </div>
                   </TableCell>
                   <TableCell className="text-right align-middle text-muted-foreground">
@@ -305,6 +329,29 @@ export default function AdminCustomersPage() {
                     {new Date(customer.createdAt).toLocaleDateString("ar-DZ")}
                   </TableCell>
                   <TableCell className="text-center align-middle">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={
+                        customer.isActive === false
+                          ? `تفعيل ${customer.name}`
+                          : `تعطيل ${customer.name}`
+                      }
+                      onClick={() =>
+                        toggleActiveMutation.mutate({
+                          id: customer._id,
+                          isActive: customer.isActive === false,
+                        })
+                      }
+                      disabled={toggleActiveMutation.isPending}
+                      className="h-8 w-8"
+                    >
+                      {customer.isActive === false ? (
+                        <UserCheck className="h-4 w-4" />
+                      ) : (
+                        <Ban className="h-4 w-4" />
+                      )}
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -418,8 +465,9 @@ export default function AdminCustomersPage() {
           <DialogHeader>
             <DialogTitle>حذف جميع الزبائن</DialogTitle>
             <DialogDescription>
-              سيتم حذف حسابات جميع الزبائن ({totalCustomers}) نهائياً ولا يمكن
-              التراجع عن ذلك. للتأكيد اكتب «{CONFIRM_WORD}» أدناه.
+              سيتم حذف حسابات الزبائن ({totalCustomers}) نهائياً ولا يمكن
+              التراجع عن ذلك. الزبائن الذين لديهم طلبات لن يُحذفوا (عطّل
+              حساباتهم بدلاً من ذلك). للتأكيد اكتب «{CONFIRM_WORD}» أدناه.
             </DialogDescription>
           </DialogHeader>
 

@@ -26,6 +26,8 @@ const variantSchema = z.object({
     .number()
     .int("Stock must be a whole number")
     .min(0, "Stock cannot be negative"),
+  // Edit only: the stock the seller SAW when the edit page opened
+  stockBase: z.number().int().min(0).optional(),
   images: z
     .array(imageUrlSchema)
     .max(
@@ -279,6 +281,52 @@ export const updateProductSchema = z.object({
       if (body.options && body.variants) {
         checkOptionsAndVariants(body.options, body.variants, ctx);
       }
+    }),
+});
+
+// Quick stock adjustment (PATCH /products/:id/stock).
+// The seller sends how much to ADD (+) or REMOVE (-) for each variant, never the
+// final number: the change is applied to the LIVE stock, so an order placed at
+// the same moment is not overwritten.
+export const MAX_STOCK_STEP = 100000;
+
+export const adjustStockSchema = z.object({
+  body: z
+    .object({
+      adjustments: z
+        .array(
+          z.object({
+            sku: z
+              .string()
+              .trim()
+              .min(1, "SKU is required")
+              .max(64, "SKU must be at most 64 characters"),
+            delta: z
+              .number()
+              .int("Stock must be a whole number")
+              .min(-MAX_STOCK_STEP, "The stock change is too large")
+              .max(MAX_STOCK_STEP, "The stock change is too large")
+              .refine((value) => value !== 0, "The stock change cannot be 0"),
+          })
+        )
+        .min(1, "Nothing to update")
+        .max(
+          MAX_VARIANTS,
+          `You can update up to ${MAX_VARIANTS} variants at once`
+        ),
+    })
+    .superRefine((body, ctx) => {
+      const seen = new Set<string>();
+      body.adjustments.forEach((adjustment, index) => {
+        if (seen.has(adjustment.sku)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["adjustments", index, "sku"],
+            message: "Each variant can only appear once",
+          });
+        }
+        seen.add(adjustment.sku);
+      });
     }),
 });
 

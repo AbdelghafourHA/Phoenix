@@ -19,6 +19,7 @@ import { apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import {
   Table,
   TableBody,
@@ -46,6 +47,7 @@ export default function AdminWilayasPage() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [drafts, setDrafts] = useState<Record<number, Wilaya>>({});
+  const [confirmRefreshOpen, setConfirmRefreshOpen] = useState(false);
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["admin-shipping-wilayas"],
@@ -174,19 +176,32 @@ export default function AdminWilayasPage() {
 
   const handleRefresh = async () => {
     if (hasChanges) {
-      const confirmed = window.confirm(
-        "ستفقد التغييرات غير المحفوظة. هل تريد المتابعة؟"
-      );
-
-      if (!confirmed) return;
-      setDrafts({});
+      setConfirmRefreshOpen(true);
+      return;
     }
 
     await refetch();
   };
 
+  const discardAndRefresh = async () => {
+    setConfirmRefreshOpen(false);
+    setDrafts({});
+    await refetch();
+    toast.info("تم تجاهل التغييرات غير المحفوظة وتحديث البيانات");
+  };
+
   return (
     <div className="mx-auto max-w-7xl space-y-6" dir="rtl">
+      <ConfirmDialog
+        open={confirmRefreshOpen}
+        onOpenChange={setConfirmRefreshOpen}
+        title="تجاهل التغييرات؟"
+        description="ستفقد التغييرات غير المحفوظة. هل تريد المتابعة؟"
+        confirmText="نعم، تحديث"
+        cancelText="إلغاء"
+        onConfirm={discardAndRefresh}
+      />
+
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">

@@ -5,6 +5,7 @@ import {
   getSingleProduct,
   getBrands,
   updateProduct,
+  adjustProductStock,
   deleteProduct,
   bulkDeleteProducts,
   bulkUpdateProductStatus,
@@ -16,6 +17,7 @@ import { validate } from "../middlewares/validate";
 import {
   createProductSchema,
   updateProductSchema,
+  adjustStockSchema,
 } from "../validators/productValidator";
 import {
   protect,
@@ -72,6 +74,15 @@ router.put(
   restrictTo("seller", "super-admin"),
   validate(updateProductSchema),
   updateProduct
+);
+
+// Quick stock adjustment (add / remove units without the full edit page)
+router.patch(
+  "/:id/stock",
+  validateObjectId(),
+  restrictTo("seller", "super-admin"),
+  validate(adjustStockSchema),
+  adjustProductStock
 );
 
 router.delete(

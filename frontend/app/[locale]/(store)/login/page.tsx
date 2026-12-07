@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { loginSchema, LoginValues } from "@/lib/validations/auth";
+import { makeLoginSchema, LoginValues } from "@/lib/validations/auth";
 import { Link } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useQueryClient } from "@tanstack/react-query";
@@ -38,8 +38,17 @@ export default function LoginPage() {
   const setAuth = useAuthStore((state) => state.setAuth);
   const [error, setError] = useState<string | null>(null);
 
+  const schema = useMemo(
+    () =>
+      makeLoginSchema({
+        emailInvalid: t("emailInvalid"),
+        passwordMin: t("passwordMin"),
+      }),
+    [t]
+  );
+
   const form = useForm<LoginValues>({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(schema),
     defaultValues: { email: "", password: "" },
   });
 

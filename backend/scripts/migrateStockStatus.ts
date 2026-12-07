@@ -17,11 +17,11 @@ const run = async () => {
   const noStock = { variants: { $not: { $elemMatch: { stock: { $gt: 0 } } } } };
 
   const toOut = await Product.collection.updateMany(
-    { isDeleted: { $ne: true }, status: "active", ...noStock },
+    { status: "active", ...noStock },
     { $set: { status: "out_of_stock" } }
   );
   const toActive = await Product.collection.updateMany(
-    { isDeleted: { $ne: true }, status: "out_of_stock", ...hasStock },
+    { status: "out_of_stock", ...hasStock },
     { $set: { status: "active" } }
   );
 

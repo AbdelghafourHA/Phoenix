@@ -16,6 +16,7 @@ import {
   Percent,
   Eye,
   EyeOff,
+  Boxes,
 } from "lucide-react";
 import {
   useQuery,
@@ -44,6 +45,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
+import StockDialog from "@/components/dashboard/StockDialog";
 import DiscountDialog from "@/components/dashboard/DiscountDialog";
 import ProductFilters, {
   DEFAULT_FILTERS,
@@ -52,6 +54,7 @@ import ProductFilters, {
   type ProductFilterValues,
 } from "@/components/dashboard/ProductFilters";
 import PriceTag from "@/components/shared/PriceTag";
+import { localizeApiMessage } from "@/lib/api-messages";
 
 interface Product {
   _id: string;
@@ -65,6 +68,8 @@ interface Product {
     slug: string;
   } | null;
   basePrice: number;
+  // Total units over all variants (computed by the backend)
+  totalStock?: number;
   // Computed by the backend
   discountedPrice?: number | null;
   discountStatus?: "none" | "scheduled" | "active" | "expired";
@@ -93,6 +98,12 @@ export default function SellerProductsPage() {
   const [discountDialog, setDiscountDialog] = useState<{
     ids: string[];
     lock: boolean;
+  } | null>(null);
+
+  // The quick stock dialog: which product it is for (null = closed)
+  const [stockProduct, setStockProduct] = useState<{
+    id: string;
+    name: string;
   } | null>(null);
 
   // Debounce search (Wait 500ms before sending request)
@@ -163,7 +174,9 @@ export default function SellerProductsPage() {
     onSuccess: (response) => {
       setSelectedIds([]);
       refreshProducts();
-      toast.success(response.message || "تم حذف المنتجات بنجاح");
+      toast.success(
+        localizeApiMessage(response.message) || "تم حذف المنتجات بنجاح"
+      );
     },
     onError: (error: any) => {
       toast.error(error.message || "حدث خطأ أثناء حذف المنتجات");
@@ -400,6 +413,10 @@ export default function SellerProductsPage() {
 
               <TableHead className="text-right font-semibold">السعر</TableHead>
 
+              <TableHead className="text-right font-semibold">
+                المخزون
+              </TableHead>
+
               <TableHead className="text-right font-semibold">الحالة</TableHead>
 
               <TableHead className="text-center font-semibold w-[80px]">
@@ -412,7 +429,7 @@ export default function SellerProductsPage() {
           >
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
+                <TableCell colSpan={7} className="h-64 text-center">
                   <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
                   <p className="text-sm text-muted-foreground mt-2">
                     جاري تحميل المنتجات...
@@ -422,7 +439,7 @@ export default function SellerProductsPage() {
             ) : isError ? (
               <TableRow>
                 <TableCell
-                  colSpan={6}
+                  colSpan={7}
                   className="h-64 text-center text-destructive"
                 >
                   حدث خطأ أثناء جلب المنتجات. تأكد من تشغيل الخادم (Backend).
@@ -494,6 +511,30 @@ export default function SellerProductsPage() {
                       </span>
                     )}
                   </TableCell>
+
+                  <TableCell className="align-middle text-right">
+                    {/* Click the number to change the stock without opening the edit page */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setStockProduct({
+                          id: product._id,
+                          name: product.name,
+                        })
+                      }
+                      aria-label={`تعديل مخزون ${product.name}`}
+                      className={`rounded-md px-2 py-1 text-sm font-semibold tabular-nums hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring ${
+                        (product.totalStock ?? 0) === 0
+                          ? "text-destructive"
+                          : (product.totalStock ?? 0) <= 5
+                          ? "text-amber"
+                          : ""
+                      }`}
+                    >
+                      {product.totalStock ?? 0}
+                    </button>
+                  </TableCell>
+
                   <TableCell className="align-middle text-right">
                     <Badge
                       variant={
@@ -526,7 +567,7 @@ export default function SellerProductsPage() {
                       >
                         <MoreHorizontal className="h-5 w-5" />
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-40">
+                      <DropdownMenuContent align="end" className="w-44">
                         <DropdownMenuItem
                           className="cursor-pointer"
                           onClick={() =>
@@ -549,6 +590,18 @@ export default function SellerProductsPage() {
                           تطبيق خصم
                         </DropdownMenuItem>
                         <DropdownMenuItem
+                          className="cursor-pointer"
+                          onClick={() =>
+                            setStockProduct({
+                              id: product._id,
+                              name: product.name,
+                            })
+                          }
+                        >
+                          <Boxes className="me-2 h-4 w-4" />
+                          تعديل المخزون
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
                           className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
                           onClick={() =>
                             setDeleteTarget({ kind: "one", id: product._id })
@@ -565,7 +618,7 @@ export default function SellerProductsPage() {
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={6} className="h-64 text-center">
+                <TableCell colSpan={7} className="h-64 text-center">
                   <div className="flex flex-col items-center justify-center text-muted-foreground">
                     <PackageX className="h-12 w-12 mb-4 text-secondary-foreground/50" />
                     <p className="text-lg font-medium text-foreground">
@@ -628,6 +681,16 @@ export default function SellerProductsPage() {
         loading={deleteLoading}
         onConfirm={confirmDelete}
       />
+
+      {/* Quick stock dialog: mounted only while open, so it always loads the live stock */}
+      {stockProduct && (
+        <StockDialog
+          productId={stockProduct.id}
+          productName={stockProduct.name}
+          onClose={() => setStockProduct(null)}
+          onDone={refreshProducts}
+        />
+      )}
 
       {/* Discount dialog: mounted only while open, so the form is always fresh */}
       {discountDialog && (

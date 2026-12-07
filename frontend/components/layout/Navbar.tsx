@@ -19,6 +19,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
 import LanguageSwitcher from "./LanguageSwitcher";
 import CategorySlider from "@/components/shared/CategorySlider";
+import NotificationBell from "@/components/shared/NotificationBell";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
 import { useQueryClient } from "@tanstack/react-query";
@@ -190,6 +191,8 @@ export default function Navbar({
               </span>
             )}
           </LoadingLink>
+
+          {token && <NotificationBell lang={locale} />}
 
           {token && (
             <button

@@ -8,6 +8,7 @@ import {
   keepPreviousData,
 } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
+import Image from "next/image";
 import {
   Search,
   RefreshCw,
@@ -26,6 +27,7 @@ import { formatPrice } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { toast } from "sonner";
 
 type Status = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
@@ -149,6 +151,10 @@ export default function OrdersDashboard({ scope }: Props) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
+  const [cancelTarget, setCancelTarget] = useState<{
+    order: Order;
+    group: Group;
+  } | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   useEffect(() => {
@@ -273,10 +279,8 @@ export default function OrdersDashboard({ scope }: Props) {
       : order.delivery.communeNameFr;
 
   const changeStatus = (order: Order, group: Group, nextStatus: Status) => {
-    if (
-      nextStatus === "cancelled" &&
-      !window.confirm("هل أنت متأكد من إلغاء طلب هذا البائع فقط؟")
-    ) {
+    if (nextStatus === "cancelled") {
+      setCancelTarget({ order, group });
       return;
     }
 
@@ -289,6 +293,29 @@ export default function OrdersDashboard({ scope }: Props) {
 
   return (
     <div className="space-y-6" dir="rtl">
+      <ConfirmDialog
+        open={cancelTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setCancelTarget(null);
+        }}
+        title="إلغاء الطلب"
+        description="هل أنت متأكد من إلغاء طلب هذا البائع فقط؟"
+        confirmText="نعم، إلغاء الطلب"
+        cancelText="تراجع"
+        loading={updateMutation.isPending}
+        onConfirm={() => {
+          if (!cancelTarget) return;
+          updateMutation.mutate(
+            {
+              orderId: cancelTarget.order._id,
+              sellerGroupId: cancelTarget.group._id,
+              nextStatus: "cancelled",
+            },
+            { onSettled: () => setCancelTarget(null) }
+          );
+        }}
+      />
+
       {/* Header */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
@@ -555,9 +582,12 @@ export default function OrdersDashboard({ scope }: Props) {
                               className="flex items-center gap-3 border-b pb-3 last:border-0 last:pb-0"
                             >
                               {item.image ? (
-                                <img
+                                <Image
                                   src={item.image}
                                   alt=""
+                                  width={56}
+                                  height={56}
+                                  sizes="56px"
                                   className="h-14 w-14 rounded-md border object-cover"
                                 />
                               ) : (

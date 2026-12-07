@@ -1,9 +1,18 @@
 import { useAuthStore } from "@/store/authStore";
+import { localizeApiMessage } from "@/lib/api-messages";
 
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 const getToken = (): string | null => useAuthStore.getState().token;
+
+// The language of the page (/ar, /fr, /en). The backend uses it for the emails
+// it sends to the customer (order confirmation...).
+const getLocale = (): string => {
+  if (typeof window === "undefined") return "ar";
+  const first = window.location.pathname.split("/")[1];
+  return first === "fr" || first === "en" ? first : "ar";
+};
 
 // One field problem sent by the backend's validate() middleware
 export interface ApiFieldError {
@@ -18,18 +27,23 @@ export class ApiError extends Error {
   errors: ApiFieldError[];
   // Checkout 409: which items changed (removed, price_changed, ...)
   issues: unknown[];
+  // The backend's original (English) text. `message` is the translated one for
+  // the screen; use rawMessage when the code needs to recognize an error.
+  rawMessage: string;
 
   constructor(
     message: string,
     status: number,
     errors: ApiFieldError[] = [],
-    issues: unknown[] = []
+    issues: unknown[] = [],
+    rawMessage: string = message
   ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.errors = errors;
     this.issues = issues;
+    this.rawMessage = rawMessage;
   }
 }
 
@@ -74,6 +88,7 @@ export const apiClient = async (
   const headers = {
     ...(!isFormData && { "Content-Type": "application/json" }),
     ...(token && { Authorization: `Bearer ${token}` }),
+    "X-Locale": getLocale(),
     ...options.headers,
   };
 
@@ -83,8 +98,11 @@ export const apiClient = async (
   } catch {
     // Network down, server offline, CORS blocked...
     throw new ApiError(
-      "Cannot reach the server. Please check your connection.",
-      0
+      localizeApiMessage("", 0),
+      0,
+      [],
+      [],
+      "Cannot reach the server. Please check your connection."
     );
   }
 
@@ -112,11 +130,13 @@ export const apiClient = async (
     }
 
     const errors = readFieldErrors(data);
+    const rawMessage = buildMessage(data, errors, response.status);
     throw new ApiError(
-      buildMessage(data, errors, response.status),
+      localizeApiMessage(rawMessage, response.status),
       response.status,
       errors,
-      Array.isArray(data?.issues) ? data.issues : []
+      Array.isArray(data?.issues) ? data.issues : [],
+      rawMessage
     );
   }
 

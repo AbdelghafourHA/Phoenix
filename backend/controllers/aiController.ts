@@ -25,7 +25,7 @@ interface CategoryChoice {
   promptLabel: string; // sent to the AI (Arabic + English)
 }
 
-const MAX_CATEGORY_CHOICES = 150;
+const MAX_CATEGORY_CHOICES = 400;
 let choicesCache: { at: number; items: CategoryChoice[] } | null = null;
 
 const getCategoryChoices = async (): Promise<CategoryChoice[]> => {

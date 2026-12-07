@@ -116,7 +116,9 @@
     "loginBtn": "Se connecter",
     "noAccount": "Vous n'avez pas de compte ?",
     "registerLink": "S'inscrire",
-    "error": "Email ou mot de passe invalide"
+    "error": "Email ou mot de passe invalide",
+    "emailInvalid": "Veuillez saisir une adresse e-mail valide",
+    "passwordMin": "Le mot de passe doit contenir au moins 6 caractères"
   },
   "Register": {
     "title": "Créer un compte",
@@ -133,7 +135,12 @@
     "seller": "Vendeur (Je veux vendre)",
     "registerBtn": "S'inscrire",
     "hasAccount": "Vous avez déjà un compte ?",
-    "loginLink": "Connexion"
+    "loginLink": "Connexion",
+    "nameMin": "Le nom doit contenir au moins 3 caractères",
+    "emailInvalid": "Veuillez saisir une adresse e-mail valide",
+    "passwordMin": "Le mot de passe doit contenir au moins 6 caractères",
+    "passwordsMismatch": "Les mots de passe ne correspondent pas",
+    "genericError": "Une erreur est survenue lors de la création du compte"
   },
   "Profile": {
     "title": "Mon compte",
@@ -351,7 +358,11 @@
     "oneShipment": "Une commande, un envoi groupé et un seul frais de livraison.",
     "seller": "Vendeur",
     "communesLoadError": "Impossible de charger les communes.",
-    "itemsChanged": "Le prix ou le stock de certains produits a changé. Vérifiez votre commande puis confirmez à nouveau, ou retournez au panier si un produit est indisponible."
+    "itemsChanged": "Le prix ou le stock de certains produits a changé. Vérifiez votre commande puis confirmez à nouveau, ou retournez au panier si un produit est indisponible.",
+    "fullNameInvalid": "Saisissez votre nom complet (3 caractères minimum).",
+    "phoneInvalid": "Saisissez un numéro algérien valide, par exemple 0550 12 34 56.",
+    "wilayaRequired": "Choisissez votre wilaya.",
+    "communeRequired": "Choisissez votre commune."
   },
   "Orders": {
     "title": "Mes commandes",
@@ -389,7 +400,7 @@
     "nextPage": "Page suivante",
     "cancelOrder": "Annuler la commande",
     "cancelConfirm": "Voulez-vous vraiment annuler toute cette commande ? Elle ne peut plus être annulée après confirmation par un vendeur.",
-    "cancelSuccess": "Commande annulée et stock restauré.",
+    "keepOrder": "Non, la garder",
     "cancelError": "Impossible d’annuler cette commande.",
     "codPending": "Paiement à la livraison — non encore encaissé",
     "codPaid": "Paiement en espèces encaissé"

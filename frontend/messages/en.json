@@ -116,7 +116,9 @@
     "loginBtn": "Sign In",
     "noAccount": "Don't have an account?",
     "registerLink": "Register now",
-    "error": "Invalid email or password"
+    "error": "Invalid email or password",
+    "emailInvalid": "Please enter a valid email address",
+    "passwordMin": "Password must be at least 6 characters"
   },
   "Register": {
     "title": "Create an Account",
@@ -133,7 +135,12 @@
     "seller": "Seller (I want to sell)",
     "registerBtn": "Register",
     "hasAccount": "Already have an account?",
-    "loginLink": "Login"
+    "loginLink": "Login",
+    "nameMin": "Name must be at least 3 characters",
+    "emailInvalid": "Please enter a valid email address",
+    "passwordMin": "Password must be at least 6 characters",
+    "passwordsMismatch": "Passwords do not match",
+    "genericError": "Something went wrong while creating your account"
   },
   "Profile": {
     "title": "My account",
@@ -351,7 +358,11 @@
     "oneShipment": "One checkout, one combined shipment and one delivery fee.",
     "seller": "Seller",
     "communesLoadError": "Could not load communes.",
-    "itemsChanged": "The price or stock of some items changed. Review your order and confirm again, or return to your cart if an item is unavailable."
+    "itemsChanged": "The price or stock of some items changed. Review your order and confirm again, or return to your cart if an item is unavailable.",
+    "fullNameInvalid": "Enter your full name (at least 3 characters).",
+    "phoneInvalid": "Enter a valid Algerian phone number, for example 0550 12 34 56.",
+    "wilayaRequired": "Select your wilaya.",
+    "communeRequired": "Select your commune."
   },
   "Orders": {
     "title": "My Orders",
@@ -389,7 +400,7 @@
     "nextPage": "Next page",
     "cancelOrder": "Cancel order",
     "cancelConfirm": "Are you sure you want to cancel this entire order? It cannot be cancelled after a seller confirms it.",
-    "cancelSuccess": "Order cancelled and stock restored.",
+    "keepOrder": "Keep order",
     "cancelError": "Could not cancel this order.",
     "codPending": "Cash on delivery — payment not collected yet",
     "codPaid": "Cash payment collected"

@@ -41,6 +41,90 @@ type CheckoutValues = {
   note: string;
 };
 
+// The fields that can show an error message under them
+type FieldKey = "fullName" | "phone" | "wilayaCode" | "communeId" | "address";
+type FieldErrors = Partial<Record<FieldKey, string>>;
+
+// Order on the page: the first wrong field gets the focus
+const FIELD_ORDER: FieldKey[] = [
+  "fullName",
+  "phone",
+  "wilayaCode",
+  "communeId",
+  "address",
+];
+
+// "0551 23-45-67", "+213551234567" and "٠٥٥١٢٣٤٥٦٧" are the SAME number.
+// Same rules as the backend (validators/orderValidator.ts).
+const normalizePhone = (value: string) =>
+  value
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
+    .trim()
+    .replace(/[\s.\-()]/g, "")
+    .replace(/^(\+213|00213)/, "0");
+
+const isValidPhone = (value: string) => {
+  const phone = normalizePhone(value);
+  return /^0[567]\d{8}$/.test(phone) || /^0[234]\d{7}$/.test(phone);
+};
+
+// The message under a field (nothing when there is no error)
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null;
+  return (
+    <p id={id} role="alert" className="text-xs font-normal text-destructive">
+      {message}
+    </p>
+  );
+}
+
+// The saved checkout key lives in localStorage as { key, cart }
+const readSavedCheckoutKey = (storageKey: string): string | null => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+    return typeof saved?.key === "string" ? saved.key : null;
+  } catch {
+    // Old format or corrupted value: the caller creates a new key
+    return null;
+  }
+};
+
+// Removes the saved key only if it is still `key`: never a newer key that
+// another tab created in the meantime
+const forgetCheckoutKey = (storageKey: string, key: string) => {
+  if (readSavedCheckoutKey(storageKey) === key) {
+    localStorage.removeItem(storageKey);
+  }
+};
+
+function DeliveryOption({
+  value,
+  checked,
+  label,
+  price,
+  onSelect,
+}: {
+  value: "office" | "home";
+  checked: boolean;
+  label: string;
+  price: string;
+  onSelect: () => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-4 transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+      <input
+        type="radio"
+        name="deliveryType"
+        value={value}
+        checked={checked}
+        onChange={onSelect}
+      />
+      <span className="flex-1 text-sm font-medium">{label}</span>
+      <span className="text-sm font-semibold">{price}</span>
+    </label>
+  );
+}
+
 function CheckoutContent() {
   const t = useTranslations("Checkout");
   const locale = useLocale();
@@ -65,6 +149,7 @@ function CheckoutContent() {
 
   const [submitting, setSubmitting] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [errors, setErrors] = useState<FieldErrors>({});
 
   const [orderTotal, setOrderTotal] = useState<number | null>(null);
   const customerId = user?.id ?? "customer";
@@ -98,23 +183,10 @@ function CheckoutContent() {
       return;
     }
 
-    let key: string | null = null;
-
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(checkoutStorageKey) ?? "null"
-      );
-
-      // Keep an existing key even if the cart changed. If its order was
-      // committed but the response was lost, recovery must find that order
-      // and subtract the quantities it actually purchased.
-      if (typeof saved?.key === "string") {
-        key = saved.key;
-      }
-    } catch {
-      // Old format or corrupted value: a new key is created below
-      key = null;
-    }
+    // Keep an existing key even if the cart changed. If its order was
+    // committed but the response was lost, recovery must find that order
+    // and subtract the quantities it actually purchased.
+    let key = readSavedCheckoutKey(checkoutStorageKey);
 
     if (!key) {
       key = crypto.randomUUID();
@@ -144,15 +216,9 @@ function CheckoutContent() {
     const handleCheckoutKeyStorage = (event: StorageEvent) => {
       if (event.key !== checkoutStorageKey || orderNumber || submitting) return;
 
-      let saved: { key?: string; cart?: string } | null = null;
-      try {
-        saved = JSON.parse(localStorage.getItem(checkoutStorageKey) ?? "null");
-      } catch {
-        saved = null;
-      }
-
-      if (typeof saved?.key === "string") {
-        setCheckoutKeyState({ ownerId: customerId, key: saved.key });
+      const savedKey = readSavedCheckoutKey(checkoutStorageKey);
+      if (savedKey) {
+        setCheckoutKeyState({ ownerId: customerId, key: savedKey });
         return;
       }
 
@@ -200,17 +266,7 @@ function CheckoutContent() {
 
     removePurchasedItems(purchasedItems);
 
-    // Never remove a newer key another tab may already have created.
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem(checkoutStorageKey) ?? "null"
-      );
-      if (saved?.key === checkoutKey) {
-        localStorage.removeItem(checkoutStorageKey);
-      }
-    } catch {
-      // Leave an unrecognized value untouched.
-    }
+    forgetCheckoutKey(checkoutStorageKey, checkoutKey);
 
     setOrderTotal(recovered.total);
     setOrderNumber(recovered.orderNumber);
@@ -300,17 +356,84 @@ function CheckoutContent() {
 
   const estimatedTotal = subtotal + deliveryFee;
 
+  // The error disappears as soon as the customer starts fixing that field
+  const clearError = (key: FieldKey) =>
+    setErrors((current) => {
+      if (!current[key]) return current;
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+
   const update = <K extends keyof CheckoutValues>(
     key: K,
     value: CheckoutValues[K]
   ) => {
     setValues((current) => ({ ...current, [key]: value }));
+    clearError(key as FieldKey);
+  };
+
+  // Shows the messages and puts the cursor on the first wrong field
+  const showFieldErrors = (found: FieldErrors) => {
+    setErrors(found);
+    const first = FIELD_ORDER.find((field) => found[field]);
+    if (first) document.getElementById(`checkout-${first}`)?.focus();
+  };
+
+  // What is wrong in the form right now (empty object = all good)
+  const findFieldErrors = (): FieldErrors => {
+    const found: FieldErrors = {};
+
+    if (values.fullName.trim().length < 3) {
+      found.fullName = t("fullNameInvalid");
+    }
+    if (!isValidPhone(values.phone)) {
+      found.phone = t("phoneInvalid");
+    }
+    if (!values.wilayaCode) {
+      found.wilayaCode = t("wilayaRequired");
+    } else if (!values.communeId) {
+      found.communeId = t("communeRequired");
+    }
+    if (values.type === "home" && values.address.trim().length < 5) {
+      found.address = t("addressRequired");
+    }
+
+    return found;
+  };
+
+  // The backend's own field errors (e.g. "delivery.phone") -> our messages
+  const mapServerFieldErrors = (
+    serverErrors: { field: string }[]
+  ): FieldErrors => {
+    const messages: Record<string, [FieldKey, string]> = {
+      "delivery.fullName": ["fullName", t("fullNameInvalid")],
+      "delivery.phone": ["phone", t("phoneInvalid")],
+      "delivery.wilayaCode": ["wilayaCode", t("wilayaRequired")],
+      "delivery.communeId": ["communeId", t("communeRequired")],
+      "delivery.address": ["address", t("addressRequired")],
+    };
+
+    const found: FieldErrors = {};
+    for (const { field } of serverErrors) {
+      const match = messages[field];
+      if (match) found[match[0]] = match[1];
+    }
+    return found;
   };
 
   const submitOrder = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (submitting) return;
+
+    // Field problems first: shown right under the fields
+    const fieldErrors = findFieldErrors();
+    if (Object.keys(fieldErrors).length > 0) {
+      showFieldErrors(fieldErrors);
+      return;
+    }
+    setErrors({});
 
     if (
       !checkoutKey ||
@@ -328,11 +451,6 @@ function CheckoutContent() {
       return;
     }
 
-    if (cartQuery.isFetching || wilayasQuery.isFetching) {
-      toast.error(t("waitForData"));
-      return;
-    }
-
     if (cartQuery.isError || wilayasQuery.isError) {
       toast.error(t("loadError"));
       return;
@@ -343,18 +461,9 @@ function CheckoutContent() {
       return;
     }
 
-    if (!values.fullName.trim() || !values.phone.trim()) {
-      toast.error(t("requiredFields"));
-      return;
-    }
-
-    if (!selectedWilaya || !values.communeId) {
-      toast.error(t("selectLocation"));
-      return;
-    }
-
-    if (values.type === "home" && values.address.trim().length < 5) {
-      toast.error(t("addressRequired"));
+    // The chosen wilaya must still be one we deliver to (the list can change)
+    if (!selectedWilaya) {
+      showFieldErrors({ wilayaCode: t("wilayaRequired") });
       return;
     }
 
@@ -388,7 +497,7 @@ function CheckoutContent() {
 
           delivery: {
             fullName: values.fullName.trim(),
-            phone: values.phone.trim(),
+            phone: normalizePhone(values.phone),
             wilayaCode: Number(values.wilayaCode),
             communeId: Number(values.communeId),
             type: values.type,
@@ -408,17 +517,7 @@ function CheckoutContent() {
 
       removePurchasedItems(submittedItems);
 
-      // Do not delete a newer key created after another tab changed the cart.
-      try {
-        const saved = JSON.parse(
-          localStorage.getItem(checkoutStorageKey) ?? "null"
-        );
-        if (saved?.key === submittedCheckoutKey) {
-          localStorage.removeItem(checkoutStorageKey);
-        }
-      } catch {
-        // Keep the stored value if it cannot be safely identified.
-      }
+      forgetCheckoutKey(checkoutStorageKey, submittedCheckoutKey);
 
       setOrderTotal(response.data.order?.total ?? estimatedTotal);
 
@@ -434,7 +533,9 @@ function CheckoutContent() {
 
       const checkoutKeyConflict =
         error.status === 409 &&
-        String(error.message).includes("checkout key was already used");
+        String(error.rawMessage ?? error.message).includes(
+          "checkout key was already used"
+        );
 
       if (checkoutKeyConflict) {
         // The backend has already associated this key with an order.
@@ -451,6 +552,15 @@ function CheckoutContent() {
         }
 
         return;
+      }
+
+      // 400 with field details: show them under the fields, no toast
+      if (error.status === 400 && Array.isArray(error.errors)) {
+        const serverFieldErrors = mapServerFieldErrors(error.errors);
+        if (Object.keys(serverFieldErrors).length > 0) {
+          showFieldErrors(serverFieldErrors);
+          return;
+        }
       }
 
       toast.error(
@@ -594,8 +704,10 @@ function CheckoutContent() {
 
       {unavailable.length > 0 && (
         <Reveal>
-          {" "}
-          <div className="mb-6 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">
+          <div
+            role="alert"
+            className="mb-6 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+          >
             {t("unavailable")}
           </div>
         </Reveal>
@@ -603,6 +715,7 @@ function CheckoutContent() {
 
       <Reveal delay={80}>
         <form
+          noValidate
           onSubmit={submitOrder}
           className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]"
         >
@@ -616,26 +729,46 @@ function CheckoutContent() {
                 <label className="block space-y-2 text-sm font-medium">
                   {t("fullName")}
                   <Input
+                    id="checkout-fullName"
                     required
                     minLength={3}
                     maxLength={80}
+                    aria-invalid={!!errors.fullName}
+                    aria-describedby={
+                      errors.fullName ? "checkout-fullName-error" : undefined
+                    }
+                    className={errors.fullName ? "border-destructive" : ""}
                     value={values.fullName}
                     onChange={(e) => update("fullName", e.target.value)}
                     placeholder={t("fullNamePlaceholder")}
+                  />
+                  <FieldError
+                    id="checkout-fullName-error"
+                    message={errors.fullName}
                   />
                 </label>
 
                 <label className="block space-y-2 text-sm font-medium">
                   {t("phone")}
                   <Input
+                    id="checkout-phone"
                     required
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
                     maxLength={20}
+                    aria-invalid={!!errors.phone}
+                    aria-describedby={
+                      errors.phone ? "checkout-phone-error" : undefined
+                    }
+                    className={errors.phone ? "border-destructive" : ""}
                     value={values.phone}
                     onChange={(e) => update("phone", e.target.value)}
                     placeholder="0550 00 00 00"
+                  />
+                  <FieldError
+                    id="checkout-phone-error"
+                    message={errors.phone}
                   />
                 </label>
               </div>
@@ -650,16 +783,27 @@ function CheckoutContent() {
                 <label className="block space-y-2 text-sm font-medium">
                   {t("wilaya")}
                   <select
+                    id="checkout-wilayaCode"
                     required
+                    aria-invalid={!!errors.wilayaCode}
+                    aria-describedby={
+                      errors.wilayaCode
+                        ? "checkout-wilayaCode-error"
+                        : undefined
+                    }
                     value={values.wilayaCode}
-                    onChange={(e) =>
+                    onChange={(e) => {
                       setValues((current) => ({
                         ...current,
                         wilayaCode: e.target.value,
                         communeId: "",
-                      }))
-                    }
-                    className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+                      }));
+                      clearError("wilayaCode");
+                      clearError("communeId");
+                    }}
+                    className={`h-10 w-full rounded-lg border bg-background px-3 text-sm ${
+                      errors.wilayaCode ? "border-destructive" : "border-input"
+                    }`}
                   >
                     <option value="">{t("selectWilaya")}</option>
                     {wilayasQuery.data?.map((wilaya) => (
@@ -668,16 +812,27 @@ function CheckoutContent() {
                       </option>
                     ))}
                   </select>
+                  <FieldError
+                    id="checkout-wilayaCode-error"
+                    message={errors.wilayaCode}
+                  />
                 </label>
 
                 <label className="block space-y-2 text-sm font-medium">
                   {t("commune")}
                   <select
+                    id="checkout-communeId"
                     required
+                    aria-invalid={!!errors.communeId}
+                    aria-describedby={
+                      errors.communeId ? "checkout-communeId-error" : undefined
+                    }
                     disabled={!values.wilayaCode || communesQuery.isLoading}
                     value={values.communeId}
                     onChange={(e) => update("communeId", e.target.value)}
-                    className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm disabled:opacity-50"
+                    className={`h-10 w-full rounded-lg border bg-background px-3 text-sm disabled:opacity-50 ${
+                      errors.communeId ? "border-destructive" : "border-input"
+                    }`}
                   >
                     <option value="">
                       {communesQuery.isLoading
@@ -690,6 +845,10 @@ function CheckoutContent() {
                       </option>
                     ))}
                   </select>
+                  <FieldError
+                    id="checkout-communeId-error"
+                    message={errors.communeId}
+                  />
                 </label>
 
                 {communesQuery.isError && (
@@ -711,53 +870,53 @@ function CheckoutContent() {
                 <div className="space-y-3">
                   <p className="text-sm font-medium">{t("deliveryType")}</p>
 
-                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-4">
-                    <input
-                      type="radio"
-                      name="deliveryType"
-                      value="office"
-                      checked={values.type === "office"}
-                      onChange={() => update("type", "office")}
-                    />
-                    <span className="flex-1 text-sm font-medium">
-                      {t("officeDelivery")}
-                    </span>
-                    <span className="text-sm font-semibold">
-                      {selectedWilaya
+                  <DeliveryOption
+                    value="office"
+                    checked={values.type === "office"}
+                    label={t("officeDelivery")}
+                    price={
+                      selectedWilaya
                         ? formatPrice(selectedWilaya.officePrice, locale)
-                        : "—"}
-                    </span>
-                  </label>
-
-                  <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-4">
-                    <input
-                      type="radio"
-                      name="deliveryType"
-                      value="home"
-                      checked={values.type === "home"}
-                      onChange={() => update("type", "home")}
-                    />
-                    <span className="flex-1 text-sm font-medium">
-                      {t("homeDelivery")}
-                    </span>
-                    <span className="text-sm font-semibold">
-                      {selectedWilaya
+                        : "—"
+                    }
+                    onSelect={() => {
+                      update("type", "office");
+                      clearError("address");
+                    }}
+                  />
+                  <DeliveryOption
+                    value="home"
+                    checked={values.type === "home"}
+                    label={t("homeDelivery")}
+                    price={
+                      selectedWilaya
                         ? formatPrice(selectedWilaya.homePrice, locale)
-                        : "—"}
-                    </span>
-                  </label>
+                        : "—"
+                    }
+                    onSelect={() => update("type", "home")}
+                  />
                 </div>
 
                 {values.type === "home" && (
                   <label className="block space-y-2 text-sm font-medium">
                     {t("address")}
                     <Input
+                      id="checkout-address"
                       required
                       minLength={5}
                       maxLength={200}
+                      aria-invalid={!!errors.address}
+                      aria-describedby={
+                        errors.address ? "checkout-address-error" : undefined
+                      }
+                      className={errors.address ? "border-destructive" : ""}
                       value={values.address}
                       onChange={(e) => update("address", e.target.value)}
                       placeholder={t("addressPlaceholder")}
+                    />
+                    <FieldError
+                      id="checkout-address-error"
+                      message={errors.address}
                     />
                   </label>
                 )}
@@ -839,7 +998,7 @@ function CheckoutContent() {
 
             <Button
               type="submit"
-              disabled={busy || !values.communeId || !values.wilayaCode}
+              disabled={busy}
               className="h-12 w-full text-base font-bold"
             >
               {submitting ? (

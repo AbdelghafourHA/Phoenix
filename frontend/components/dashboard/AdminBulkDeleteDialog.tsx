@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import type { CategoryNode } from "@/lib/categories";
+import { localizeApiMessage } from "@/lib/api-messages";
 
 // The admin must type this word before the delete button works
 const CONFIRM_WORD = "حذف";
@@ -54,7 +55,9 @@ export default function AdminBulkDeleteDialog({
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       queryClient.invalidateQueries({ queryKey: ["seller-products"] });
       queryClient.invalidateQueries({ queryKey: ["store-products"] });
-      toast.success(response.message || "تم حذف المنتجات بنجاح");
+      toast.success(
+        localizeApiMessage(response.message) || "تم حذف المنتجات بنجاح"
+      );
       onClose();
     },
     onError: (error: any) => {

@@ -8,7 +8,7 @@ import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { apiClient } from "@/lib/api-client";
+import { ApiError, apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -106,7 +106,10 @@ export default function AccountForms() {
       toast.success(t("passwordChanged"));
     },
     onError: (error: Error) => {
-      if (error.message === "Current password is incorrect") {
+      if (
+        error instanceof ApiError &&
+        error.rawMessage === "Current password is incorrect"
+      ) {
         passwordForm.setError("currentPassword", {
           message: t("wrongPassword"),
         });

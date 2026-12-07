@@ -17,6 +17,13 @@ import {
 } from "../utils/orderStatus";
 import { restoreStock, syncProductStatuses } from "../utils/orderStock";
 import { getUnitPrice } from "../utils/pricing";
+import { runSafely } from "../utils/notify";
+import {
+  notifyOrderPlaced,
+  notifyOrderStatusChange,
+  readLocale,
+  type ChangedGroup,
+} from "../utils/orderNotifications";
 import { getCommune, getWilaya } from "../utils/wilayas";
 import { MAX_LINE_QUANTITY } from "../validators/orderValidator";
 import { createHash } from "crypto";
@@ -149,6 +156,9 @@ export const createOrder = async (
     const customerId = new Types.ObjectId(currentUser(req).id);
     const { items, delivery, checkoutKey, expectedDeliveryFee } = req.body;
 
+    // The customer's language (for his emails)
+    const locale = readLocale(req.headers["x-locale"]);
+
     const wilaya = getWilaya(delivery.wilayaCode);
 
     if (!wilaya) {
@@ -273,7 +283,7 @@ export const createOrder = async (
 
         const products = await Product.find({
           _id: { $in: productIds },
-          isDeleted: { $ne: true },
+
           status: { $in: ["active", "out_of_stock"] },
         })
           .select("name images discount sellerId variants")
@@ -451,6 +461,7 @@ export const createOrder = async (
               },
               paymentMethod: "cod",
               paymentStatus: "pending",
+              locale,
               checkoutKey,
               checkoutFingerprint,
               subtotal,
@@ -477,6 +488,12 @@ export const createOrder = async (
       } else {
         throw error;
       }
+    }
+
+    // Notifications (bell + emails) run AFTER the answer, so the customer never
+    // waits for them. Not for a replay: the first request already sent them.
+    if (!replayed) {
+      runSafely("order placed", () => notifyOrderPlaced(created));
     }
 
     res.status(replayed ? 200 : 201).json({
@@ -686,7 +703,13 @@ export const updateOrderStatus = async (
     const next = req.body.status as OrderStatus;
     const sellerGroupId = req.body.sellerGroupId as string | undefined;
 
+    // Which seller groups really changed (for the notifications)
+    const changedGroups: ChangedGroup[] = [];
+
     const updated = await mongoose.connection.transaction(async (session) => {
+      // A transaction can run again after a temporary error: start from zero
+      changedGroups.length = 0;
+
       const order = await Order.findById(id).session(session);
 
       if (!order) throw new AppError("Order not found", 404);
@@ -717,6 +740,12 @@ export const updateOrderStatus = async (
             status: "cancelled",
             at: new Date(),
             by: "customer",
+          });
+
+          changedGroups.push({
+            seller: String(group.seller),
+            sellerName: group.sellerName,
+            status: "cancelled",
           });
         }
       } else {
@@ -750,6 +779,12 @@ export const updateOrderStatus = async (
         if (next === "cancelled" && previousStatus !== "cancelled") {
           await restoreStock(group.items, session);
         }
+
+        changedGroups.push({
+          seller: String(group.seller),
+          sellerName: group.sellerName,
+          status: next,
+        });
       }
 
       recalculateOrder(order);
@@ -757,6 +792,14 @@ export const updateOrderStatus = async (
 
       return order.toObject();
     });
+
+    runSafely("order status", () =>
+      notifyOrderStatusChange({
+        order: updated,
+        actor,
+        changed: changedGroups,
+      })
+    );
 
     // Seller receives only their own group and the delivery details needed
     // to fulfil that group's part of the combined shipment.

@@ -5,6 +5,7 @@ import {
 } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import AuthGuard from "@/components/dashboard/AuthGuard";
+import NotificationBell from "@/components/shared/NotificationBell";
 
 export default function AdminLayout({
   children,
@@ -22,6 +23,9 @@ export default function AdminLayout({
             <span className="font-semibold text-lg text-destructive">
               لوحة الإدارة العليا
             </span>
+            <div className="ms-auto">
+              <NotificationBell lang="ar" />
+            </div>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-auto">
             {children}

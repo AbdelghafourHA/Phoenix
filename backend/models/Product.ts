@@ -36,7 +36,6 @@ export interface IProduct extends Document {
   isFeatured: boolean;
   ratings: number;
   numReviews: number;
-  isDeleted: boolean;
 }
 
 // 2. Variant Schema
@@ -155,7 +154,7 @@ const productSchema = new Schema<IProduct>(
     },
 
     isFeatured: { type: Boolean, default: false },
-    isDeleted: { type: Boolean, default: false },
+
     ratings: { type: Number, default: 0 },
     numReviews: { type: Number, default: 0 },
   },
@@ -184,47 +183,19 @@ productSchema.pre("validate", function () {
   }
 });
 
-productSchema.index({ isDeleted: 1, status: 1, createdAt: -1 });
+productSchema.index({ status: 1, createdAt: -1, _id: -1 });
 
-productSchema.index({
-  isDeleted: 1,
-  status: 1,
-  category: 1,
-  createdAt: -1,
-});
+productSchema.index({ status: 1, category: 1, createdAt: -1, _id: -1 });
 
-productSchema.index({
-  isDeleted: 1,
-  status: 1,
-  subCategory: 1,
-  createdAt: -1,
-});
+productSchema.index({ status: 1, subCategory: 1, createdAt: -1, _id: -1 });
 
-productSchema.index({
-  isDeleted: 1,
-  status: 1,
-  isFeatured: 1,
-  createdAt: -1,
-});
+productSchema.index({ status: 1, isFeatured: 1, createdAt: -1, _id: -1 });
 
-productSchema.index({
-  sellerId: 1,
-  isDeleted: 1,
-  createdAt: -1,
-});
+productSchema.index({ sellerId: 1, createdAt: -1, _id: -1 });
 
-productSchema.index({
-  isDeleted: 1,
-  status: 1,
-  basePrice: 1,
-});
+productSchema.index({ status: 1, basePrice: 1 });
 
-productSchema.index({
-  isDeleted: 1,
-  status: 1,
-  audience: 1,
-  createdAt: -1,
-});
+productSchema.index({ status: 1, audience: 1, createdAt: -1, _id: -1 });
 
 // 6. Export Model
 const Product = mongoose.model<IProduct>("Product", productSchema);

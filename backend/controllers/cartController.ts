@@ -23,7 +23,7 @@ export const checkCart = async (req: Request, res: Response): Promise<void> => {
     // Drafts and deleted products are invisible to buyers: same rule as the store
     const products = await Product.find({
       _id: { $in: productIds },
-      isDeleted: { $ne: true },
+
       status: { $in: ["active", "out_of_stock"] },
     })
       .select("name images discount sellerId variants")

@@ -37,6 +37,29 @@ const recentCalls: number[] = [];
 let dayStart = Date.now();
 let dayCount = 0;
 
+// One visitor can only trigger a few AI lookups per hour, so a bot can't use
+// up the whole daily budget that real shoppers share
+const MAX_PER_IP_PER_HOUR = 5;
+const ipCalls = new Map<string, number[]>();
+
+const takeIpBudget = (ip: string): boolean => {
+  const now = Date.now();
+  const recent = (ipCalls.get(ip) ?? []).filter((t) => now - t < 3_600_000);
+  if (recent.length >= MAX_PER_IP_PER_HOUR) {
+    ipCalls.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  ipCalls.set(ip, recent);
+
+  if (ipCalls.size > 1000) {
+    for (const [key, times] of ipCalls) {
+      if (times.every((t) => now - t >= 3_600_000)) ipCalls.delete(key);
+    }
+  }
+  return true;
+};
+
 const takeBudget = (): boolean => {
   const now = Date.now();
   if (now - dayStart > 24 * 60 * 60 * 1000) {
@@ -63,7 +86,10 @@ const remember = (query: string, words: string[], ttl: number) => {
 };
 
 // Never throws: any problem simply means "no extra words".
-export const expandSearchQuery = async (raw: string): Promise<string[]> => {
+export const expandSearchQuery = async (
+  raw: string,
+  ip = "unknown"
+): Promise<string[]> => {
   if (!isGeminiConfigured()) return [];
 
   // normalized: no "<>" or symbols can reach the prompt, and "Nike"/"nike" share one cache entry
@@ -74,7 +100,7 @@ export const expandSearchQuery = async (raw: string): Promise<string[]> => {
   const cached = cache.get(query);
   if (cached && cached.expires > Date.now()) return cached.words;
 
-  if (!takeBudget()) return [];
+  if (!takeIpBudget(ip) || !takeBudget()) return [];
 
   try {
     const answer = await generateJson({

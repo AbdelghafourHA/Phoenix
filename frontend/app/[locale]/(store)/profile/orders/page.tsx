@@ -31,6 +31,7 @@ import { Button } from "@/components/ui/button";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import Reveal from "@/components/shared/Reveal";
+import ConfirmDialog from "@/components/shared/ConfirmDialog";
 
 type OrderItem = {
   sku: string;
@@ -140,6 +141,7 @@ function OrdersContent() {
   );
 
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+  const [cancelOrderId, setCancelOrderId] = useState<string | null>(null);
 
   // Fetch the customer's order history
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
@@ -234,6 +236,25 @@ function OrdersContent() {
 
   return (
     <div className="container mx-auto max-w-5xl px-4 py-10">
+      <ConfirmDialog
+        open={cancelOrderId !== null}
+        onOpenChange={(open) => {
+          if (!open) setCancelOrderId(null);
+        }}
+        title={t("cancelOrder")}
+        description={t("cancelConfirm")}
+        confirmText={t("cancelOrder")}
+        cancelText={t("keepOrder")}
+        loading={cancelOrderMutation.isPending}
+        onConfirm={() => {
+          if (cancelOrderId) {
+            cancelOrderMutation.mutate(cancelOrderId, {
+              onSettled: () => setCancelOrderId(null),
+            });
+          }
+        }}
+      />
+
       <div className="anim-up mb-8">
         <h1 className="text-2xl font-bold sm:text-3xl">{t("title")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
@@ -344,11 +365,7 @@ function OrdersContent() {
                               type="button"
                               variant="destructive"
                               disabled={cancelOrderMutation.isPending}
-                              onClick={() => {
-                                if (window.confirm(t("cancelConfirm"))) {
-                                  cancelOrderMutation.mutate(order._id);
-                                }
-                              }}
+                              onClick={() => setCancelOrderId(order._id)}
                             >
                               {t("cancelOrder")}
                             </Button>

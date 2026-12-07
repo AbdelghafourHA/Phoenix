@@ -57,7 +57,6 @@ export const getFeaturedSellers = async (
 // Everything returned here is safe to show publicly: never the email.
 
 const VISIBLE_PRODUCTS: Record<string, any> = {
-  isDeleted: { $ne: true },
   status: { $in: ["active", "out_of_stock"] },
 };
 

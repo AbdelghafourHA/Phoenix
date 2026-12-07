@@ -48,6 +48,7 @@ import ProductFilters, {
   type ProductFilterValues,
 } from "@/components/dashboard/ProductFilters";
 import PriceTag from "@/components/shared/PriceTag";
+import { localizeApiMessage } from "@/lib/api-messages";
 
 interface Product {
   _id: string;
@@ -153,7 +154,9 @@ export default function AdminProductsPage() {
     onSuccess: (response) => {
       setSelectedIds([]);
       refreshProducts();
-      toast.success(response.message || "تم حذف المنتجات بنجاح");
+      toast.success(
+        localizeApiMessage(response.message) || "تم حذف المنتجات بنجاح"
+      );
     },
     onError: (error: any) =>
       toast.error(error.message || "حدث خطأ أثناء حذف المنتجات"),

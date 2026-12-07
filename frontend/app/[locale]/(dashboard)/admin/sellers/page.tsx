@@ -11,6 +11,8 @@ import {
   Edit,
   Trash2,
   Star,
+  Ban,
+  UserCheck,
   ChevronRight,
   ChevronLeft,
 } from "lucide-react";
@@ -60,10 +62,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
+import { localizeApiMessage } from "@/lib/api-messages";
 
 const sellerSchema = z.object({
-  name: z.string().min(3, "Name must be at least 3 characters"),
-  email: z.string().email("Invalid email format"),
+  name: z.string().min(3, "يجب أن يتكون الاسم من 3 أحرف على الأقل"),
+  email: z.string().email("صيغة البريد الإلكتروني غير صحيحة"),
   password: z.string().optional(),
 });
 
@@ -75,6 +78,7 @@ interface Seller {
   email: string;
   image?: string;
   isFeatured: boolean;
+  isActive?: boolean;
   createdAt: string;
 }
 
@@ -176,7 +180,9 @@ export default function AdminSellersPage() {
     onSuccess: (response) => {
       setSelectedIds([]);
       refreshAfterDelete();
-      toast.success(response.message || "تم حذف البائعين المحددين");
+      toast.success(
+        localizeApiMessage(response.message) || "تم حذف البائعين المحددين"
+      );
     },
     onError: (error: any) =>
       toast.error(error.message || "حدث خطأ أثناء حذف البائعين"),
@@ -191,6 +197,22 @@ export default function AdminSellersPage() {
     onError: (error: any) => toast.error(error.message || "حدث خطأ"),
   });
 
+  // Disable / enable the account (use this instead of deleting a seller who has orders)
+  const toggleActiveMutation = useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      apiClient(`/auth/sellers/${id}/active`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive }),
+      }),
+    onSuccess: (_response, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["admin-sellers"] });
+      toast.success(
+        variables.isActive ? "تم تفعيل حساب البائع" : "تم تعطيل حساب البائع"
+      );
+    },
+    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+  });
+
   const handleDelete = (id: string) => setDeleteId(id);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -201,7 +223,7 @@ export default function AdminSellersPage() {
       const url = await uploadImage(file);
       setImageUrl(url);
     } catch (error: any) {
-      toast.error(error.message || "Failed to upload image");
+      toast.error(error.message || "فشل رفع الصورة");
     } finally {
       setIsUploading(false);
     }
@@ -522,6 +544,11 @@ export default function AdminSellersPage() {
                         {seller.isFeatured && (
                           <Star className="h-4 w-4 fill-amber text-amber" />
                         )}
+                        {seller.isActive === false && (
+                          <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
+                            معطّل
+                          </span>
+                        )}
                       </div>
                     </div>
                   </TableCell>
@@ -566,6 +593,25 @@ export default function AdminSellersPage() {
                         >
                           <Edit className="me-2 h-4 w-4" />
                           تعديل
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="cursor-pointer"
+                          onClick={() =>
+                            toggleActiveMutation.mutate({
+                              id: seller._id,
+                              isActive: seller.isActive === false,
+                            })
+                          }
+                          disabled={toggleActiveMutation.isPending}
+                        >
+                          {seller.isActive === false ? (
+                            <UserCheck className="me-2 h-4 w-4" />
+                          ) : (
+                            <Ban className="me-2 h-4 w-4" />
+                          )}
+                          {seller.isActive === false
+                            ? "تفعيل الحساب"
+                            : "تعطيل الحساب"}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"

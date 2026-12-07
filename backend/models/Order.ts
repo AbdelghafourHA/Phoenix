@@ -61,6 +61,7 @@ export interface IOrder extends Document {
   createdAt: Date;
   updatedAt: Date;
   paymentStatus: "pending" | "paid";
+  locale: "ar" | "fr" | "en";
   paymentCollectedAt?: Date | null;
   paymentCollectedBy?: Types.ObjectId | null;
   checkoutKey?: string;
@@ -156,6 +157,7 @@ const orderSchema = new Schema<IOrder>(
       enum: ["pending", "paid"],
       default: "pending",
     },
+    locale: { type: String, enum: ["ar", "fr", "en"], default: "ar" },
     paymentCollectedAt: { type: Date, default: null },
     paymentCollectedBy: {
       type: Schema.Types.ObjectId,

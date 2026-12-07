@@ -4,12 +4,19 @@ import { isValidObjectId } from "../middlewares/validateObjectId";
 import cloudinary from "../config/cloudinary";
 import User from "../models/User";
 import Product from "../models/Product";
+
+import Order from "../models/Order";
+import { notify, runSafely } from "../utils/notify";
+import bcrypt from "bcryptjs";
+
 import jwt from "jsonwebtoken";
 import {
   deleteImagesFromCloudinary,
   isOwnUpload,
 } from "../utils/cloudinaryImages";
 
+// Used to make "unknown email" take as long as "wrong password"
+const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
 const generateToken = (id: string, role: string) => {
   return jwt.sign({ id, role }, process.env.JWT_SECRET as string, {
     expiresIn: "7d",
@@ -62,6 +69,8 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     const user = await User.findOne({ email }).select("+password");
 
     if (!user) {
+      // Same work as a real check, so the response time doesn't reveal the email
+      await bcrypt.compare(String(password), DUMMY_HASH);
       res
         .status(401)
         .json({ status: "error", message: "Invalid email or password" });
@@ -293,6 +302,13 @@ export const deleteSeller = async (
       return;
     }
 
+    if (await Order.exists({ "sellerGroups.seller": id })) {
+      throw new AppError(
+        "This seller has orders and cannot be deleted. Disable the account instead.",
+        409
+      );
+    }
+
     await Product.deleteMany({ sellerId: id });
     await User.findByIdAndDelete(id);
     await deleteSellerImages([String(id)]);
@@ -346,6 +362,13 @@ export const bulkDeleteSellers = async (
 
     if (sellers.length !== uniqueIds.length) {
       throw new AppError("Some sellers were not found", 404);
+    }
+
+    if (await Order.exists({ "sellerGroups.seller": { $in: uniqueIds } })) {
+      throw new AppError(
+        "Some of the selected sellers have orders and cannot be deleted. Disable them instead.",
+        409
+      );
     }
 
     await Product.deleteMany({ sellerId: { $in: uniqueIds } });
@@ -572,6 +595,13 @@ export const deleteCustomer = async (
       return;
     }
 
+    if (await Order.exists({ customer: id })) {
+      throw new AppError(
+        "This customer has orders and cannot be deleted. Disable the account instead.",
+        409
+      );
+    }
+
     await User.findByIdAndDelete(id);
 
     res.status(200).json({
@@ -594,11 +624,23 @@ export const bulkDeleteCustomers = async (
     const { customerIds, all } = req.body;
 
     if (all === true) {
-      const result = await User.deleteMany({ role: "customer" });
+      // Customers who placed orders are kept (disable them instead)
+      const buyers = await Order.distinct("customer");
+      const result = await User.deleteMany({
+        role: "customer",
+        _id: { $nin: buyers },
+      });
+      const skippedCount = await User.countDocuments({
+        role: "customer",
+        _id: { $in: buyers },
+      });
       res.status(200).json({
         status: "success",
-        message: `${result.deletedCount} customers deleted successfully`,
-        data: { deletedCount: result.deletedCount },
+        message:
+          skippedCount > 0
+            ? `${result.deletedCount} customers deleted. ${skippedCount} were kept because they have orders.`
+            : `${result.deletedCount} customers deleted successfully`,
+        data: { deletedCount: result.deletedCount, skippedCount },
       });
       return;
     }
@@ -628,6 +670,13 @@ export const bulkDeleteCustomers = async (
 
     if (found !== uniqueIds.length) {
       throw new AppError("Some customers were not found", 404);
+    }
+
+    if (await Order.exists({ customer: { $in: uniqueIds } })) {
+      throw new AppError(
+        "Some of the selected customers have orders and cannot be deleted. Disable them instead.",
+        409
+      );
     }
 
     const result = await User.deleteMany({
@@ -666,6 +715,19 @@ const setAccountActive =
         throw new AppError(
           role === "seller" ? "Seller not found" : "Customer not found",
           404
+        );
+      }
+
+      // The seller is told (bell + email). Customers are not: they cannot log
+      // in anyway, and we do not know their language.
+      if (role === "seller") {
+        runSafely("account active", () =>
+          notify({
+            userId: user._id,
+            type: isActive ? "account_enabled" : "account_disabled",
+            link: "/seller",
+            mail: { lang: "ar" },
+          })
         );
       }
 

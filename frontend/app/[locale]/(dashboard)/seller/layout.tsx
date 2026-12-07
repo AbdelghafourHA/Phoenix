@@ -5,6 +5,7 @@ import {
 } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import AuthGuard from "@/components/dashboard/AuthGuard";
+import NotificationBell from "@/components/shared/NotificationBell";
 
 export default function SellerLayout({
   children,
@@ -21,6 +22,9 @@ export default function SellerLayout({
             <SidebarTrigger className="-ml-1 rtl:ml-0 rtl:-mr-1" />
             <div className="h-4 w-px bg-border mx-2" />
             <span className="font-semibold text-lg">لوحة تحكم البائع</span>
+            <div className="ms-auto">
+              <NotificationBell lang="ar" />
+            </div>
           </header>
           <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-auto">
             {children}

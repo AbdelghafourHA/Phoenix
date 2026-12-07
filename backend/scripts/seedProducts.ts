@@ -129,7 +129,6 @@ const run = async () => {
     const exists = await Product.exists({
       sellerId: seller._id,
       name: item.name,
-      isDeleted: { $ne: true },
     });
     if (exists) {
       skipped++;

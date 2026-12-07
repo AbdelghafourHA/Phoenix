@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { registerSchema, RegisterValues } from "@/lib/validations/auth";
+import { makeRegisterSchema, RegisterValues } from "@/lib/validations/auth";
 import { Link } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useQueryClient } from "@tanstack/react-query";
@@ -39,8 +39,19 @@ export default function RegisterPage() {
   const setAuth = useAuthStore((state) => state.setAuth);
   const [error, setError] = useState<string | null>(null);
 
+  const schema = useMemo(
+    () =>
+      makeRegisterSchema({
+        nameMin: t("nameMin"),
+        emailInvalid: t("emailInvalid"),
+        passwordMin: t("passwordMin"),
+        passwordsMismatch: t("passwordsMismatch"),
+      }),
+    [t]
+  );
+
   const form = useForm<RegisterValues>({
-    resolver: zodResolver(registerSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       name: "",
       email: "",
@@ -64,7 +75,7 @@ export default function RegisterPage() {
       queryClient.clear();
       setAuth(data.data.user, data.data.token);
     } catch (err: any) {
-      setError(err.message || "حدث خطأ أثناء إنشاء الحساب");
+      setError(err.message || t("genericError"));
     }
   };
 

@@ -9,7 +9,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ExternalLink, Loader2, Store, Upload, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { apiClient } from "@/lib/api-client";
+import { ApiError, apiClient } from "@/lib/api-client";
 import {
   IMAGE_ACCEPT,
   deleteUploadedImage,
@@ -173,7 +173,10 @@ export default function SellerSettingsPage() {
       toast.success("تم تغيير كلمة المرور");
     },
     onError: (error: Error) => {
-      if (error.message === "Current password is incorrect") {
+      if (
+        error instanceof ApiError &&
+        error.rawMessage === "Current password is incorrect"
+      ) {
         passwordForm.setError("currentPassword", {
           message: "كلمة المرور الحالية غير صحيحة",
         });

@@ -265,7 +265,6 @@ export const deleteCategory = async (
     // A category that still has products cannot be deleted (hide it instead)
     if (
       await Product.exists({
-        isDeleted: { $ne: true },
         $or: [{ category: id }, { subCategory: id }],
       })
     ) {

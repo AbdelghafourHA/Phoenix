@@ -22,9 +22,14 @@ const envSchema = z.object({
   OPENROUTER_MODEL: z.string().optional(),
   OPENROUTER_MAX_RPM: z.coerce.number().int().min(1).max(1000).optional(),
   OPENROUTER_MAX_PER_DAY: z.coerce.number().int().min(1).max(100000).optional(),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASS: z.string().optional(),
+  MAIL_FROM: z.string().optional(),
   CLIENT_URL: z.string().optional(),
   PORT: z.string().optional(),
-  NODE_ENV: z.enum(["development", "production", "test"]).optional(),
+  NODE_ENV: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
