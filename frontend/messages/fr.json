@@ -401,6 +401,7 @@
     "cancelOrder": "Annuler la commande",
     "cancelConfirm": "Voulez-vous vraiment annuler toute cette commande ? Elle ne peut plus être annulée après confirmation par un vendeur.",
     "keepOrder": "Non, la garder",
+    "cancelSuccess": "La commande a été annulée avec succès.",
     "cancelError": "Impossible d’annuler cette commande.",
     "codPending": "Paiement à la livraison — non encore encaissé",
     "codPaid": "Paiement en espèces encaissé"

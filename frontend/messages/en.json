@@ -401,6 +401,7 @@
     "cancelOrder": "Cancel order",
     "cancelConfirm": "Are you sure you want to cancel this entire order? It cannot be cancelled after a seller confirms it.",
     "keepOrder": "Keep order",
+    "cancelSuccess": "Your order has been cancelled.",
     "cancelError": "Could not cancel this order.",
     "codPending": "Cash on delivery — payment not collected yet",
     "codPaid": "Cash payment collected"
