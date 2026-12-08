@@ -96,7 +96,7 @@ const sellerStatsStages = (
     },
   },
   { $unwind: "$seller" },
-  { $match: { "seller.role": "seller" } }, // a deleted or changed account never shows
+  { $match: { "seller.role": "seller", "seller.isActive": { $ne: false } } },
   // Whitelist: this is the ONLY place that decides what is public
   {
     $project: {

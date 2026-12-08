@@ -19,6 +19,7 @@ import {
 } from "../utils/pricing";
 import { expandSearchQuery } from "../utils/aiSearch";
 import { isGeminiConfigured } from "../utils/gemini";
+import { getDisabledSellerIds } from "../utils/disabledSellers";
 
 // Every image a product uses: its main images + the images of all its variants.
 const collectImages = (product: {
@@ -442,6 +443,14 @@ export const getAllProducts = async (
       if (requestedSellerId) filter.sellerId = requestedSellerId;
     }
 
+    // Products of a DISABLED seller are not for sale: only the admin still sees them
+    if (user?.role !== "super-admin") {
+      const disabledSellers = await getDisabledSellerIds();
+      if (disabledSellers.length > 0) {
+        andConditions.push({ sellerId: { $nin: disabledSellers } });
+      }
+    }
+
     // Simple filters (cast to string to block object injection like ?category[$ne]=x)
     // ?category=<slug> works for a main category AND for a sub-category
     if (req.query.category) {
@@ -661,6 +670,14 @@ export const getBrands = async (req: Request, res: Response): Promise<void> => {
       );
     }
 
+    const disabledSellers = await getDisabledSellerIds();
+    if (disabledSellers.length > 0) {
+      match.sellerId = {
+        ...(match.sellerId ? { $eq: match.sellerId } : {}),
+        $nin: disabledSellers,
+      };
+    }
+
     const brands = await Product.aggregate([
       { $match: match },
       {
@@ -697,6 +714,19 @@ export const getSingleProduct = async (
     if (!product) {
       res.status(404).json({ status: "error", message: "Product not found" });
       return;
+    }
+
+    // A disabled seller's products are not for sale: only the admin can open them
+    const productOwnerId = String(
+      (product.sellerId as any)?._id ?? product.sellerId
+    );
+    const reqUser = (req as any).user as { role: string } | undefined;
+    if (reqUser?.role !== "super-admin") {
+      const disabledSellers = await getDisabledSellerIds();
+      if (disabledSellers.some((id) => String(id) === productOwnerId)) {
+        res.status(404).json({ status: "error", message: "Product not found" });
+        return;
+      }
     }
 
     // Drafts are private: only the owner and the admin can open them.

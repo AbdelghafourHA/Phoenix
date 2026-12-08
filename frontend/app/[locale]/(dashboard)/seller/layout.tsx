@@ -26,9 +26,9 @@ export default function SellerLayout({
               <NotificationBell lang="ar" />
             </div>
           </header>
-          <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-auto">
+          <div className="min-w-0 flex-1 overflow-auto p-4 md:p-6 lg:p-8">
             {children}
-          </main>
+          </div>
         </SidebarInset>
       </SidebarProvider>
     </AuthGuard>

@@ -229,3 +229,24 @@
     -webkit-animation: none;
   }
 }
+
+/* ---------- Toasts on phones ---------- */
+@media (max-width: 600px) {
+  [data-sonner-toaster] {
+    left: 16px !important;
+    right: 16px !important;
+    width: auto !important;
+    transform: none !important;
+  }
+  [data-sonner-toaster] [data-sonner-toast] {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+  }
+}
+
+/* One element wider than the screen must never widen the whole page */
+html,
+body {
+  overflow-x: clip;
+}

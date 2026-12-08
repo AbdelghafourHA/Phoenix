@@ -68,6 +68,7 @@ export default function ProductDetailsContent({
   // The URL part is "name-slug-<id>": the real id is the end of it
   const id = extractProductId(params.id as string) ?? "";
   const t = useTranslations("ProductDetails");
+  const tFooter = useTranslations("Footer");
   const locale = useLocale();
   const addToCart = useAddToCart();
 
@@ -325,21 +326,13 @@ export default function ProductDetailsContent({
               <ol className="flex flex-wrap items-center gap-2">
                 <li>
                   <Link href="/" className="hover:text-primary">
-                    {locale === "ar"
-                      ? "الرئيسية"
-                      : locale === "fr"
-                      ? "Accueil"
-                      : "Home"}
+                    {tFooter("home")}
                   </Link>
                 </li>
                 <li aria-hidden="true">/</li>
                 <li>
                   <Link href="/products" className="hover:text-primary">
-                    {locale === "ar"
-                      ? "المنتجات"
-                      : locale === "fr"
-                      ? "Produits"
-                      : "Products"}
+                    {tFooter("products")}
                   </Link>
                 </li>
                 <li aria-hidden="true">/</li>

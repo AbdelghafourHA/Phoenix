@@ -7,6 +7,7 @@ import Product from "../models/Product";
 
 import Order from "../models/Order";
 import { notify, runSafely } from "../utils/notify";
+import { clearDisabledSellersCache } from "../utils/disabledSellers";
 import bcrypt from "bcryptjs";
 
 import jwt from "jsonwebtoken";
@@ -717,6 +718,8 @@ const setAccountActive =
           404
         );
       }
+
+      if (role === "seller") clearDisabledSellersCache();
 
       // The seller is told (bell + email). Customers are not: they cannot log
       // in anyway, and we do not know their language.
