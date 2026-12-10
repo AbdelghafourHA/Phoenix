@@ -63,6 +63,7 @@ import {
 import { toast } from "sonner";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { localizeApiMessage } from "@/lib/api-messages";
+import { formatDate } from "@/lib/format";
 
 const sellerSchema = z.object({
   name: z.string().min(3, "يجب أن يتكون الاسم من 3 أحرف على الأقل"),
@@ -559,7 +560,7 @@ export default function AdminSellersPage() {
                     className="text-right align-middle text-muted-foreground"
                     dir="ltr"
                   >
-                    {new Date(seller.createdAt).toLocaleDateString("ar-DZ")}
+                    {formatDate(seller.createdAt)}
                   </TableCell>
                   <TableCell className="text-center align-middle">
                     <DropdownMenu>

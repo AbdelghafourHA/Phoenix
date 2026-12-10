@@ -344,6 +344,7 @@
     "summary": "Order summary",
     "subtotal": "Products subtotal",
     "deliveryFee": "Delivery fee",
+    "freeDelivery": "Free",
     "total": "Total",
     "codNotice": "Payment will be collected in cash when your order is delivered.",
     "confirmOrder": "Confirm COD order",
@@ -417,7 +418,8 @@
     "cancelSuccess": "Your order has been cancelled.",
     "cancelError": "Could not cancel this order.",
     "codPending": "Cash on delivery — payment not collected yet",
-    "codPaid": "Cash payment collected"
+    "codPaid": "Cash payment collected",
+    "nothingToPay": "Nothing to pay"
   },
   "Auth": {
     "genericError": "Something went wrong. Please try again.",

@@ -39,6 +39,7 @@ import {
 import { toast } from "sonner";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { localizeApiMessage } from "@/lib/api-messages";
+import { formatDate } from "@/lib/format";
 
 // For "delete all" the admin must type this word first
 const CONFIRM_WORD = "حذف";
@@ -326,7 +327,7 @@ export default function AdminCustomersPage() {
                     className="text-right align-middle text-muted-foreground"
                     dir="ltr"
                   >
-                    {new Date(customer.createdAt).toLocaleDateString("ar-DZ")}
+                    {formatDate(customer.createdAt)}
                   </TableCell>
                   <TableCell className="text-center align-middle">
                     <Button

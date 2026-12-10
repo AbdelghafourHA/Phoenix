@@ -25,7 +25,7 @@ import { useState } from "react";
 import Image from "next/image";
 import AuthGuard from "@/components/dashboard/AuthGuard";
 import { apiClient } from "@/lib/api-client";
-import { formatPrice } from "@/lib/format";
+import { formatDate, formatPrice } from "@/lib/format";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { useSearchParams } from "next/navigation";
@@ -301,7 +301,7 @@ function OrdersContent() {
                         <h2 className="mt-1 font-bold">{order.orderNumber}</h2>
 
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {new Date(order.createdAt).toLocaleDateString(locale)}
+                          {formatDate(order.createdAt)}
                         </p>
                       </div>
 
@@ -343,16 +343,26 @@ function OrdersContent() {
                           {t("total")}
                         </p>
 
-                        <p className="text-lg font-bold">
-                          {formatPrice(order.total, locale)}
-                        </p>
+                        {/* A fully cancelled order has total 0 in the API: say so instead */}
+                        {order.status === "cancelled" ? (
+                          <p className="text-lg font-bold text-muted-foreground">
+                            {t("status.cancelled")}
+                          </p>
+                        ) : (
+                          <p className="text-lg font-bold">
+                            {formatPrice(order.total, locale)}
+                          </p>
+                        )}
 
                         <p className="text-xs text-muted-foreground">
-                          {t(
-                            order.paymentStatus === "paid"
-                              ? "codPaid"
-                              : "codPending"
-                          )}
+                          {order.status === "cancelled" &&
+                          order.paymentStatus !== "paid"
+                            ? t("nothingToPay")
+                            : t(
+                                order.paymentStatus === "paid"
+                                  ? "codPaid"
+                                  : "codPending"
+                              )}
                         </p>
                       </div>
 
@@ -565,38 +575,48 @@ function OrdersContent() {
 
                           {/* Checkout totals */}
                           <div className="rounded-xl border border-border bg-card p-4">
-                            <div className="space-y-2 text-sm">
-                              <div className="flex justify-between">
-                                <span className="text-muted-foreground">
-                                  {t("subtotal")}
-                                </span>
-
-                                <span>
-                                  {formatPrice(detailedOrder.subtotal, locale)}
-                                </span>
-                              </div>
-
-                              <div className="flex justify-between">
-                                <span className="text-muted-foreground">
-                                  {t("deliveryFee")}
-                                </span>
-
-                                <span>
-                                  {formatPrice(
-                                    detailedOrder.deliveryFee,
-                                    locale
-                                  )}
-                                </span>
-                              </div>
-
-                              <div className="flex justify-between border-t border-border pt-3 font-bold">
+                            {detailedOrder.status === "cancelled" ? (
+                              // The API zeroes every total of a fully cancelled order
+                              <div className="flex justify-between text-sm font-bold">
                                 <span>{t("total")}</span>
-
-                                <span>
-                                  {formatPrice(detailedOrder.total, locale)}
+                                <span className="text-muted-foreground">
+                                  {t("status.cancelled")}
                                 </span>
                               </div>
-                            </div>
+                            ) : (
+                              <div className="space-y-2 text-sm">
+                                <div className="flex justify-between">
+                                  <span className="text-muted-foreground">
+                                    {t("subtotal")}
+                                  </span>
+
+                                  <span>
+                                    {formatPrice(detailedOrder.subtotal, locale)}
+                                  </span>
+                                </div>
+
+                                <div className="flex justify-between">
+                                  <span className="text-muted-foreground">
+                                    {t("deliveryFee")}
+                                  </span>
+
+                                  <span>
+                                    {formatPrice(
+                                      detailedOrder.deliveryFee,
+                                      locale
+                                    )}
+                                  </span>
+                                </div>
+
+                                <div className="flex justify-between border-t border-border pt-3 font-bold">
+                                  <span>{t("total")}</span>
+
+                                  <span>
+                                    {formatPrice(detailedOrder.total, locale)}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </div>
                       ) : null}

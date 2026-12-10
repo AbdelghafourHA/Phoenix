@@ -25,11 +25,13 @@ import {
   optionalAuth,
 } from "../middlewares/authMiddleware";
 import { validateObjectId } from "../middlewares/validateObjectId";
+import { publicCache } from "../middlewares/publicCache";
 
 const router = Router();
 
 // 1. Public Routes
-router.get("/", optionalAuth, getAllProducts);
+// Guests get a 20 s cached answer (see middlewares/publicCache.ts)
+router.get("/", publicCache(20), optionalAuth, getAllProducts);
 // Must stay ABOVE "/:id", otherwise "brands" would be read as an id
 router.get(
   "/brands",

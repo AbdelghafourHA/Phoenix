@@ -5,11 +5,12 @@ import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ExternalLink, Loader2, Store, Upload, X } from "lucide-react";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError, apiClient } from "@/lib/api-client";
+import { signOut } from "@/lib/auth";
 import {
   IMAGE_ACCEPT,
   deleteUploadedImage,
@@ -61,6 +62,8 @@ type PasswordValues = z.infer<typeof passwordSchema>;
 export default function SellerSettingsPage() {
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
   // The logo shown in the form. "pending" = uploaded in this visit but not saved yet.
   const [logoUrl, setLogoUrl] = useState("");
@@ -187,6 +190,17 @@ export default function SellerSettingsPage() {
         toast.error(error.message);
       }
     },
+  });
+
+  // Logs him out of every device (a lost phone, a shared computer...)
+  const logoutAllMutation = useMutation({
+    mutationFn: () => apiClient("/auth/logout-all", { method: "POST" }),
+    onSuccess: async () => {
+      toast.success("تم تسجيل خروجك من جميع الأجهزة");
+      await signOut(queryClient);
+      router.push("/login");
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   // The seller area can also be opened by the admin: settings are for sellers only
@@ -416,6 +430,26 @@ export default function SellerSettingsPage() {
             </Button>
           </form>
         </Form>
+
+        <div className="mt-6 border-t border-border pt-5">
+          <p className="text-sm font-semibold">تسجيل الخروج من جميع الأجهزة</p>
+          <p className="mb-3 mt-1 text-xs text-muted-foreground">
+            ضاع هاتفك أو استخدمت جهازاً مشتركاً؟ سيؤدي هذا إلى إنهاء جميع جلسات
+            حسابك، بما فيها هذه.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={logoutAllMutation.isPending}
+            onClick={() => logoutAllMutation.mutate()}
+            className="rounded-full px-6"
+          >
+            {logoutAllMutation.isPending && (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            )}
+            تسجيل الخروج من كل مكان
+          </Button>
+        </div>
       </section>
     </div>
   );

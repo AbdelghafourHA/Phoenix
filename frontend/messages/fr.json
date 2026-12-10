@@ -344,6 +344,7 @@
     "summary": "Récapitulatif de la commande",
     "subtotal": "Sous-total des produits",
     "deliveryFee": "Frais de livraison",
+    "freeDelivery": "Gratuite",
     "total": "Total",
     "codNotice": "Le paiement sera effectué en espèces à la réception de votre commande.",
     "confirmOrder": "Confirmer la commande COD",
@@ -417,7 +418,8 @@
     "cancelSuccess": "La commande a été annulée avec succès.",
     "cancelError": "Impossible d’annuler cette commande.",
     "codPending": "Paiement à la livraison — non encore encaissé",
-    "codPaid": "Paiement en espèces encaissé"
+    "codPaid": "Paiement en espèces encaissé",
+    "nothingToPay": "Aucun montant à payer"
   },
   "Auth": {
     "genericError": "Une erreur est survenue. Veuillez réessayer.",

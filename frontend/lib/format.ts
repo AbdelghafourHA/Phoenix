@@ -12,6 +12,18 @@ export function formatPrice(amount: number, locale: string) {
   }).format(amount);
 }
 
+// Date as DD/MM/YYYY with Latin digits, built by hand: toLocaleDateString("ar-DZ")
+// inserts invisible RTL marks that scramble the date inside an LTR cell.
+// Uses the viewer's local time zone. Returns "" for a missing or invalid date.
+export function formatDate(value: string | number | Date | null | undefined) {
+  if (value === null || value === undefined || value === "") return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  return `${day}/${month}/${date.getFullYear()}`;
+}
+
 // "20% off" badge value. Never shows 0% for a real discount.
 export function discountPercent(original: number, sale: number) {
   if (original <= 0 || sale >= original) return 0;

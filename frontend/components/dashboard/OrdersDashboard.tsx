@@ -28,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
+import DateFilterInput from "@/components/dashboard/DateFilterInput";
 import { toast } from "sonner";
 
 type Status = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
@@ -410,24 +411,22 @@ export default function OrdersDashboard({ scope }: Props) {
             inputMode="numeric"
           />
 
-          <Input
-            type="date"
+          <DateFilterInput
             value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
+            onChange={(value) => {
+              setFrom(value);
               setPage(1);
             }}
-            aria-label="من تاريخ"
+            label="من تاريخ"
           />
 
-          <Input
-            type="date"
+          <DateFilterInput
             value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
+            onChange={(value) => {
+              setTo(value);
               setPage(1);
             }}
-            aria-label="إلى تاريخ"
+            label="إلى تاريخ"
           />
         </div>
 

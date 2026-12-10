@@ -356,6 +356,10 @@ function CheckoutContent() {
 
   const estimatedTotal = subtotal + deliveryFee;
 
+  // A delivery price of 0 is really charged as 0 by the API: say "Free", not "DZD 0"
+  const formatDeliveryPrice = (price: number) =>
+    price === 0 ? t("freeDelivery") : formatPrice(price, locale);
+
   // The error disappears as soon as the customer starts fixing that field
   const clearError = (key: FieldKey) =>
     setErrors((current) => {
@@ -764,6 +768,17 @@ function CheckoutContent() {
                     className={errors.phone ? "border-destructive" : ""}
                     value={values.phone}
                     onChange={(e) => update("phone", e.target.value)}
+                    // Check the number as soon as he leaves the field (an empty
+                    // field is only reported on submit)
+                    onBlur={(e) => {
+                      const phone = e.target.value;
+                      if (phone.trim() && !isValidPhone(phone)) {
+                        setErrors((current) => ({
+                          ...current,
+                          phone: t("phoneInvalid"),
+                        }));
+                      }
+                    }}
                     placeholder="0550 00 00 00"
                   />
                   <FieldError
@@ -876,7 +891,7 @@ function CheckoutContent() {
                     label={t("officeDelivery")}
                     price={
                       selectedWilaya
-                        ? formatPrice(selectedWilaya.officePrice, locale)
+                        ? formatDeliveryPrice(selectedWilaya.officePrice)
                         : "—"
                     }
                     onSelect={() => {
@@ -890,7 +905,7 @@ function CheckoutContent() {
                     label={t("homeDelivery")}
                     price={
                       selectedWilaya
-                        ? formatPrice(selectedWilaya.homePrice, locale)
+                        ? formatDeliveryPrice(selectedWilaya.homePrice)
                         : "—"
                     }
                     onSelect={() => update("type", "home")}
@@ -984,7 +999,7 @@ function CheckoutContent() {
                   {t("deliveryFee")}
                 </span>
                 <span className="font-medium">
-                  {selectedWilaya ? formatPrice(deliveryFee, locale) : "—"}
+                  {selectedWilaya ? formatDeliveryPrice(deliveryFee) : "—"}
                 </span>
               </div>
 
