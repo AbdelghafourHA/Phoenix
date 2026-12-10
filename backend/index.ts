@@ -18,6 +18,11 @@ import analyticsRoutes from "./routes/analyticsRoutes";
 import Order from "./models/Order";
 import ShippingZone from "./models/ShippingZone";
 import { apiLimiter } from "./middlewares/rateLimiters";
+import { originGuard } from "./middlewares/originGuard";
+import Session from "./models/Session";
+import AuthToken from "./models/AuthToken";
+import RateLimit from "./models/RateLimit";
+import { checkRateLimiter } from "./utils/rateLimit";
 import { notFound, errorHandler } from "./middlewares/errorHandler";
 import compression from "compression";
 
@@ -26,7 +31,7 @@ const app = express();
 // If the API runs behind ONE reverse proxy (Nginx, Render, Railway...), trust it.
 if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
-// Security headers
+// Security headers (this API only sends JSON, so the strictest defaults fit)
 app.use(helmet());
 
 // Compress API responses (gzip/Brotli where supported)
@@ -39,9 +44,30 @@ if (process.env.NODE_ENV === "production" && !process.env.CLIENT_URL) {
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:3000")
   .split(",")
   .map((origin) => origin.trim());
-app.use(cors({ origin: allowedOrigins }));
+// credentials: true = the browser may send / receive the login cookie.
+// Only the websites in CLIENT_URL are accepted (never "*").
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use("/api", apiLimiter);
-app.use(express.json());
+// Requests that change data must come from our own website (CSRF protection)
+app.use("/api", originGuard);
+app.use(express.json({ limit: "100kb" }));
+
+// Private answers (account, orders, cart, notifications...) must never be kept
+// by a browser cache or a proxy
+const noStore: express.RequestHandler = (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+};
+for (const prefix of [
+  "/api/auth",
+  "/api/orders",
+  "/api/cart",
+  "/api/notifications",
+  "/api/analytics",
+  "/api/upload",
+]) {
+  app.use(prefix, noStore);
+}
 
 // Health endpoint for VPS/uptime monitoring. 503 if MongoDB is not ready.
 app.get("/health", (_req, res) => {
@@ -103,7 +129,15 @@ const start = async () => {
   await connectDB();
   // Create the collections and indexes BEFORE the first request: a transaction
   // (checkout) must not run while a collection is still being created
-  await Promise.all([Order.init(), ShippingZone.init()]);
+  await Promise.all([
+    Order.init(),
+    ShippingZone.init(),
+    // their expiry (TTL) indexes must exist before the first login
+    Session.init(),
+    AuthToken.init(),
+    RateLimit.init(),
+  ]);
+  await checkRateLimiter();
   await Order.collection.createIndex(
     { customer: 1, checkoutKey: 1 },
     {

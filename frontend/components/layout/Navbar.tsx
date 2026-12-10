@@ -21,6 +21,7 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import CategorySlider from "@/components/shared/CategorySlider";
 import NotificationBell from "@/components/shared/NotificationBell";
 import { useAuthStore } from "@/store/authStore";
+import { signOut } from "@/lib/auth";
 import { useCartStore } from "@/store/cartStore";
 import { useQueryClient } from "@tanstack/react-query";
 import { categoryName, type CategoryNode } from "@/lib/categories";
@@ -85,12 +86,11 @@ export default function Navbar({
     setMounted(true);
   }, []);
 
-  const { user: storedUser, token: storedToken, logout } = useAuthStore();
+  const storedUser = useAuthStore((state) => state.user);
 
   // Until the component has mounted in the browser, behave like the server did
   // (logged out), so the first client render matches the server HTML.
   const user = mounted ? storedUser : null;
-  const token = mounted ? storedToken : null;
 
   // Units in the cart. Same rule: nothing until the browser has mounted.
   const storedCartCount = useCartStore((state) =>
@@ -98,10 +98,10 @@ export default function Navbar({
   );
   const cartCount = mounted ? storedCartCount : 0;
 
-  const handleLogout = () => {
-    logout();
-    queryClient.clear();
+  const handleLogout = async () => {
     setIsOpen(false);
+    // Ends the session on the server too, and clears this screen at once
+    await signOut(queryClient);
     router.push("/login");
   };
 
@@ -114,7 +114,7 @@ export default function Navbar({
 
   // Determine where the account button should go
   const accountHref =
-    token && user
+    user
       ? user.role === "super-admin"
         ? "/admin"
         : user.role === "seller"
@@ -122,8 +122,8 @@ export default function Navbar({
         : "/profile"
       : "/login";
 
-  const accountLabel = token
-    ? user?.role === "super-admin"
+  const accountLabel = user
+    ? user.role === "super-admin"
       ? t("adminDashboard")
       : user?.role === "seller"
       ? t("sellerDashboard")
@@ -192,9 +192,9 @@ export default function Navbar({
             )}
           </LoadingLink>
 
-          {token && <NotificationBell lang={locale} />}
+          {user && <NotificationBell lang={locale} />}
 
-          {token && (
+          {user && (
             <button
               onClick={handleLogout}
               className="hidden cursor-pointer md:flex items-center justify-center p-2 rounded-full hover:bg-secondary transition-colors text-foreground hover:text-destructive"
@@ -332,7 +332,7 @@ export default function Navbar({
             >
               {accountLabel}
             </Link>
-            {token && (
+            {user && (
               <Button
                 variant="outline"
                 onClick={handleLogout}

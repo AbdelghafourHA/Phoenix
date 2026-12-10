@@ -225,7 +225,7 @@ const TEXTS: Record<Lang, Texts> = {
 // HTML frame (tables + inline styles: the only thing every mail app supports)
 // ---------------------------------------------------------------------------
 
-const frame = (
+export const frame = (
   lang: Lang,
   title: string,
   body: string,
@@ -261,7 +261,7 @@ const frame = (
 </html>`;
 };
 
-const paragraph = (text: string): string =>
+export const paragraph = (text: string): string =>
   `<p style="margin:0 0 12px;">${esc(text)}</p>`;
 
 // ---------------------------------------------------------------------------

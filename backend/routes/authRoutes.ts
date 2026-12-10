@@ -16,6 +16,14 @@ import {
   setSellerActive,
   setCustomerActive,
 } from "../controllers/authController";
+import {
+  logout,
+  logoutAll,
+  verifyEmail,
+  resendVerification,
+  forgotPassword,
+  resetPassword,
+} from "../controllers/accountController";
 import { validate } from "../middlewares/validate";
 import {
   registerSchema,
@@ -23,15 +31,83 @@ import {
   updateSellerSchema,
   updateMyProfileSchema,
   setActiveSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
 } from "../validators/authValidator";
 import { protect, restrictTo } from "../middlewares/authMiddleware";
 import { validateObjectId } from "../middlewares/validateObjectId";
-import { loginLimiter, registerLimiter } from "../middlewares/rateLimiters";
+import { limitRequests } from "../utils/rateLimit";
+import type { AuthRequest } from "../middlewares/authMiddleware";
+
+const HOUR = 60 * 60 * 1000;
 
 const router = Router();
 
-router.post("/register", registerLimiter, validate(registerSchema), register);
-router.post("/login", loginLimiter, validate(loginSchema), login);
+// These limits are kept in MongoDB (see utils/rateLimit.ts). The failed-login
+// limits are inside the login controller itself.
+router.post(
+  "/register",
+  limitRequests({
+    name: "register-ip",
+    limit: 10,
+    windowMs: HOUR,
+    message: "Too many accounts created, please try again later",
+  }),
+  validate(registerSchema),
+  register
+);
+router.post("/login", validate(loginSchema), login);
+router.post("/logout", logout);
+router.post("/logout-all", protect, logoutAll);
+
+// Email confirmation and password reset
+router.post(
+  "/verify-email",
+  limitRequests({
+    name: "verify-ip",
+    limit: 30,
+    windowMs: HOUR,
+    message: "Too many attempts, please try again later",
+  }),
+  validate(verifyEmailSchema),
+  verifyEmail
+);
+router.post(
+  "/resend-verification",
+  protect,
+  limitRequests({
+    name: "resend-user",
+    limit: 3,
+    windowMs: HOUR,
+    message: "Too many emails requested, please try again later",
+    by: (req) => String((req as AuthRequest).user?.id ?? req.ip),
+  }),
+  resendVerification
+);
+router.post(
+  "/forgot-password",
+  limitRequests({
+    name: "forgot-ip",
+    limit: 10,
+    windowMs: HOUR,
+    message: "Too many attempts, please try again later",
+  }),
+  validate(forgotPasswordSchema),
+  forgotPassword
+);
+router.post(
+  "/reset-password",
+  limitRequests({
+    name: "reset-ip",
+    limit: 20,
+    windowMs: HOUR,
+    message: "Too many attempts, please try again later",
+  }),
+  validate(resetPasswordSchema),
+  resetPassword
+);
+
 router.get("/me", protect, getMe);
 router.put("/me", protect, validate(updateMyProfileSchema), updateMyProfile);
 

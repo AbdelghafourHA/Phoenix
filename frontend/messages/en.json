@@ -118,7 +118,8 @@
     "registerLink": "Register now",
     "error": "Invalid email or password",
     "emailInvalid": "Please enter a valid email address",
-    "passwordMin": "Password must be at least 6 characters"
+    "passwordRequired": "Enter your password",
+    "forgotLink": "Forgot password?"
   },
   "Register": {
     "title": "Create an Account",
@@ -138,9 +139,11 @@
     "loginLink": "Login",
     "nameMin": "Name must be at least 3 characters",
     "emailInvalid": "Please enter a valid email address",
-    "passwordMin": "Password must be at least 6 characters",
+    "passwordMin": "Password must be at least 8 characters",
     "passwordsMismatch": "Passwords do not match",
-    "genericError": "Something went wrong while creating your account"
+    "genericError": "Something went wrong while creating your account",
+    "passwordMax": "Password is too long (64 characters max)",
+    "passwordHint": "At least 8 characters. Avoid common passwords like 12345678."
   },
   "Profile": {
     "title": "My account",
@@ -161,11 +164,16 @@
     "errNameMin": "Name must be at least 3 characters",
     "errNameMax": "Name is too long (60 characters max)",
     "errCurrentRequired": "Enter your current password",
-    "errPasswordMin": "The new password must be at least 6 characters",
+    "errPasswordMin": "The new password must be at least 8 characters",
     "errPasswordMatch": "The passwords do not match",
     "errPasswordSame": "The new password must be different from the current one",
     "logout": "Log out",
-    "myOrders": "My Orders"
+    "myOrders": "My Orders",
+    "errPasswordMax": "The new password is too long (64 characters max)",
+    "logoutAllTitle": "Log out from all devices",
+    "logoutAllHint": "Lost a phone or used a shared computer? This ends every session of your account, including this one.",
+    "logoutAll": "Log out everywhere",
+    "loggedOutAll": "You were logged out from all devices"
   },
   "Products": {
     "title": "All Products",
@@ -405,5 +413,34 @@
     "cancelError": "Could not cancel this order.",
     "codPending": "Cash on delivery — payment not collected yet",
     "codPaid": "Cash payment collected"
+  },
+  "Auth": {
+    "genericError": "Something went wrong. Please try again.",
+    "backToLogin": "Back to login",
+    "forgotTitle": "Forgot your password?",
+    "forgotSubtitle": "Enter your email and we'll send you a link to choose a new password.",
+    "forgotSend": "Send the link",
+    "forgotSentTitle": "Check your email",
+    "forgotSentText": "If {email} belongs to an account, we sent a link to reset the password. It is valid for 1 hour.",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "Pick a password you don't use anywhere else.",
+    "newPassword": "New password",
+    "resetSubmit": "Change password",
+    "resetDoneTitle": "Password changed",
+    "resetDoneText": "You were logged out from your other devices. Log in with your new password.",
+    "resetInvalidTitle": "This link doesn't work",
+    "resetInvalidText": "It may have expired or been used already. Ask for a new one.",
+    "requestNewLink": "Request a new link",
+    "verifyWorking": "Confirming your email...",
+    "verifyDoneTitle": "Email confirmed",
+    "verifyDoneText": "Thank you! Your email address is now confirmed.",
+    "verifyFailedTitle": "This link doesn't work",
+    "verifyFailedText": "It may have expired or been used already. Log in and ask for a new confirmation email.",
+    "goHome": "Go to the store",
+    "goLogin": "Go to login",
+    "bannerText": "Please confirm your email address. We sent a link to {email}.",
+    "bannerResend": "Resend the email",
+    "bannerSent": "Confirmation email sent",
+    "bannerSentShort": "Email sent"
   }
 }

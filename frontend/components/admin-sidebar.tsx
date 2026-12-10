@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { usePathname, useRouter, Link } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
+import { signOut } from "@/lib/auth";
+import { useQueryClient } from "@tanstack/react-query";
 import { usePendingOrdersCount } from "@/hooks/use-pending-orders-count";
 import {
   Sidebar,
@@ -52,12 +54,14 @@ const adminItems = [
 export function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, logout } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
+  const queryClient = useQueryClient();
   const { isMobile, setOpenMobile } = useSidebar();
   const pendingCount = usePendingOrdersCount();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    // Ends the session on the server too, and clears this screen at once
+    await signOut(queryClient);
     router.push("/login");
   };
 

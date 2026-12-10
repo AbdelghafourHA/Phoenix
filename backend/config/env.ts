@@ -5,7 +5,9 @@ dotenv.config();
 
 const envSchema = z.object({
   MONGO_URI: z.string().min(1, "MONGO_URI is required"),
-  JWT_SECRET: z.string().min(16, "JWT_SECRET must be at least 16 characters"),
+  // No longer used (logins are server-side sessions now). Kept optional so an old
+  // .env still starts; you can delete it from .env and from Render.
+  JWT_SECRET: z.string().optional(),
   CLOUDINARY_CLOUD_NAME: z.string().min(1, "CLOUDINARY_CLOUD_NAME is required"),
   CLOUDINARY_API_KEY: z.string().min(1, "CLOUDINARY_API_KEY is required"),
   CLOUDINARY_API_SECRET: z.string().min(1, "CLOUDINARY_API_SECRET is required"),
@@ -29,6 +31,8 @@ const envSchema = z.object({
   MAIL_FROM: z.string().optional(),
   BREVO_API_KEY: z.string().optional(),
   CLIENT_URL: z.string().optional(),
+  // lax (default): website and API on the same site. none: different sites (testing on vercel.app + onrender.com)
+  COOKIE_SAMESITE: z.enum(["lax", "none"]).optional(),
   PORT: z.string().optional(),
   NODE_ENV: z.string().optional(),
 });

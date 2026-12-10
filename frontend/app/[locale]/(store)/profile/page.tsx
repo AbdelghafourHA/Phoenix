@@ -6,6 +6,7 @@ import { LogOut, ShoppingBag } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
+import { signOut } from "@/lib/auth";
 import AuthGuard from "@/components/dashboard/AuthGuard";
 import AccountForms from "@/components/shared/AccountForms";
 import { Button } from "@/components/ui/button";
@@ -24,11 +25,9 @@ function ProfileContent() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
-  const logout = useAuthStore((state) => state.logout);
 
-  const handleLogout = () => {
-    logout();
-    queryClient.clear();
+  const handleLogout = async () => {
+    await signOut(queryClient);
     router.push("/login");
   };
 

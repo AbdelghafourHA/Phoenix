@@ -42,7 +42,7 @@ export default function LoginPage() {
     () =>
       makeLoginSchema({
         emailInvalid: t("emailInvalid"),
-        passwordMin: t("passwordMin"),
+        passwordRequired: t("passwordRequired"),
       }),
     [t]
   );
@@ -63,7 +63,7 @@ export default function LoginPage() {
       // Start with an empty cache, then save the user.
       // GuestGuard sends each role to its own page.
       queryClient.clear();
-      setAuth(data.data.user, data.data.token);
+      setAuth(data.data.user);
     } catch (err: any) {
       setError(err.message || t("error"));
     }
@@ -112,11 +112,20 @@ export default function LoginPage() {
                   name="password"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t("password")}</FormLabel>
+                      <div className="flex items-center justify-between gap-2">
+                        <FormLabel>{t("password")}</FormLabel>
+                        <Link
+                          href="/forgot-password"
+                          className="text-xs font-medium text-primary hover:underline"
+                        >
+                          {t("forgotLink")}
+                        </Link>
+                      </div>
                       <FormControl>
                         <Input
                           placeholder={t("passwordPlaceholder")}
                           type="password"
+                          autoComplete="current-password"
                           {...field}
                         />
                       </FormControl>

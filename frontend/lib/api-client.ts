@@ -4,7 +4,10 @@ import { localizeApiMessage } from "@/lib/api-messages";
 export const API_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
-const getToken = (): string | null => useAuthStore.getState().token;
+// The login is an HttpOnly cookie that the browser sends by itself (see
+// `credentials: "include"` below). JavaScript never sees it, so a script injected
+// in the page cannot steal it. The store only remembers WHO is logged in.
+const isLoggedInHere = (): boolean => !!useAuthStore.getState().user;
 
 // The language of the page (/ar, /fr, /en). The backend uses it for the emails
 // it sends to the customer (order confirmation...).
@@ -79,7 +82,7 @@ export const apiClient = async (
   endpoint: string,
   options: RequestInit = {}
 ) => {
-  const token = getToken();
+  const hadUser = isLoggedInHere();
 
   // FormData (uploads) needs the browser to set its own Content-Type
   const isFormData =
@@ -87,14 +90,18 @@ export const apiClient = async (
 
   const headers = {
     ...(!isFormData && { "Content-Type": "application/json" }),
-    ...(token && { Authorization: `Bearer ${token}` }),
     "X-Locale": getLocale(),
     ...options.headers,
   };
 
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${endpoint}`, { ...options, headers });
+    response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      headers,
+      // send and receive the login cookie (the API allows only our websites)
+      credentials: "include",
+    });
   } catch {
     // Network down, server offline, CORS blocked...
     throw new ApiError(
@@ -115,8 +122,9 @@ export const apiClient = async (
   }
 
   if (!response.ok) {
-    // Expired / invalid token: log out, but only if a token was actually sent
-    if (response.status === 401 && token) {
+    // Session ended (expired, logged out elsewhere, account disabled...): clear
+    // the screen state and go to the login, but only if someone WAS logged in
+    if (response.status === 401 && hadUser) {
       useAuthStore.getState().logout();
 
       if (typeof window !== "undefined") {

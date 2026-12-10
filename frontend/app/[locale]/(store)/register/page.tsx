@@ -45,6 +45,7 @@ export default function RegisterPage() {
         nameMin: t("nameMin"),
         emailInvalid: t("emailInvalid"),
         passwordMin: t("passwordMin"),
+        passwordMax: t("passwordMax"),
         passwordsMismatch: t("passwordsMismatch"),
       }),
     [t]
@@ -73,7 +74,7 @@ export default function RegisterPage() {
       });
 
       queryClient.clear();
-      setAuth(data.data.user, data.data.token);
+      setAuth(data.data.user);
     } catch (err: any) {
       setError(err.message || t("genericError"));
     }

@@ -9,20 +9,46 @@ import Order from "../models/Order";
 import { notify, runSafely } from "../utils/notify";
 import { clearDisabledSellersCache } from "../utils/disabledSellers";
 import bcrypt from "bcryptjs";
-
-import jwt from "jsonwebtoken";
 import {
   deleteImagesFromCloudinary,
   isOwnUpload,
 } from "../utils/cloudinaryImages";
+import { createSession, revokeUserSessions } from "../utils/session";
+import { addHit, getCount, clearHits, sendTooMany, secondsLeft } from "../utils/rateLimit";
+import { passwordProblem } from "../utils/password";
+import { sendPasswordChangedEmail } from "../utils/authEmails";
+import {
+  sendVerificationFor,
+  emailLang,
+  passwordChangeBlocked,
+  PASSWORD_CHANGE_WINDOW,
+} from "./accountController";
 
 // Used to make "unknown email" take as long as "wrong password"
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
-const generateToken = (id: string, role: string) => {
-  return jwt.sign({ id, role }, process.env.JWT_SECRET as string, {
-    expiresIn: "7d",
-  });
-};
+
+// Failed logins are counted three ways (a window of 15 minutes each):
+// - per IP address: stops one machine trying many accounts
+// - per email + IP: stops one machine guessing one account
+// - per email (all IPs): stops guessing spread over many machines
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const loginLimits = (email: string, ip: string) =>
+  [
+    { name: "login-ip", value: ip, limit: 40 },
+    { name: "login-account-ip", value: `${email}|${ip}`, limit: 5 },
+    { name: "login-email", value: email, limit: 15 },
+  ] as const;
+
+// What the frontend gets about a user (never the password or the hash)
+const publicUser = (user: any) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  image: user.image,
+  // Only an explicit false means "not verified yet"
+  emailVerified: user.emailVerified !== false,
+});
 
 export const register = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -41,22 +67,22 @@ export const register = async (req: Request, res: Response): Promise<void> => {
       email,
       password,
       role: "customer",
+      // He must confirm the address with the link we email him
+      emailVerified: false,
     });
 
-    const token = generateToken(user._id.toString(), user.role);
+    await createSession(req, res, user._id.toString());
+
+    // In the background: the response does not wait for the email
+    const lang = emailLang(req, user.role);
+    runSafely("verification email", async () => {
+      await sendVerificationFor(user, lang);
+    });
 
     res.status(201).json({
       status: "success",
       message: "User registered successfully",
-      data: {
-        token,
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-        },
-      },
+      data: { user: publicUser(user) },
     });
   } catch (error) {
     sendError(res, error);
@@ -66,23 +92,42 @@ export const register = async (req: Request, res: Response): Promise<void> => {
 export const login = async (req: Request, res: Response): Promise<void> => {
   try {
     const { email, password } = req.body;
+    const ip = String(req.ip ?? "unknown");
+    const limits = loginLimits(email, ip);
+
+    // Too many failures already: refuse BEFORE doing any password work
+    for (const rule of limits) {
+      if ((await getCount(rule.name, rule.value)) >= rule.limit) {
+        sendTooMany(
+          res,
+          "Too many login attempts, please try again in 15 minutes",
+          await secondsLeft(rule.name, rule.value)
+        );
+        return;
+      }
+    }
+
+    const fail = async (): Promise<void> => {
+      await Promise.all(
+        limits.map((rule) => addHit(rule.name, rule.value, LOGIN_WINDOW_MS))
+      );
+      res
+        .status(401)
+        .json({ status: "error", message: "Invalid email or password" });
+    };
 
     const user = await User.findOne({ email }).select("+password");
 
     if (!user) {
       // Same work as a real check, so the response time doesn't reveal the email
       await bcrypt.compare(String(password), DUMMY_HASH);
-      res
-        .status(401)
-        .json({ status: "error", message: "Invalid email or password" });
+      await fail();
       return;
     }
 
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
-      res
-        .status(401)
-        .json({ status: "error", message: "Invalid email or password" });
+      await fail();
       return;
     }
 
@@ -95,21 +140,15 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       return;
     }
 
-    const token = generateToken(user._id.toString(), user.role);
+    // Right password: the counter of this person on this machine starts again
+    await clearHits("login-account-ip", `${email}|${ip}`);
+
+    await createSession(req, res, user._id.toString());
 
     res.status(200).json({
       status: "success",
       message: "Logged in successfully",
-      data: {
-        token,
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          image: user.image,
-        },
-      },
+      data: { user: publicUser(user) },
     });
   } catch (error) {
     sendError(res, error);
@@ -137,6 +176,9 @@ export const createSeller = async (
       password,
       image,
       role: "seller",
+      // Created by the admin, who knows the person: no email link needed
+      emailVerified: true,
+      emailVerifiedAt: new Date(),
     });
 
     res.status(201).json({
@@ -229,6 +271,9 @@ export const updateSeller = async (
         return;
       }
       seller.email = email;
+      // The admin typed it himself, so it counts as confirmed
+      seller.emailVerified = true;
+      seller.emailVerifiedAt = new Date();
     }
 
     if (name) seller.name = name;
@@ -236,18 +281,27 @@ export const updateSeller = async (
 
     // Only change the password if the admin typed a new one.
     // .save() runs the pre("save") hook, which hashes it.
+    let passwordChanged = false;
     if (password) {
-      if (typeof password !== "string" || password.length < 6) {
-        res.status(400).json({
-          status: "error",
-          message: "Password must be at least 6 characters",
-        });
+      const problem =
+        typeof password !== "string"
+          ? "Password must be at least 8 characters"
+          : passwordProblem(password, {
+              email: seller.email,
+              name: seller.name,
+            });
+      if (problem) {
+        res.status(400).json({ status: "error", message: problem });
         return;
       }
       seller.password = password;
+      passwordChanged = true;
     }
 
     await seller.save();
+
+    // A new password logs the seller out of every device
+    if (passwordChanged) await revokeUserSessions(String(seller._id));
 
     res.status(200).json({
       status: "success",
@@ -426,7 +480,7 @@ export const toggleSellerFeatured = async (
 export const getMe = async (req: Request, res: Response): Promise<void> => {
   try {
     const user = await User.findById((req as any).user.id).select(
-      "name email role image"
+      "name email role image emailVerified"
     );
 
     if (!user) {
@@ -438,15 +492,7 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
 
     res.status(200).json({
       status: "success",
-      data: {
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          image: user.image,
-        },
-      },
+      data: { user: publicUser(user) },
     });
   } catch (error) {
     sendError(res, error);
@@ -469,16 +515,32 @@ export const updateMyProfile = async (
       return;
     }
 
+    let passwordChanged = false;
     if (newPassword) {
+      // Someone with a stolen session must not be able to guess the password
+      if (await passwordChangeBlocked(userId, res)) return;
+
       // 400 and NOT 401 on purpose: the frontend logs the user out on any 401
       if (!(await user.comparePassword(currentPassword))) {
+        await addHit("pwchange-user", userId, PASSWORD_CHANGE_WINDOW);
         res.status(400).json({
           status: "error",
           message: "Current password is incorrect",
         });
         return;
       }
+
+      const problem = passwordProblem(newPassword, {
+        email: user.email,
+        name: user.name,
+      });
+      if (problem) {
+        res.status(400).json({ status: "error", message: problem });
+        return;
+      }
+
       user.password = newPassword; // hashed by the pre("save") hook
+      passwordChanged = true;
     }
 
     // The logo: "" removes it, otherwise it must be an image HE uploaded.
@@ -500,6 +562,20 @@ export const updateMyProfile = async (
 
     await user.save();
 
+    if (passwordChanged) {
+      await clearHits("pwchange-user", userId);
+      // Every OTHER device is logged out (this one stays logged in)
+      await revokeUserSessions(userId, (req as any).sessionId);
+
+      // Told by email, in case it was not him (not sent to an unconfirmed address)
+      if (user.emailVerified !== false) {
+        const lang = emailLang(req, user.role);
+        runSafely("password changed email", async () => {
+          await sendPasswordChangedEmail(user.email, lang);
+        });
+      }
+    }
+
     // Only after the save worked: remove the replaced logo from Cloudinary
     // (it is only touched if it lives in his own folder)
     if (oldImage) await deleteImagesFromCloudinary([oldImage], [userId]);
@@ -507,15 +583,7 @@ export const updateMyProfile = async (
     res.status(200).json({
       status: "success",
       message: "Profile updated successfully",
-      data: {
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          image: user.image,
-        },
-      },
+      data: { user: publicUser(user) },
     });
   } catch (error) {
     sendError(res, error);
@@ -719,6 +787,10 @@ const setAccountActive =
         );
       }
 
+      // A disabled account is logged out of every device at once
+      if (!isActive) await revokeUserSessions(String(user._id));
+
+      // The public store must hide / show his products right away
       if (role === "seller") clearDisabledSellersCache();
 
       // The seller is told (bell + email). Customers are not: they cannot log

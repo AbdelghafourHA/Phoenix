@@ -5,11 +5,13 @@ import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { useAuthStore } from "@/store/authStore";
+import { useRouter } from "@/i18n/navigation";
+import { signOut } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +29,8 @@ export default function AccountForms() {
   const t = useTranslations("Profile");
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
+  const router = useRouter();
+  const queryClient = useQueryClient();
 
   // The messages are translated, so the schemas are built from `t`
   const profileSchema = useMemo(
@@ -45,7 +49,10 @@ export default function AccountForms() {
       z
         .object({
           currentPassword: z.string().min(1, t("errCurrentRequired")),
-          newPassword: z.string().min(6, t("errPasswordMin")),
+          newPassword: z
+            .string()
+            .min(8, t("errPasswordMin"))
+            .max(64, t("errPasswordMax")),
           confirmPassword: z.string(),
         })
         .refine((v) => v.newPassword === v.confirmPassword, {
@@ -117,6 +124,17 @@ export default function AccountForms() {
         toast.error(error.message);
       }
     },
+  });
+
+  // Logs him out of every device (a lost phone, a shared computer...)
+  const logoutAllMutation = useMutation({
+    mutationFn: () => apiClient("/auth/logout-all", { method: "POST" }),
+    onSuccess: async () => {
+      toast.success(t("loggedOutAll"));
+      await signOut(queryClient);
+      router.push("/login");
+    },
+    onError: (error: Error) => toast.error(error.message),
   });
 
   return (
@@ -244,6 +262,25 @@ export default function AccountForms() {
             </Button>
           </form>
         </Form>
+
+        <div className="mt-6 border-t border-border pt-5">
+          <p className="text-sm font-semibold">{t("logoutAllTitle")}</p>
+          <p className="mb-3 mt-1 text-xs text-muted-foreground">
+            {t("logoutAllHint")}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={logoutAllMutation.isPending}
+            onClick={() => logoutAllMutation.mutate()}
+            className="rounded-full px-6"
+          >
+            {logoutAllMutation.isPending && (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            )}
+            {t("logoutAll")}
+          </Button>
+        </div>
       </section>
     </>
   );

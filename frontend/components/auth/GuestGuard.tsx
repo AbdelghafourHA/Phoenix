@@ -12,7 +12,7 @@ export default function GuestGuard({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const { user, token } = useAuthStore();
+  const user = useAuthStore((state) => state.user);
   const [isMounted, setIsMounted] = useState(false);
 
   // Wait for hydration
@@ -24,7 +24,7 @@ export default function GuestGuard({
     if (!isMounted) return;
 
     // If user is already logged in, redirect them away from login/register
-    if (token && user) {
+    if (user) {
       if (user.role === "super-admin") {
         router.push("/admin");
       } else if (user.role === "seller") {
@@ -38,10 +38,10 @@ export default function GuestGuard({
         router.push(back ?? "/");
       }
     }
-  }, [user, token, router, isMounted]);
+  }, [user, router, isMounted]);
 
   // If not mounted yet, or if user is logged in (waiting for redirect), show a loader
-  if (!isMounted || (token && user)) {
+  if (!isMounted || user) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />

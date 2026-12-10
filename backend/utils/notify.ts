@@ -88,8 +88,14 @@ export const notify = async (input: NotifyInput): Promise<void> => {
     );
     if (!content) return;
 
-    const user = await User.findById(input.userId).select("email").lean();
+    const user = await User.findById(input.userId)
+      .select("email emailVerified")
+      .lean();
     if (!user?.email) return;
+
+    // An address the person never confirmed may belong to someone else:
+    // no email goes there (the bell notification above is still saved)
+    if (user.emailVerified === false) return;
 
     const result = await sendMail({ to: user.email, ...content });
     if (result === "failed") await warnAdminsEmailFailed();

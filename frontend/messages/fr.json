@@ -118,7 +118,8 @@
     "registerLink": "S'inscrire",
     "error": "Email ou mot de passe invalide",
     "emailInvalid": "Veuillez saisir une adresse e-mail valide",
-    "passwordMin": "Le mot de passe doit contenir au moins 6 caractères"
+    "passwordRequired": "Saisissez votre mot de passe",
+    "forgotLink": "Mot de passe oublié ?"
   },
   "Register": {
     "title": "Créer un compte",
@@ -138,9 +139,11 @@
     "loginLink": "Connexion",
     "nameMin": "Le nom doit contenir au moins 3 caractères",
     "emailInvalid": "Veuillez saisir une adresse e-mail valide",
-    "passwordMin": "Le mot de passe doit contenir au moins 6 caractères",
+    "passwordMin": "Le mot de passe doit contenir au moins 8 caractères",
     "passwordsMismatch": "Les mots de passe ne correspondent pas",
-    "genericError": "Une erreur est survenue lors de la création du compte"
+    "genericError": "Une erreur est survenue lors de la création du compte",
+    "passwordMax": "Le mot de passe est trop long (64 caractères maximum)",
+    "passwordHint": "Au moins 8 caractères. Évitez les mots de passe courants comme 12345678."
   },
   "Profile": {
     "title": "Mon compte",
@@ -161,11 +164,16 @@
     "errNameMin": "Le nom doit contenir au moins 3 caractères",
     "errNameMax": "Le nom est trop long (60 caractères maximum)",
     "errCurrentRequired": "Saisissez votre mot de passe actuel",
-    "errPasswordMin": "Le nouveau mot de passe doit contenir au moins 6 caractères",
+    "errPasswordMin": "Le nouveau mot de passe doit contenir au moins 8 caractères",
     "errPasswordMatch": "Les mots de passe ne correspondent pas",
     "errPasswordSame": "Le nouveau mot de passe doit être différent de l'actuel",
     "logout": "Se déconnecter",
-    "myOrders": "Mes commandes"
+    "myOrders": "Mes commandes",
+    "errPasswordMax": "Le nouveau mot de passe est trop long (64 caractères maximum)",
+    "logoutAllTitle": "Se déconnecter de tous les appareils",
+    "logoutAllHint": "Téléphone perdu ou ordinateur partagé ? Cela met fin à toutes les sessions de votre compte, y compris celle-ci.",
+    "logoutAll": "Se déconnecter partout",
+    "loggedOutAll": "Vous avez été déconnecté de tous les appareils"
   },
   "Products": {
     "title": "Tous les produits",
@@ -405,5 +413,34 @@
     "cancelError": "Impossible d’annuler cette commande.",
     "codPending": "Paiement à la livraison — non encore encaissé",
     "codPaid": "Paiement en espèces encaissé"
+  },
+  "Auth": {
+    "genericError": "Une erreur est survenue. Veuillez réessayer.",
+    "backToLogin": "Retour à la connexion",
+    "forgotTitle": "Mot de passe oublié ?",
+    "forgotSubtitle": "Saisissez votre e-mail et nous vous enverrons un lien pour choisir un nouveau mot de passe.",
+    "forgotSend": "Envoyer le lien",
+    "forgotSentTitle": "Vérifiez votre boîte mail",
+    "forgotSentText": "Si {email} correspond à un compte, nous avons envoyé un lien de réinitialisation. Il est valable 1 heure.",
+    "resetTitle": "Choisissez un nouveau mot de passe",
+    "resetSubtitle": "Choisissez un mot de passe que vous n’utilisez nulle part ailleurs.",
+    "newPassword": "Nouveau mot de passe",
+    "resetSubmit": "Changer le mot de passe",
+    "resetDoneTitle": "Mot de passe modifié",
+    "resetDoneText": "Vous avez été déconnecté de vos autres appareils. Connectez-vous avec votre nouveau mot de passe.",
+    "resetInvalidTitle": "Ce lien ne fonctionne pas",
+    "resetInvalidText": "Il a peut-être expiré ou déjà été utilisé. Demandez-en un nouveau.",
+    "requestNewLink": "Demander un nouveau lien",
+    "verifyWorking": "Confirmation de votre e-mail...",
+    "verifyDoneTitle": "E-mail confirmé",
+    "verifyDoneText": "Merci ! Votre adresse e-mail est maintenant confirmée.",
+    "verifyFailedTitle": "Ce lien ne fonctionne pas",
+    "verifyFailedText": "Il a peut-être expiré ou déjà été utilisé. Connectez-vous et demandez un nouvel e-mail de confirmation.",
+    "goHome": "Aller à la boutique",
+    "goLogin": "Aller à la connexion",
+    "bannerText": "Veuillez confirmer votre adresse e-mail. Nous avons envoyé un lien à {email}.",
+    "bannerResend": "Renvoyer l’e-mail",
+    "bannerSent": "E-mail de confirmation envoyé",
+    "bannerSentShort": "E-mail envoyé"
   }
 }

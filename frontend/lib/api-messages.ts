@@ -93,8 +93,30 @@ const EXACT_AR: Record<string, string> = {
   "Email already in use": "هذا البريد الإلكتروني مستخدم بالفعل",
   "Email is already registered": "هذا البريد الإلكتروني مسجّل مسبقاً",
   "Invalid email or password": "البريد الإلكتروني أو كلمة المرور غير صحيحة",
-  "Password must be at least 6 characters":
-    "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل",
+  "Password must be at least 8 characters":
+    "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل",
+  "Password is too long": "كلمة المرور طويلة جداً (64 حرفاً كحد أقصى)",
+  "This password is too common. Choose a less predictable one":
+    "كلمة المرور هذه شائعة جداً. اختر كلمة مرور يصعب تخمينها",
+  "Password must not be your email":
+    "يجب ألا تكون كلمة المرور هي بريدك الإلكتروني",
+  "Password must not be your name": "يجب ألا تكون كلمة المرور هي اسمك",
+  "Invalid or expired link": "الرابط غير صالح أو انتهت صلاحيته",
+  "Email verified successfully": "تم تأكيد البريد الإلكتروني",
+  "Could not send the email. Please try again later":
+    "تعذّر إرسال البريد الإلكتروني. حاول مرة أخرى لاحقاً",
+  "Too many login attempts, please try again in 15 minutes":
+    "محاولات تسجيل دخول كثيرة. حاول مرة أخرى بعد 15 دقيقة",
+  "Too many attempts, please try again in 15 minutes":
+    "محاولات كثيرة. حاول مرة أخرى بعد 15 دقيقة",
+  "Too many attempts, please try again later":
+    "محاولات كثيرة. حاول مرة أخرى لاحقاً",
+  "Too many accounts created, please try again later":
+    "تم إنشاء حسابات كثيرة. حاول مرة أخرى لاحقاً",
+  "Too many emails requested, please try again later":
+    "طلبت رسائل كثيرة. حاول مرة أخرى لاحقاً",
+  "Request blocked: it did not come from our website":
+    "تم حظر الطلب لأنه لم يأتِ من موقعنا",
   "Customer not found": "الزبون غير موجود",
   "Seller not found": "البائع غير موجود",
   "User not found": "الحساب غير موجود",
@@ -293,9 +315,57 @@ const EXACT_STORE: Record<string, { fr: string; en: string }> = {
     fr: "Le mot de passe actuel est incorrect",
     en: "Your current password is incorrect",
   },
-  "Password must be at least 6 characters": {
-    fr: "Le mot de passe doit contenir au moins 6 caractères",
-    en: "Password must be at least 6 characters",
+  "Password must be at least 8 characters": {
+    fr: "Le mot de passe doit contenir au moins 8 caractères",
+    en: "Password must be at least 8 characters",
+  },
+  "Password is too long": {
+    fr: "Le mot de passe est trop long (64 caractères maximum)",
+    en: "The password is too long (64 characters max)",
+  },
+  "This password is too common. Choose a less predictable one": {
+    fr: "Ce mot de passe est trop courant. Choisissez-en un moins prévisible",
+    en: "This password is too common. Choose a less predictable one",
+  },
+  "Password must not be your email": {
+    fr: "Le mot de passe ne doit pas être votre e-mail",
+    en: "The password must not be your email",
+  },
+  "Password must not be your name": {
+    fr: "Le mot de passe ne doit pas être votre nom",
+    en: "The password must not be your name",
+  },
+  "Invalid or expired link": {
+    fr: "Lien invalide ou expiré",
+    en: "This link is invalid or has expired",
+  },
+  "Could not send the email. Please try again later": {
+    fr: "Impossible d’envoyer l’e-mail. Réessayez plus tard.",
+    en: "Could not send the email. Please try again later.",
+  },
+  "Too many login attempts, please try again in 15 minutes": {
+    fr: "Trop de tentatives de connexion. Réessayez dans 15 minutes.",
+    en: "Too many login attempts. Please try again in 15 minutes.",
+  },
+  "Too many attempts, please try again in 15 minutes": {
+    fr: "Trop de tentatives. Réessayez dans 15 minutes.",
+    en: "Too many attempts. Please try again in 15 minutes.",
+  },
+  "Too many attempts, please try again later": {
+    fr: "Trop de tentatives. Réessayez plus tard.",
+    en: "Too many attempts. Please try again later.",
+  },
+  "Too many accounts created, please try again later": {
+    fr: "Trop de comptes créés. Réessayez plus tard.",
+    en: "Too many accounts created. Please try again later.",
+  },
+  "Too many emails requested, please try again later": {
+    fr: "Trop d’e-mails demandés. Réessayez plus tard.",
+    en: "Too many emails requested. Please try again later.",
+  },
+  "Request blocked: it did not come from our website": {
+    fr: "Requête bloquée : elle ne provient pas de notre site",
+    en: "Request blocked: it did not come from our website",
   },
   "This account has been disabled. Please contact support.": {
     fr: "Ce compte a été désactivé. Veuillez contacter le support.",

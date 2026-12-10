@@ -10,6 +10,10 @@ export interface IUser extends Document {
   isFeatured: boolean;
   // false = disabled: cannot log in and cannot sell. Missing counts as active.
   isActive: boolean;
+  // false = the person has not confirmed the email yet. Missing counts as
+  // verified: accounts created before email verification existed keep working.
+  emailVerified?: boolean;
+  emailVerifiedAt?: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
 
@@ -30,7 +34,7 @@ const userSchema = new Schema<IUser>(
     password: {
       type: String,
       required: [true, "Password is required"],
-      minlength: [6, "Password must be at least 6 characters"],
+      minlength: [8, "Password must be at least 8 characters"],
       select: false,
     },
     image: { type: String, default: "" },
@@ -49,6 +53,9 @@ const userSchema = new Schema<IUser>(
       type: Boolean,
       default: true,
     },
+    // No default on purpose: only an explicit `false` means "not verified yet"
+    emailVerified: { type: Boolean },
+    emailVerifiedAt: { type: Date },
   },
   { timestamps: true }
 );

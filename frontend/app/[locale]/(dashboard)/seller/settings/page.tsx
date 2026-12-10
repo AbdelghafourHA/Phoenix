@@ -42,7 +42,10 @@ type ProfileValues = z.infer<typeof profileSchema>;
 const passwordSchema = z
   .object({
     currentPassword: z.string().min(1, "أدخل كلمة المرور الحالية"),
-    newPassword: z.string().min(6, "كلمة المرور الجديدة 6 أحرف على الأقل"),
+    newPassword: z
+      .string()
+      .min(8, "كلمة المرور الجديدة 8 أحرف على الأقل")
+      .max(64, "كلمة المرور طويلة جداً (64 حرفاً كحد أقصى)"),
     confirmPassword: z.string(),
   })
   .refine((v) => v.newPassword === v.confirmPassword, {

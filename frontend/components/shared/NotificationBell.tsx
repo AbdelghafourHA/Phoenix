@@ -31,7 +31,7 @@ export default function NotificationBell({
     requestedLang === "fr" || requestedLang === "en" ? requestedLang : "ar";
   const router = useRouter();
   const queryClient = useQueryClient();
-  const token = useAuthStore((state) => state.token);
+  const loggedIn = useAuthStore((state) => !!state.user);
   const [open, setOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const text = BELL_TEXT[lang];
@@ -39,7 +39,7 @@ export default function NotificationBell({
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: QUERY_KEY,
     queryFn: () => apiClient("/notifications?limit=20"),
-    enabled: !!token,
+    enabled: loggedIn,
     refetchInterval: POLL_MS,
     refetchIntervalInBackground: false,
     staleTime: 30_000,
@@ -86,7 +86,7 @@ export default function NotificationBell({
     if (notification.link) router.push(notification.link);
   };
 
-  if (!token) return null;
+  if (!loggedIn) return null;
 
   return (
     <div ref={wrapperRef} className="relative">

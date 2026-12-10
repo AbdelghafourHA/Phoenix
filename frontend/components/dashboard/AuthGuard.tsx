@@ -23,7 +23,7 @@ export default function AuthGuard({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, token, setAuth } = useAuthStore();
+  const { user, updateUser } = useAuthStore();
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function AuthGuard({
   const { data: me } = useQuery({
     queryKey: ["auth-me", user?.id],
     queryFn: () => apiClient("/auth/me"),
-    enabled: isMounted && !!token && !!user,
+    enabled: isMounted && !!user,
     retry: false,
     staleTime: 0,
   });
@@ -45,14 +45,13 @@ export default function AuthGuard({
     const serverUser = me?.data?.user;
     if (
       serverUser &&
-      token &&
       user &&
       serverUser.id === user.id &&
       serverUser.role !== user.role
     ) {
-      setAuth({ ...user, role: serverUser.role }, token);
+      updateUser({ role: serverUser.role });
     }
-  }, [me, user, token, setAuth]);
+  }, [me, user, updateUser]);
 
   // A boolean, so the effect below does not re-run when a parent passes a new
   // allowedRoles array (e.g. allowedRoles={["seller"]}) on every render
@@ -61,7 +60,7 @@ export default function AuthGuard({
   useEffect(() => {
     if (!isMounted) return;
 
-    if (!token || !user) {
+    if (!user) {
       router.push(
         redirectBack
           ? `/login?redirect=${encodeURIComponent(pathname)}`
@@ -74,9 +73,9 @@ export default function AuthGuard({
       // If user is logged in but doesn't have permission, send to home
       router.push("/");
     }
-  }, [user, token, router, isMounted, isAllowed, redirectBack, pathname]);
+  }, [user, router, isMounted, isAllowed, redirectBack, pathname]);
 
-  if (!isMounted || !token || !user || !isAllowed) {
+  if (!isMounted || !user || !isAllowed) {
     return (
       <div className="flex h-screen w-full items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
