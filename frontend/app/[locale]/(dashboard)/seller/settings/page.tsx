@@ -65,8 +65,10 @@ export default function SellerSettingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
 
-  // The logo shown in the form. "pending" = uploaded in this visit but not saved yet.
-  const [logoUrl, setLogoUrl] = useState("");
+  // The logo picked in this visit ("" = removed). null = untouched, so the form
+  // shows the saved logo. "pending" = uploaded in this visit but not saved yet.
+  const [logoDraft, setLogoDraft] = useState<string | null>(null);
+  const logoUrl = logoDraft ?? user?.image ?? "";
   const [isUploading, setIsUploading] = useState(false);
   const pendingLogoRef = useRef<string | null>(null);
 
@@ -87,7 +89,6 @@ export default function SellerSettingsPage() {
   useEffect(() => {
     if (!user) return;
     profileForm.reset({ name: user.name });
-    setLogoUrl(user.image ?? "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
@@ -128,7 +129,7 @@ export default function SellerSettingsPage() {
       if (pendingLogoRef.current)
         void deleteUploadedImage(pendingLogoRef.current);
       pendingLogoRef.current = url;
-      setLogoUrl(url);
+      setLogoDraft(url);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "فشل رفع الصورة");
     } finally {
@@ -141,7 +142,7 @@ export default function SellerSettingsPage() {
       void deleteUploadedImage(pendingLogoRef.current);
       pendingLogoRef.current = null;
     }
-    setLogoUrl("");
+    setLogoDraft("");
   };
 
   const profileMutation = useMutation({
@@ -160,6 +161,7 @@ export default function SellerSettingsPage() {
       const saved = res.data.user;
       updateUser({ name: saved.name, image: saved.image ?? "" });
       pendingLogoRef.current = null; // it is saved now: do not delete it on leave
+      setLogoDraft(null); // the saved logo is now the user's image
       toast.success("تم حفظ التغييرات");
     },
     onError: (error: Error) => toast.error(error.message),

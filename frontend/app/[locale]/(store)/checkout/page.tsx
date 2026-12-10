@@ -10,7 +10,7 @@ import AuthGuard from "@/components/dashboard/AuthGuard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link, useRouter } from "@/i18n/navigation";
-import { apiClient } from "@/lib/api-client";
+import { ApiError, apiClient } from "@/lib/api-client";
 import { formatPrice } from "@/lib/format";
 import { cartKey, fetchCartCheck } from "@/lib/cart";
 import { useCartStore } from "@/store/cartStore";
@@ -196,6 +196,9 @@ function CheckoutContent() {
       );
     }
 
+    // Syncing from localStorage (an external system) after hydration. Moving
+    // this out of the effect would change how the key is kept across tabs.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setCheckoutKeyState({
       ownerId: customerId,
       key,
@@ -232,14 +235,16 @@ function CheckoutContent() {
       window.removeEventListener("storage", handleCheckoutKeyStorage);
   }, [checkoutStorageKey, customerId, orderNumber, submitting, cartSignature]);
 
-  useEffect(() => {
-    if (!user?.name) return;
-
+  // Prefill the name once the user's name is known, unless one was typed.
+  // Adjusted during render (not in an effect) so it never renders a blank first.
+  const [prefilledName, setPrefilledName] = useState(user?.name ?? "");
+  if (user?.name && user.name !== prefilledName) {
+    setPrefilledName(user.name);
     setValues((current) => ({
       ...current,
       fullName: current.fullName.trim() ? current.fullName : user.name,
     }));
-  }, [user?.name]);
+  }
 
   const recoveryQuery = useQuery({
     queryKey: ["checkout-recovery", checkoutKey],
@@ -268,6 +273,9 @@ function CheckoutContent() {
 
     forgetCheckoutKey(checkoutStorageKey, checkoutKey);
 
+    // Applies a server-recovered order together with its side effects (cart,
+    // localStorage, toast); these must stay in one step, so this stays here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOrderTotal(recovered.total);
     setOrderNumber(recovered.orderNumber);
 
@@ -528,7 +536,14 @@ function CheckoutContent() {
       setOrderNumber(createdOrderNumber);
 
       toast.success(t("success"));
-    } catch (error: any) {
+    } catch (caught) {
+      // Network failures and our own throws are plain Errors: treat them as
+      // status 0, which is what the checks below already assumed.
+      const error =
+        caught instanceof ApiError
+          ? caught
+          : new ApiError(caught instanceof Error ? caught.message : "", 0);
+
       // 409 with "issues" = the price or the stock of an item changed
       const itemsChanged =
         error.status === 409 &&
