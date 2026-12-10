@@ -24,6 +24,17 @@ export function formatDate(value: string | number | Date | null | undefined) {
   return `${day}/${month}/${date.getFullYear()}`;
 }
 
+// formatDate plus 24-hour time: "DD/MM/YYYY HH:mm". Same Latin digits, local
+// time zone, and "" for a missing or invalid date.
+export function formatDateTime(value: string | number | Date | null | undefined) {
+  const day = formatDate(value);
+  if (!day) return "";
+  const date = new Date(value as string | number | Date);
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${day} ${hours}:${minutes}`;
+}
+
 // "20% off" badge value. Never shows 0% for a real discount.
 export function discountPercent(original: number, sale: number) {
   if (original <= 0 || sale >= original) return 0;

@@ -23,7 +23,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
-import { formatDate, formatPrice } from "@/lib/format";
+import { formatDate, formatDateTime, formatPrice } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -666,7 +666,7 @@ export default function OrdersDashboard({ scope }: Props) {
                               {group.statusHistory.map((h, i) => (
                                 <li key={i}>
                                   {labels[h.status]} —{" "}
-                                  {new Date(h.at).toLocaleString(locale)} (
+                                  {formatDateTime(h.at)} (
                                   {h.by})
                                 </li>
                               ))}
@@ -789,9 +789,7 @@ export default function OrdersDashboard({ scope }: Props) {
                               </span>
                               <b>
                                 {order.paymentCollectedAt
-                                  ? new Date(
-                                      order.paymentCollectedAt
-                                    ).toLocaleString(locale)
+                                  ? formatDateTime(order.paymentCollectedAt)
                                   : "غير متوفر"}
                               </b>
                             </p>
