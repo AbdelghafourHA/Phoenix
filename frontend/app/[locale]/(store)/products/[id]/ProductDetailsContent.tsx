@@ -469,7 +469,7 @@ export default function ProductDetailsContent({
               type="button"
               onClick={handleAddToCart}
               disabled={isOutOfStock || !currentVariant}
-              className="h-12 sm:h-14 flex-1 rounded-xl bg-primary text-base sm:text-lg font-bold text-white shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90"
+              className="h-12 sm:h-14 min-w-0 flex-1 whitespace-normal leading-tight rounded-xl bg-primary text-base sm:text-lg font-bold text-white shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90"
             >
               <ShoppingCart className="me-2 h-5 w-5" />
               {isOutOfStock ? t("outOfStock") : t("addToCart")}
