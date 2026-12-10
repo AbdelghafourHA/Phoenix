@@ -23,7 +23,7 @@ import {
   ClipboardList,
 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
-import { formatDate, formatDateTime, formatPrice } from "@/lib/format";
+import { formatDateTime, formatPrice } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -480,7 +480,7 @@ export default function OrdersDashboard({ scope }: Props) {
                       <h2 className="mt-1 font-bold">{order.orderNumber}</h2>
 
                       <p className="mt-1 text-xs text-muted-foreground">
-                        {formatDate(order.createdAt)}
+                        {formatDateTime(order.createdAt)}
                       </p>
                     </div>
 
