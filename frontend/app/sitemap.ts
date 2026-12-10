@@ -30,6 +30,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
+  // Legal pages (terms, privacy, returns, delivery): they rarely change
+  for (const path of ["/terms", "/privacy", "/returns", "/delivery"]) {
+    for (const locale of routing.locales) {
+      entries.push({
+        url: `${SITE_URL}/${locale}${path}`,
+        changeFrequency: "yearly",
+        priority: 0.3,
+        alternates: languagesFor(path),
+      });
+    }
+  }
+
   // Category and sub-category pages
   const categories = await getCategories();
   const slugs = categories.flatMap((c) => [

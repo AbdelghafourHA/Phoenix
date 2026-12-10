@@ -96,7 +96,12 @@
     "email": "support@phoenixmall.com",
     "phone": "+213 123 456 789",
     "address": "Alger, Algérie",
-    "rights": "Tous droits réservés à Phoenix Mall"
+    "rights": "Tous droits réservés à Phoenix Mall",
+    "legal": "Pages légales",
+    "terms": "Conditions d'utilisation",
+    "privacy": "Politique de confidentialité",
+    "returns": "Retours et remboursements",
+    "delivery": "Livraison"
   },
   "Loading": {
     "text": "Chargement..."

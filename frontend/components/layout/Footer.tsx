@@ -90,14 +90,22 @@ export default function Footer() {
             <p className="text-xs text-muted-foreground">
               © {currentYear} {t("rights")}
             </p>
-            <div className="flex items-center gap-4 text-xs text-muted-foreground">
-              <span className="hover:text-primary cursor-pointer transition-colors">
-                Privacy Policy
-              </span>
-              <span className="hover:text-primary cursor-pointer transition-colors">
-                Terms of Service
-              </span>
-            </div>
+            <nav
+              aria-label={t("legal")}
+              className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground"
+            >
+              {(["terms", "privacy", "returns", "delivery"] as const).map(
+                (page) => (
+                  <Link
+                    key={page}
+                    href={`/${page}`}
+                    className="hover:text-primary transition-colors"
+                  >
+                    {t(page)}
+                  </Link>
+                )
+              )}
+            </nav>
           </div>
         </div>
       </footer>
