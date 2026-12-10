@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
 import { Loader2 } from "lucide-react";
-import SellersContent from "./SellersContent";
+import SellersContent from "../SellersContent";
 import { getSellers, getCategories } from "@/lib/server-api";
 import { parseSellerParams, buildSellerQuery } from "@/lib/seller-list";
 import { localeAlternates } from "@/lib/seo";
