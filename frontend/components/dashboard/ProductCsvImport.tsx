@@ -150,6 +150,28 @@ interface PickedFile {
   text: string;
 }
 
+// Reads the file whatever Excel version saved it:
+// - UTF-8 (with or without BOM): "CSV UTF-8"
+// - UTF-16: "Unicode Text", the only Arabic-safe choice of old Excel versions
+// - the old Windows code page: a plain "CSV (Comma delimited)" (Arabic Windows)
+const readCsvText = async (file: File): Promise<string> => {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder("utf-16le").decode(bytes);
+  }
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return new TextDecoder("utf-16be").decode(bytes);
+  }
+
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    // Not valid UTF-8: the file uses the Windows Arabic code page
+    return new TextDecoder("windows-1256").decode(bytes);
+  }
+};
+
 // Saves a text as a file in the user's downloads
 function downloadCsv(csv: string, filename: string) {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -184,10 +206,10 @@ export default function ProductCsvImport() {
   };
 
   const fatalText = (fatal: { code: string; params: Params }): string =>
-    t(
-      `errors.${ERROR_CODES.includes(fatal.code) ? fatal.code : "unknown"}`,
-      { ...fatal.params, code: fatal.code }
-    );
+    t(`errors.${ERROR_CODES.includes(fatal.code) ? fatal.code : "unknown"}`, {
+      ...fatal.params,
+      code: fatal.code,
+    });
 
   // ----- template and export -----
   const templateMutation = useMutation({
@@ -228,7 +250,7 @@ export default function ProductCsvImport() {
 
     let text: string;
     try {
-      text = await picked.text(); // always read as UTF-8
+      text = await readCsvText(picked);
     } catch {
       toast.error(t("readError"));
       return;
