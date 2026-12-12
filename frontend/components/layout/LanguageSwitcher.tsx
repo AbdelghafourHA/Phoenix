@@ -11,6 +11,12 @@ import {
 import { Globe } from "lucide-react";
 import { useTransition } from "react";
 
+const LANGUAGE_LABELS: Record<string, string> = {
+  ar: "تغيير اللغة",
+  fr: "Changer de langue",
+  en: "Change language",
+};
+
 export default function LanguageSwitcher() {
   const locale = useLocale();
   const router = useRouter();
@@ -33,7 +39,9 @@ export default function LanguageSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger className="flex items-center justify-center p-2 rounded-full hover:bg-secondary transition-colors text-foreground hover:text-primary cursor-pointer outline-none">
         <Globe className="h-5 w-5 md:h-6 md:w-6" strokeWidth={1.5} />
-        <span className="sr-only">Change Language</span>
+        <span className="sr-only">
+          {LANGUAGE_LABELS[locale] ?? LANGUAGE_LABELS.en}
+        </span>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {languages.map((lang) => (

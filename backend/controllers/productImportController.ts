@@ -102,7 +102,9 @@ const wordKey = (text: string): string =>
   normalizeSearchText(text).replace(/ /g, "_");
 
 const normalizeWords = <T>(words: Record<string, T>): Record<string, T> =>
-  Object.fromEntries(Object.entries(words).map(([key, value]) => [wordKey(key), value]));
+  Object.fromEntries(
+    Object.entries(words).map(([key, value]) => [wordKey(key), value])
+  );
 
 // Words people may type instead of the English keys
 const AUDIENCE_WORDS: Record<string, string> = normalizeWords({
@@ -141,10 +143,8 @@ const STATUS_WORDS: Record<string, "active" | "draft"> = normalizeWords<
   مسودة: "draft",
 });
 
-const lookupWord = <T>(
-  words: Record<string, T>,
-  text: string
-): T | undefined => words[wordKey(text)];
+const lookupWord = <T>(words: Record<string, T>, text: string): T | undefined =>
+  words[wordKey(text)];
 
 const cap = (value: string, max = 80): string =>
   value.length > max ? `${value.slice(0, max)}…` : value;
@@ -326,7 +326,8 @@ const productField = (
   }
   if (values.length > 1) {
     const second = rows.find(
-      (row) => row.cells[column] && sameText(row.cells[column]) === sameText(values[1])
+      (row) =>
+        row.cells[column] && sameText(row.cells[column]) === sameText(values[1])
     );
     issues.push({
       row: second?.line ?? rows[0].line,
@@ -393,7 +394,11 @@ const readStock = (
     return null;
   }
   if (value > MAX_STOCK) {
-    issues.push({ row, code: "tooBig", params: { field: "stock", max: MAX_STOCK } });
+    issues.push({
+      row,
+      code: "tooBig",
+      params: { field: "stock", max: MAX_STOCK },
+    });
     return null;
   }
   return value;
@@ -511,7 +516,8 @@ const planCreate = async (
   }
 
   let basePrice: number | null = null;
-  if (basePriceText) basePrice = readPrice(issues, first, "base_price", basePriceText);
+  if (basePriceText)
+    basePrice = readPrice(issues, first, "base_price", basePriceText);
 
   const categories = resolveCategories(
     ctx,
@@ -524,11 +530,19 @@ const planCreate = async (
   // Images of the product
   const images = splitImages(imagesText);
   if (images.length > MAX_PRODUCT_IMAGES) {
-    issues.push({ row: first, code: "tooManyImages", params: { max: MAX_PRODUCT_IMAGES } });
+    issues.push({
+      row: first,
+      code: "tooManyImages",
+      params: { max: MAX_PRODUCT_IMAGES },
+    });
   } else if (images.length > 0) {
     const foreign = findForeignImage(images, [ctx.sellerId]);
     if (foreign) {
-      issues.push({ row: first, code: "foreignImage", params: { value: cap(foreign) } });
+      issues.push({
+        row: first,
+        code: "foreignImage",
+        params: { value: cap(foreign) },
+      });
     }
   }
 
@@ -540,7 +554,8 @@ const planCreate = async (
     const names: string[] = [];
     rows.forEach((row) => {
       const value = row.cells[nameColumn];
-      if (value && !names.some((x) => sameText(x) === sameText(value))) names.push(value);
+      if (value && !names.some((x) => sameText(x) === sameText(value)))
+        names.push(value);
     });
     if (names.length > 1) {
       issues.push({ row: first, code: "optionNameConflict", params: { n } });
@@ -552,7 +567,10 @@ const planCreate = async (
     optionNames.push(names[0] ?? "");
   }
   let optionCount = optionNames.filter(Boolean).length;
-  const lastNamed = optionNames.reduce((last, value, i) => (value ? i + 1 : last), 0);
+  const lastNamed = optionNames.reduce(
+    (last, value, i) => (value ? i + 1 : last),
+    0
+  );
   if (lastNamed !== optionCount) {
     issues.push({ row: first, code: "optionGap" });
     optionCount = lastNamed;
@@ -560,10 +578,21 @@ const planCreate = async (
   const usedNames = optionNames.slice(0, optionCount);
   usedNames.forEach((optionName, i) => {
     if (optionName.length > 30) {
-      issues.push({ row: first, code: "tooLong", params: { field: `option${i + 1}_name`, max: 30 } });
+      issues.push({
+        row: first,
+        code: "tooLong",
+        params: { field: `option${i + 1}_name`, max: 30 },
+      });
     }
-    if (usedNames.findIndex((x) => sameText(x) === sameText(optionName)) !== i && optionName) {
-      issues.push({ row: first, code: "optionNameRepeated", params: { value: cap(optionName) } });
+    if (
+      usedNames.findIndex((x) => sameText(x) === sameText(optionName)) !== i &&
+      optionName
+    ) {
+      issues.push({
+        row: first,
+        code: "optionNameRepeated",
+        params: { value: cap(optionName) },
+      });
     }
   });
 
@@ -590,11 +619,19 @@ const planCreate = async (
       const column = `option${i + 1}_value` as CsvColumn;
       const value = row.cells[column];
       if (!value) {
-        issues.push({ row: row.line, code: "optionValueMissing", params: { option: cap(optionName) } });
+        issues.push({
+          row: row.line,
+          code: "optionValueMissing",
+          params: { option: cap(optionName) },
+        });
         return;
       }
       if (value.length > 30) {
-        issues.push({ row: row.line, code: "tooLong", params: { field: column, max: 30 } });
+        issues.push({
+          row: row.line,
+          code: "tooLong",
+          params: { field: column, max: 30 },
+        });
         return;
       }
       // "red" and "Red" are the same value: the first spelling wins
@@ -605,14 +642,25 @@ const planCreate = async (
 
     const sku = row.cells.sku || makeSku();
     if (sku.length > 64) {
-      issues.push({ row: row.line, code: "tooLong", params: { field: "sku", max: 64 } });
+      issues.push({
+        row: row.line,
+        code: "tooLong",
+        params: { field: "sku", max: 64 },
+      });
     }
     if (skus.has(sameText(sku))) {
-      issues.push({ row: row.line, code: "duplicateSku", params: { sku: cap(sku) } });
+      issues.push({
+        row: row.line,
+        code: "duplicateSku",
+        params: { sku: cap(sku) },
+      });
     }
     skus.add(sameText(sku));
 
-    if (usedNames.length > 0 && Object.keys(attributes).length === usedNames.length) {
+    if (
+      usedNames.length > 0 &&
+      Object.keys(attributes).length === usedNames.length
+    ) {
       const combination = usedNames
         .map((optionName) => sameText(attributes[optionName]))
         .join("\u0000");
@@ -624,9 +672,15 @@ const planCreate = async (
 
     // The price of a variant: its own, or the base price of the product
     let price: number | null = null;
-    if (row.cells.price) price = readPrice(issues, row.line, "price", row.cells.price);
+    if (row.cells.price)
+      price = readPrice(issues, row.line, "price", row.cells.price);
     else if (basePrice !== null) price = basePrice;
-    else issues.push({ row: row.line, code: "required", params: { field: "price" } });
+    else
+      issues.push({
+        row: row.line,
+        code: "required",
+        params: { field: "price" },
+      });
 
     let stock = 0;
     if (row.cells.stock) {
@@ -636,11 +690,19 @@ const planCreate = async (
 
     const variantImages = splitImages(row.cells.variant_images);
     if (variantImages.length > MAX_VARIANT_IMAGES) {
-      issues.push({ row: row.line, code: "tooManyImages", params: { max: MAX_VARIANT_IMAGES } });
+      issues.push({
+        row: row.line,
+        code: "tooManyImages",
+        params: { max: MAX_VARIANT_IMAGES },
+      });
     } else if (variantImages.length > 0) {
       const foreign = findForeignImage(variantImages, [ctx.sellerId]);
       if (foreign) {
-        issues.push({ row: row.line, code: "foreignImage", params: { value: cap(foreign) } });
+        issues.push({
+          row: row.line,
+          code: "foreignImage",
+          params: { value: cap(foreign) },
+        });
       }
     }
 
@@ -655,7 +717,11 @@ const planCreate = async (
   }
 
   if (rows.length > MAX_VARIANTS) {
-    issues.push({ row: first, code: "tooManyVariants", params: { max: MAX_VARIANTS } });
+    issues.push({
+      row: first,
+      code: "tooManyVariants",
+      params: { max: MAX_VARIANTS },
+    });
   }
 
   // The options must describe exactly the variants (every combination, once)
@@ -671,7 +737,11 @@ const planCreate = async (
   if (usedNames.length > 0 && rows.length <= MAX_VARIANTS) {
     const expected = values.reduce((count, list) => count * list.length, 1);
     const hasDuplicates = combinations.size !== rows.length;
-    if (!hasDuplicates && expected !== rows.length && values.every((list) => list.length > 0)) {
+    if (
+      !hasDuplicates &&
+      expected !== rows.length &&
+      values.every((list) => list.length > 0)
+    ) {
       issues.push({
         row: first,
         code: "gridIncomplete",
@@ -752,7 +822,9 @@ const planCreate = async (
 
   if (plan.action === "create" && body) {
     plan.save = async () => {
-      const brand = body.brand ? await resolveBrand(ctx, body.brand) : undefined;
+      const brand = body.brand
+        ? await resolveBrand(ctx, body.brand)
+        : undefined;
       const product = await Product.create({
         ...body,
         ...(brand ? { brand } : {}),
@@ -787,12 +859,20 @@ const planUpdate = async (
   };
 
   if (!/^[a-f\d]{24}$/i.test(idText)) {
-    issues.push({ row: first, code: "badProductId", params: { id: cap(idText) } });
+    issues.push({
+      row: first,
+      code: "badProductId",
+      params: { id: cap(idText) },
+    });
     return base;
   }
   const product = ctx.products.get(idText.toLowerCase());
   if (!product) {
-    issues.push({ row: first, code: "productNotFound", params: { id: cap(idText) } });
+    issues.push({
+      row: first,
+      code: "productNotFound",
+      params: { id: cap(idText) },
+    });
     return base;
   }
 
@@ -801,7 +881,11 @@ const planUpdate = async (
 
   // ---- product fields: an empty cell means "keep what the product has" ----
   const name = nameValue;
-  if (name && checkText(issues, first, "name", name, 3, 150) && name !== product.name) {
+  if (
+    name &&
+    checkText(issues, first, "name", name, 3, 150) &&
+    name !== product.name
+  ) {
     set.name = name;
   }
 
@@ -809,8 +893,10 @@ const planUpdate = async (
     const column = `description_${lang}` as CsvColumn;
     const value = text(column);
     if (!value) continue;
-    if (!checkText(issues, first, column, value, lang === "ar" ? 10 : 0, 5000)) continue;
-    if (value !== (product.description?.[lang] ?? "")) set[`description.${lang}`] = value;
+    if (!checkText(issues, first, column, value, lang === "ar" ? 10 : 0, 5000))
+      continue;
+    if (value !== (product.description?.[lang] ?? ""))
+      set[`description.${lang}`] = value;
   }
 
   const brandText = text("brand").replace(/\s+/g, " ");
@@ -859,15 +945,25 @@ const planUpdate = async (
   const categoryText = text("category");
   const subText = text("subcategory");
   if (categoryText || subText) {
-    const resolved = resolveCategories(ctx, issues, first, categoryText, subText, {
-      category: String(product.category),
-      subCategory: product.subCategory ? String(product.subCategory) : null,
-    });
+    const resolved = resolveCategories(
+      ctx,
+      issues,
+      first,
+      categoryText,
+      subText,
+      {
+        category: String(product.category),
+        subCategory: product.subCategory ? String(product.subCategory) : null,
+      }
+    );
     if (resolved) {
       if (resolved.category !== String(product.category)) {
         set.category = new Types.ObjectId(resolved.category);
       }
-      if (resolved.subCategory !== (product.subCategory ? String(product.subCategory) : null)) {
+      if (
+        resolved.subCategory !==
+        (product.subCategory ? String(product.subCategory) : null)
+      ) {
         set.subCategory = resolved.subCategory
           ? new Types.ObjectId(resolved.subCategory)
           : null;
@@ -883,9 +979,15 @@ const planUpdate = async (
   for (const row of rows) {
     let index = -1;
     if (row.cells.sku) {
-      index = variants.findIndex((v) => sameText(v.sku) === sameText(row.cells.sku));
+      index = variants.findIndex(
+        (v) => sameText(v.sku) === sameText(row.cells.sku)
+      );
       if (index === -1) {
-        issues.push({ row: row.line, code: "unknownSku", params: { sku: cap(row.cells.sku) } });
+        issues.push({
+          row: row.line,
+          code: "unknownSku",
+          params: { sku: cap(row.cells.sku) },
+        });
         continue;
       }
     } else if (variants.length === 1) {
@@ -898,7 +1000,11 @@ const planUpdate = async (
     }
 
     if (touched.has(index)) {
-      issues.push({ row: row.line, code: "duplicateSku", params: { sku: cap(variants[index].sku) } });
+      issues.push({
+        row: row.line,
+        code: "duplicateSku",
+        params: { sku: cap(variants[index].sku) },
+      });
       continue;
     }
     touched.add(index);
@@ -1032,7 +1138,10 @@ export const importProducts = async (
       res.status(200).json({
         status: "success",
         data: {
-          fatal: { code: "tooManyProducts", params: { max: MAX_IMPORT_PRODUCTS } },
+          fatal: {
+            code: "tooManyProducts",
+            params: { max: MAX_IMPORT_PRODUCTS },
+          },
         },
       });
       return;
@@ -1054,7 +1163,8 @@ export const importProducts = async (
         } catch (error) {
           const code =
             error instanceof CsvFormatError ? error.code : "saveFailed";
-          if (code === "saveFailed") console.error("Import save failed:", error);
+          if (code === "saveFailed")
+            console.error("Import save failed:", error);
           saved.set(plan, { error: { row: plan.row, code } });
         }
       }
@@ -1147,11 +1257,17 @@ export const exportProducts = async (
           status: index === 0 ? product.status : "",
           images: index === 0 ? (product.images ?? []).join("|") : "",
           option1_name: options[0]?.name ?? "",
-          option1_value: options[0] ? variant.attributes?.[options[0].name] ?? "" : "",
+          option1_value: options[0]
+            ? variant.attributes?.[options[0].name] ?? ""
+            : "",
           option2_name: options[1]?.name ?? "",
-          option2_value: options[1] ? variant.attributes?.[options[1].name] ?? "" : "",
+          option2_value: options[1]
+            ? variant.attributes?.[options[1].name] ?? ""
+            : "",
           option3_name: options[2]?.name ?? "",
-          option3_value: options[2] ? variant.attributes?.[options[2].name] ?? "" : "",
+          option3_value: options[2]
+            ? variant.attributes?.[options[2].name] ?? ""
+            : "",
           sku: variant.sku,
           price: variant.price,
           stock: variant.stock,
@@ -1187,38 +1303,39 @@ export const exportProducts = async (
 // ---------------------------------------------------------------------------
 const EXAMPLES = {
   ar: {
-    simpleName: "حقيبة جلدية",
-    simpleDescription: "حقيبة يد من الجلد الطبيعي بتصميم عصري وعملي",
+    fullName: "حذاء رياضي (مثال)",
+    simpleName: "حقيبة جلدية (مثال)",
     brand: "علامتي",
-    shoesName: "حذاء رياضي",
-    shoesDescription: "حذاء رياضي مريح للمشي والجري اليومي",
     option1: "اللون",
     option2: "المقاس",
     red: "أحمر",
     blue: "أزرق",
   },
   fr: {
-    simpleName: "Sac en cuir",
-    simpleDescription: "Sac à main en cuir naturel, design moderne et pratique",
+    fullName: "Chaussures de sport (exemple)",
+    simpleName: "Sac en cuir (exemple)",
     brand: "Ma Marque",
-    shoesName: "Chaussures de sport",
-    shoesDescription: "Chaussures de sport confortables pour la marche et la course",
     option1: "Couleur",
     option2: "Taille",
     red: "Rouge",
     blue: "Bleu",
   },
   en: {
-    simpleName: "Leather bag",
-    simpleDescription: "A natural leather handbag with a modern, practical design",
+    fullName: "Running shoes (example)",
+    simpleName: "Leather bag (example)",
     brand: "My Brand",
-    shoesName: "Running shoes",
-    shoesDescription: "Comfortable sports shoes for everyday walking and running",
     option1: "Color",
     option2: "Size",
     red: "Red",
     blue: "Blue",
   },
+} as const;
+
+// The full example is written in all three languages, whatever the template language
+const FULL_DESCRIPTIONS = {
+  ar: "حذاء رياضي مريح للمشي والجري اليومي",
+  fr: "Chaussures de sport confortables pour la marche et la course",
+  en: "Comfortable sports shoes for everyday walking and running",
 } as const;
 
 export const importTemplate = async (
@@ -1248,29 +1365,28 @@ export const importTemplate = async (
     const row = (values: Partial<Record<CsvColumn, string | number>>) =>
       CSV_COLUMNS.map((column) => values[column] ?? "");
 
-    const shoe = (
+    // Example 1: a complete product. Every row of a product repeats its
+    // information, so each row can be read on its own. Only the images are
+    // left empty: they have to be uploaded to the platform first.
+    const full = (
       color: string,
       size: string,
       sku: string,
       price: number,
-      stock: number,
-      first: boolean
+      stock: number
     ) =>
       row({
-        product_ref: "shoes",
-        ...(first
-          ? {
-              name: text.shoesName,
-              description_ar: "حذاء رياضي مريح للمشي والجري اليومي",
-              description_fr: lang === "fr" ? text.shoesDescription : "",
-              description_en: lang === "en" ? text.shoesDescription : "",
-              category,
-              subcategory,
-              audience: "unisex",
-              base_price: 6000,
-              status: "active",
-            }
-          : {}),
+        product_ref: "example-shoes",
+        name: text.fullName,
+        description_ar: FULL_DESCRIPTIONS.ar,
+        description_fr: FULL_DESCRIPTIONS.fr,
+        description_en: FULL_DESCRIPTIONS.en,
+        category,
+        subcategory,
+        audience: "unisex",
+        brand: text.brand,
+        base_price: 6000,
+        status: "active",
         option1_name: text.option1,
         option1_value: color,
         option2_name: text.option2,
@@ -1280,27 +1396,23 @@ export const importTemplate = async (
         stock,
       });
 
+    // Example 2: the shortest valid product: one row, no options, no images.
     const rows = [
       [...CSV_COLUMNS],
+      full(text.red, "40", "EXAMPLE-SHOE-RED-40", 6000, 5),
+      full(text.red, "41", "EXAMPLE-SHOE-RED-41", 6000, 8),
+      full(text.blue, "40", "EXAMPLE-SHOE-BLUE-40", 6500, 3),
+      full(text.blue, "41", "EXAMPLE-SHOE-BLUE-41", 6500, 0),
       row({
         name: text.simpleName,
         description_ar: "حقيبة يد من الجلد الطبيعي بتصميم عصري وعملي",
-        description_fr: lang === "fr" ? text.simpleDescription : "",
-        description_en: lang === "en" ? text.simpleDescription : "",
         category,
         subcategory,
-        audience: "women",
-        brand: text.brand,
         base_price: 4500,
-        status: "active",
-        sku: "BAG-001",
+        sku: "EXAMPLE-BAG-001",
         price: 4500,
         stock: 12,
       }),
-      shoe(text.red, "40", "SHOE-RED-40", 6000, 5, true),
-      shoe(text.red, "41", "SHOE-RED-41", 6000, 8, false),
-      shoe(text.blue, "40", "SHOE-BLUE-40", 6500, 3, false),
-      shoe(text.blue, "41", "SHOE-BLUE-41", 6500, 0, false),
     ];
 
     res.status(200).json({
