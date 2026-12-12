@@ -11,12 +11,14 @@ import {
   CheckCircle2,
   Download,
   FileSpreadsheet,
+  ImagePlus,
   Loader2,
   Upload,
   XCircle,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { apiClient } from "@/lib/api-client";
+import { IMAGE_ACCEPT, uploadImage, validateImageFile } from "@/lib/upload";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -102,13 +104,22 @@ const ERROR_CODES = [
   "skuRequired",
   "fixedDiscount",
   "noImagesPublish",
+  "photoMissing",
   "schema",
   "saveFailed",
   "changedMeanwhile",
 ];
-const WARNING_CODES = ["noImages", "nameExists"];
+const WARNING_CODES = ["noImages", "photoFailed", "nameExists"];
 
 const MAX_FILE_BYTES = 1_500_000;
+
+// Photos chosen on this page (the backend allows more: it is only a safe limit)
+const MAX_PHOTOS_PER_IMPORT = 300;
+const UPLOAD_PARALLEL = 3;
+
+// "Bag-1.JPG" and "bag-1.jpg" are the same photo (same rule as the backend)
+const photoKey = (name: string): string =>
+  name.normalize("NFC").trim().toLowerCase();
 
 type Params = Record<string, string | number>;
 
@@ -126,6 +137,7 @@ interface PreviewProduct {
   variants: number;
   errors: Issue[];
   warnings: Issue[];
+  photos?: string[]; // the photos (file names) a new, valid product needs
   saved: boolean;
 }
 
@@ -172,6 +184,49 @@ const readCsvText = async (file: File): Promise<string> => {
   }
 };
 
+// The photos that the NEW and VALID products of the preview need
+const neededPhotos = (data: ImportData | null): string[] => {
+  const names = new Set<string>();
+  for (const product of data?.products ?? []) {
+    if (product.action === "create" && product.errors.length === 0) {
+      product.photos?.forEach((name) => names.add(name));
+    }
+  }
+  return [...names];
+};
+
+// Uploads the photos 3 at a time, each one retried once. A photo that fails
+// twice is simply left out: the server then saves its product as a draft.
+async function uploadPhotos(
+  files: File[],
+  onProgress: (done: number) => void
+): Promise<Record<string, string>> {
+  const uploaded: Record<string, string> = {};
+  let next = 0;
+  let done = 0;
+
+  const worker = async () => {
+    while (next < files.length) {
+      const file = files[next++];
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          uploaded[file.name] = await uploadImage(file);
+          break;
+        } catch {
+          if (attempt === 0) await new Promise((r) => setTimeout(r, 800));
+        }
+      }
+      done++;
+      onProgress(done);
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(UPLOAD_PARALLEL, files.length) }, worker)
+  );
+  return uploaded;
+}
+
 // Saves a text as a file in the user's downloads
 function downloadCsv(csv: string, filename: string) {
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
@@ -187,14 +242,21 @@ function downloadCsv(csv: string, filename: string) {
 
 export default function ProductCsvImport() {
   const t = useTranslations("Dashboard.csvImport");
+  const tc = useTranslations("Dashboard.common");
   const locale = useLocale();
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<PickedFile | null>(null);
   const [data, setData] = useState<ImportData | null>(null);
   const [onlyProblems, setOnlyProblems] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [progress, setProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
 
   const BackIcon = locale === "ar" ? ArrowRight : ArrowLeft;
 
@@ -265,12 +327,62 @@ export default function ProductCsvImport() {
     setFile({ name: picked.name, size: picked.size, text });
   };
 
+  // ----- the photos -----
+  const addPhotos = (list: FileList | null) => {
+    if (!list || list.length === 0) return;
+
+    const known = new Set(photos.map((photo) => photoKey(photo.name)));
+    const added: File[] = [];
+    let rejected = 0;
+    let duplicates = 0;
+    let overLimit = false;
+
+    for (const photo of Array.from(list)) {
+      if (validateImageFile(photo, tc)) {
+        rejected++;
+        continue;
+      }
+      const key = photoKey(photo.name);
+      if (known.has(key)) {
+        duplicates++;
+        continue;
+      }
+      if (photos.length + added.length >= MAX_PHOTOS_PER_IMPORT) {
+        overLimit = true;
+        continue;
+      }
+      known.add(key);
+      added.push(photo);
+    }
+
+    if (rejected > 0) toast.error(t("photosRejected", { count: rejected }));
+    if (duplicates > 0)
+      toast.warning(t("photosDuplicate", { count: duplicates }));
+    if (overLimit)
+      toast.warning(t("photosLimit", { max: MAX_PHOTOS_PER_IMPORT }));
+
+    if (added.length > 0) {
+      setPhotos([...photos, ...added]);
+      setData(null); // the preview must be checked again with these photos
+    }
+  };
+
+  const clearPhotos = () => {
+    setPhotos([]);
+    setData(null);
+    if (photoInputRef.current) photoInputRef.current.value = "";
+  };
+
   // ----- check (preview) and import -----
   const checkMutation = useMutation({
     mutationFn: (csv: string) =>
       apiClient("/products/import", {
         method: "POST",
-        body: JSON.stringify({ csv, dryRun: true }),
+        body: JSON.stringify({
+          csv,
+          dryRun: true,
+          photos: photos.map((photo) => photo.name),
+        }),
       }),
     onSuccess: (res) => {
       setData(res.data as ImportData);
@@ -280,17 +392,45 @@ export default function ProductCsvImport() {
   });
 
   const importMutation = useMutation({
-    mutationFn: (csv: string) =>
-      apiClient("/products/import", {
+    mutationFn: async () => {
+      if (!file) throw new Error(t("importError"));
+
+      // Only the photos of the products that will be created are uploaded
+      const wanted = new Set(neededPhotos(data).map(photoKey));
+      const toUpload = photos.filter((photo) =>
+        wanted.has(photoKey(photo.name))
+      );
+
+      let uploaded: Record<string, string> = {};
+      if (toUpload.length > 0) {
+        setProgress({ done: 0, total: toUpload.length });
+        try {
+          uploaded = await uploadPhotos(toUpload, (done) =>
+            setProgress({ done, total: toUpload.length })
+          );
+        } finally {
+          setProgress(null);
+        }
+      }
+
+      return apiClient("/products/import", {
         method: "POST",
-        body: JSON.stringify({ csv, dryRun: false }),
-      }),
+        body: JSON.stringify({
+          csv: file.text,
+          dryRun: false,
+          photos: photos.map((photo) => photo.name),
+          uploaded,
+        }),
+      });
+    },
     onSuccess: (res) => {
       setConfirmOpen(false);
       setData(res.data as ImportData);
       setOnlyProblems(false);
       setFile(null);
+      setPhotos([]);
       if (inputRef.current) inputRef.current.value = "";
+      if (photoInputRef.current) photoInputRef.current.value = "";
       // The products list must not keep showing its old copy
       queryClient.invalidateQueries({ queryKey: ["seller-products"] });
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
@@ -299,6 +439,7 @@ export default function ProductCsvImport() {
     },
     onError: (error: Error) => {
       setConfirmOpen(false);
+      setProgress(null);
       toast.error(error.message || t("importError"));
     },
   });
@@ -306,7 +447,9 @@ export default function ProductCsvImport() {
   const reset = () => {
     setFile(null);
     setData(null);
+    setPhotos([]);
     if (inputRef.current) inputRef.current.value = "";
+    if (photoInputRef.current) photoInputRef.current.value = "";
   };
 
   const summary = data?.summary;
@@ -320,8 +463,11 @@ export default function ProductCsvImport() {
     ? products.filter((p) => p.errors.length > 0 || p.warnings.length > 0)
     : products;
   const savedDrafts = products.some(
-    (p) => p.saved && p.warnings.some((w) => w.code === "noImages")
+    (p) =>
+      p.saved &&
+      p.warnings.some((w) => w.code === "noImages" || w.code === "photoFailed")
   );
+  const photosToUpload = isResult ? 0 : neededPhotos(data).length;
   const failedAfterSave = isResult
     ? products.filter((p) => p.errors.length > 0 && p.action !== "error").length
     : 0;
@@ -355,15 +501,25 @@ export default function ProductCsvImport() {
     <div className="mx-auto max-w-5xl space-y-6">
       <ConfirmDialog
         open={confirmOpen}
-        onOpenChange={setConfirmOpen}
+        onOpenChange={(open) => {
+          // not while the photos are being uploaded
+          if (!importMutation.isPending) setConfirmOpen(open);
+        }}
         title={t("confirmTitle")}
-        description={t("confirmDescription", {
-          create: summary?.create ?? 0,
-          update: summary?.update ?? 0,
-        })}
+        description={
+          progress
+            ? t("uploadingPhotos", {
+                done: progress.done,
+                total: progress.total,
+              })
+            : t("confirmDescription", {
+                create: summary?.create ?? 0,
+                update: summary?.update ?? 0,
+              })
+        }
         confirmText={t("importButton", { count: importable })}
         loading={importMutation.isPending}
-        onConfirm={() => file && importMutation.mutate(file.text)}
+        onConfirm={() => file && importMutation.mutate()}
       />
 
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -466,6 +622,7 @@ export default function ProductCsvImport() {
               <Button
                 variant={file ? "outline" : "default"}
                 className="h-10"
+                disabled={importMutation.isPending}
                 onClick={() => inputRef.current?.click()}
               >
                 <Upload className="me-2 h-4 w-4" />
@@ -481,11 +638,55 @@ export default function ProductCsvImport() {
               )}
             </div>
 
+            {/* Photos named in the images columns */}
+            <div className="space-y-2 rounded-lg border bg-secondary/20 p-3">
+              <p className="text-sm font-semibold">{t("photosTitle")}</p>
+              <p className="text-xs text-muted-foreground">{t("photosHint")}</p>
+              <input
+                ref={photoInputRef}
+                type="file"
+                multiple
+                accept={IMAGE_ACCEPT}
+                className="sr-only"
+                id="csv-photos"
+                onChange={(e) => {
+                  addPhotos(e.target.files);
+                  e.target.value = ""; // the same photos can be chosen again
+                }}
+              />
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  variant="outline"
+                  className="h-9"
+                  disabled={importMutation.isPending}
+                  onClick={() => photoInputRef.current?.click()}
+                >
+                  <ImagePlus className="me-2 h-4 w-4" />
+                  {photos.length > 0 ? t("addPhotos") : t("choosePhotos")}
+                </Button>
+                {photos.length > 0 && (
+                  <>
+                    <span className="text-sm text-muted-foreground">
+                      {t("photosSelected", { count: photos.length })}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={importMutation.isPending}
+                      onClick={clearPhotos}
+                    >
+                      {t("clearPhotos")}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+
             {file && (
               <div>
                 <Button
                   className="h-10 bg-primary text-white hover:bg-primary/90"
-                  disabled={checkMutation.isPending}
+                  disabled={checkMutation.isPending || importMutation.isPending}
                   onClick={() => checkMutation.mutate(file.text)}
                 >
                   {checkMutation.isPending ? (
@@ -678,6 +879,11 @@ export default function ProductCsvImport() {
               </div>
             ) : (
               <div className="space-y-2">
+                {photosToUpload > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("photosToUpload", { count: photosToUpload })}
+                  </p>
+                )}
                 {summary.invalid > 0 && (
                   <p className="text-sm text-muted-foreground">
                     {t("skippedNote", { count: summary.invalid })}

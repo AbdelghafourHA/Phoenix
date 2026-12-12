@@ -35,7 +35,7 @@ import {
 // ---------------------------------------------------------------------------
 // Products CSV import (seller only)
 //
-//  1. The dashboard sends the text of the file: { csv, dryRun }.
+//  1. The dashboard sends the text of the file: { csv, dryRun, photos, uploaded }.
 //  2. dryRun = true  -> nothing is saved, the answer is a PREVIEW.
 //     dryRun = false -> every valid product is saved, invalid ones are skipped.
 //  3. Problems are sent as { row, code, params }: the dashboard translates them
@@ -43,6 +43,14 @@ import {
 //
 // The rules are the same as the product form: same limits, same category rules,
 // same image rule (only images uploaded from the seller's own dashboard).
+//
+// Photos: the columns "images" / "variant_images" may hold FILE NAMES
+// ("bag-1.jpg | bag-2.jpg"). The seller chooses the photos on the import page:
+//  - preview:  `photos` = the names of the chosen photos. Nothing is uploaded.
+//  - real run: the dashboard uploads the photos the valid products need and
+//    sends `uploaded` = { name: Cloudinary link }. A photo that failed to upload
+//    has no link: its product is saved as a DRAFT with a warning.
+// Links are still accepted, but only the seller's own uploads (same rule as before).
 // ---------------------------------------------------------------------------
 
 type Params = Record<string, string | number>;
@@ -68,6 +76,8 @@ interface Plan {
   variantCount: number;
   errors: Issue[];
   warnings: Issue[];
+  // The photos (file names) a new, valid product needs
+  photos?: string[];
   // Saves the product (only called for create / update, when the import is real)
   save?: () => Promise<string>; // returns the product id
 }
@@ -86,6 +96,14 @@ interface Context {
   products: Map<string, any>; // the seller's products that the file updates
   existingNames: Set<string>;
   brands: Map<string, string>; // lower case -> the spelling to use
+  photos: PhotoBook;
+}
+
+// The photos the seller chose on the import page
+interface PhotoBook {
+  names: Map<string, string>; // key -> the name as the seller's computer shows it
+  uploaded: Map<string, string>; // key -> Cloudinary link (real import only)
+  real: boolean; // false = preview: nothing is uploaded yet
 }
 
 const PLACEHOLDER_IMAGE =
@@ -152,12 +170,112 @@ const cap = (value: string, max = 80): string =>
 const makeSku = (): string =>
   `SKU-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
-// "https://a/x.jpg | https://a/y.jpg" -> ["https://a/x.jpg", "https://a/y.jpg"]
+// "bag-1.jpg | bag-2.jpg" or "bag-1.jpg, bag-2.jpg" or one per line
+// File names may contain spaces ("my photo.jpg"), so spaces do NOT separate.
 const splitImages = (text: string): string[] =>
   text
-    .split(/[|\s]+/)
+    .split(/[|,\r\n]+/)
     .map((part) => part.trim())
     .filter(Boolean);
+
+// ---------------------------------------------------------------------------
+// Photos chosen on the import page
+// ---------------------------------------------------------------------------
+const MAX_PHOTOS = 600;
+const MAX_PHOTO_NAME = 255;
+
+// "Bag-1.JPG" and "bag-1.jpg" are the same photo (Windows does not care)
+const photoKey = (name: string): string =>
+  name.normalize("NFC").trim().toLowerCase();
+
+// "C:\\Users\\me\\bag-1.jpg" or "photos/bag-1.jpg" -> "bag-1.jpg"
+const fileNameOf = (token: string): string =>
+  token.split(/[\\/]/).pop() ?? token;
+
+const isLink = (token: string): boolean => /^https?:\/\//i.test(token);
+
+const readPhotoBook = (
+  body: any,
+  sellerId: string,
+  real: boolean
+): PhotoBook => {
+  const names = new Map<string, string>();
+  if (Array.isArray(body?.photos)) {
+    for (const item of body.photos.slice(0, MAX_PHOTOS)) {
+      if (typeof item !== "string") continue;
+      const name = item.normalize("NFC").trim();
+      if (!name || name.length > MAX_PHOTO_NAME) continue;
+      if (!names.has(photoKey(name))) names.set(photoKey(name), name);
+    }
+  }
+
+  // Only links to the seller's OWN uploads are believed: nothing else can be saved
+  const uploaded = new Map<string, string>();
+  if (real && body?.uploaded && typeof body.uploaded === "object") {
+    for (const [name, url] of Object.entries(body.uploaded).slice(
+      0,
+      MAX_PHOTOS
+    )) {
+      const key = photoKey(name);
+      if (!names.has(key) || typeof url !== "string") continue;
+      if (findForeignImage([url], [sellerId])) continue;
+      uploaded.set(key, url);
+    }
+  }
+  return { names, uploaded, real };
+};
+
+// Turns the cells of an "images" column into links.
+//  - a link: must be one of the seller's own uploads
+//  - a file name: must be one of the chosen photos (preview: counted as present,
+//    real import: replaced by its uploaded link, or remembered as failed)
+const resolveImages = (
+  ctx: Context,
+  tokens: string[],
+  row: number,
+  issues: Issue[],
+  used: Set<string>,
+  failed: Set<string>
+): string[] => {
+  const out: string[] = [];
+  const seen = new Set<string>();
+
+  for (const token of tokens) {
+    if (isLink(token)) {
+      if (findForeignImage([token], [ctx.sellerId])) {
+        issues.push({
+          row,
+          code: "foreignImage",
+          params: { value: cap(token) },
+        });
+      } else if (!seen.has(token)) {
+        seen.add(token);
+        out.push(token);
+      }
+      continue;
+    }
+
+    const name = fileNameOf(token);
+    const key = photoKey(name);
+    const display = ctx.photos.names.get(key);
+    if (!display) {
+      issues.push({ row, code: "photoMissing", params: { name: cap(name) } });
+      continue;
+    }
+    if (seen.has(key)) continue;
+    seen.add(key);
+    used.add(display);
+
+    if (!ctx.photos.real) {
+      out.push(PLACEHOLDER_IMAGE); // preview: the photo will be uploaded later
+      continue;
+    }
+    const url = ctx.photos.uploaded.get(key);
+    if (url) out.push(url);
+    else failed.add(display);
+  }
+  return out;
+};
 
 // ---------------------------------------------------------------------------
 // Reading the file
@@ -243,7 +361,8 @@ const matchCategory = (
 
 const loadContext = async (
   sellerId: string,
-  groups: Row[][]
+  groups: Row[][],
+  photos: PhotoBook
 ): Promise<Context> => {
   const categories = (await Category.find({ isActive: true })
     .select("name slug parent")
@@ -289,6 +408,7 @@ const loadContext = async (
     products: new Map((owned as any[]).map((p) => [String(p._id), p])),
     existingNames: new Set((sameName as any[]).map((p) => sameText(p.name))),
     brands: new Map(),
+    photos,
   };
 };
 
@@ -527,23 +647,26 @@ const planCreate = async (
     text("subcategory")
   );
 
-  // Images of the product
-  const images = splitImages(imagesText);
-  if (images.length > MAX_PRODUCT_IMAGES) {
+  // Images of the product (links or file names of the chosen photos)
+  const usedPhotos = new Set<string>();
+  const failedPhotos = new Set<string>();
+  const imageTokens = splitImages(imagesText);
+  let images: string[] = [];
+  if (imageTokens.length > MAX_PRODUCT_IMAGES) {
     issues.push({
       row: first,
       code: "tooManyImages",
       params: { max: MAX_PRODUCT_IMAGES },
     });
-  } else if (images.length > 0) {
-    const foreign = findForeignImage(images, [ctx.sellerId]);
-    if (foreign) {
-      issues.push({
-        row: first,
-        code: "foreignImage",
-        params: { value: cap(foreign) },
-      });
-    }
+  } else {
+    images = resolveImages(
+      ctx,
+      imageTokens,
+      first,
+      issues,
+      usedPhotos,
+      failedPhotos
+    );
   }
 
   // Options: the same names on every row
@@ -688,22 +811,23 @@ const planCreate = async (
       if (parsed !== null) stock = parsed;
     }
 
-    const variantImages = splitImages(row.cells.variant_images);
-    if (variantImages.length > MAX_VARIANT_IMAGES) {
+    const variantTokens = splitImages(row.cells.variant_images);
+    let variantImages: string[] = [];
+    if (variantTokens.length > MAX_VARIANT_IMAGES) {
       issues.push({
         row: row.line,
         code: "tooManyImages",
         params: { max: MAX_VARIANT_IMAGES },
       });
-    } else if (variantImages.length > 0) {
-      const foreign = findForeignImage(variantImages, [ctx.sellerId]);
-      if (foreign) {
-        issues.push({
-          row: row.line,
-          code: "foreignImage",
-          params: { value: cap(foreign) },
-        });
-      }
+    } else {
+      variantImages = resolveImages(
+        ctx,
+        variantTokens,
+        row.line,
+        issues,
+        usedPhotos,
+        failedPhotos
+      );
     }
 
     variants.push({
@@ -756,7 +880,17 @@ const planCreate = async (
     basePrice = prices.length > 0 ? Math.min(...prices) : null;
   }
 
-  if (images.length === 0) {
+  if (failedPhotos.size > 0) {
+    // A photo could not be uploaded: the product is saved, but not published
+    [...failedPhotos].slice(0, 5).forEach((name) => {
+      warnings.push({
+        row: first,
+        code: "photoFailed",
+        params: { name: cap(name) },
+      });
+    });
+    status = "draft";
+  } else if (images.length === 0) {
     warnings.push({ row: first, code: "noImages" });
     status = "draft";
   }
@@ -818,6 +952,7 @@ const planCreate = async (
     variantCount: rows.length,
     errors: issues,
     warnings: warnings,
+    photos: issues.length === 0 ? [...usedPhotos] : [],
   };
 
   if (plan.action === "create" && body) {
@@ -1147,7 +1282,8 @@ export const importProducts = async (
       return;
     }
 
-    const ctx = await loadContext(sellerId, groups);
+    const photos = readPhotoBook(req.body, sellerId, !isDryRun);
+    const ctx = await loadContext(sellerId, groups, photos);
 
     const plans: Plan[] = [];
     for (const group of groups) plans.push(await planProduct(ctx, group));
@@ -1180,6 +1316,7 @@ export const importProducts = async (
         variants: plan.variantCount,
         errors: result?.error ? [...plan.errors, result.error] : plan.errors,
         warnings: plan.warnings,
+        photos: plan.photos ?? [],
         saved: !!result?.id,
         id: result?.id ?? null,
       };
