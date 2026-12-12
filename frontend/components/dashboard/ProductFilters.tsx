@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { Percent, X } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
@@ -11,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type { CategoryNode } from "@/lib/categories";
+import { categoryName, type CategoryNode } from "@/lib/categories";
 
 export interface ProductFilterValues {
   category: string; // "all", or a category / sub-category slug
@@ -42,20 +43,6 @@ export function filtersToQuery(filters: ProductFilterValues): string {
   return qs.toString();
 }
 
-const STATUS_ITEMS = [
-  { value: "all", label: "كل الحالات" },
-  { value: "active", label: "نشط" },
-  { value: "draft", label: "مسودة" },
-  { value: "out_of_stock", label: "نفذ المخزون" },
-];
-
-const STOCK_ITEMS = [
-  { value: "all", label: "كل المخزون" },
-  { value: "in", label: "متوفر" },
-  { value: "low", label: "مخزون منخفض" },
-  { value: "out", label: "غير متوفر" },
-];
-
 const TRIGGER_CLASS =
   "w-full sm:w-auto sm:min-w-40 bg-white data-[size=default]:h-10";
 
@@ -68,6 +55,24 @@ export default function ProductFilters({
   value,
   onChange,
 }: ProductFiltersProps) {
+  const t = useTranslations("Dashboard.filters");
+  const tc = useTranslations("Dashboard.common");
+  const locale = useLocale();
+
+  const STATUS_ITEMS = [
+    { value: "all", label: tc("allStatuses") },
+    { value: "active", label: tc("statusActive") },
+    { value: "draft", label: tc("statusDraft") },
+    { value: "out_of_stock", label: tc("statusOutOfStock") },
+  ];
+
+  const STOCK_ITEMS = [
+    { value: "all", label: t("allStock") },
+    { value: "in", label: t("inStock") },
+    { value: "low", label: tc("lowStock") },
+    { value: "out", label: tc("notAvailable") },
+  ];
+
   // Same query key as the product form, so the tree is fetched once
   const { data } = useQuery({
     queryKey: ["categories"],
@@ -77,12 +82,12 @@ export default function ProductFilters({
   const tree: CategoryNode[] = data?.data?.categories ?? [];
 
   const categoryItems = [
-    { value: "all", label: "كل التصنيفات" },
+    { value: "all", label: t("allCategories") },
     ...tree.flatMap((main) => [
-      { value: main.slug, label: main.name.ar },
+      { value: main.slug, label: categoryName(main, locale) },
       ...(main.children ?? []).map((sub) => ({
         value: sub.slug,
-        label: `${main.name.ar} / ${sub.name.ar}`,
+        label: `${categoryName(main, locale)} / ${categoryName(sub, locale)}`,
       })),
     ]),
   ];
@@ -97,8 +102,8 @@ export default function ProductFilters({
         value={value.category}
         onValueChange={(next) => set({ category: next ?? "all" })}
       >
-        <SelectTrigger aria-label="التصنيف" className={TRIGGER_CLASS}>
-          <SelectValue placeholder="كل التصنيفات" />
+        <SelectTrigger aria-label={tc("category")} className={TRIGGER_CLASS}>
+          <SelectValue placeholder={t("allCategories")} />
         </SelectTrigger>
         <SelectContent>
           {categoryItems.map((item) => (
@@ -114,8 +119,8 @@ export default function ProductFilters({
         value={value.status}
         onValueChange={(next) => set({ status: next ?? "all" })}
       >
-        <SelectTrigger aria-label="الحالة" className={TRIGGER_CLASS}>
-          <SelectValue placeholder="كل الحالات" />
+        <SelectTrigger aria-label={tc("status")} className={TRIGGER_CLASS}>
+          <SelectValue placeholder={tc("allStatuses")} />
         </SelectTrigger>
         <SelectContent>
           {STATUS_ITEMS.map((item) => (
@@ -131,8 +136,8 @@ export default function ProductFilters({
         value={value.stock}
         onValueChange={(next) => set({ stock: next ?? "all" })}
       >
-        <SelectTrigger aria-label="المخزون" className={TRIGGER_CLASS}>
-          <SelectValue placeholder="كل المخزون" />
+        <SelectTrigger aria-label={tc("stock")} className={TRIGGER_CLASS}>
+          <SelectValue placeholder={t("allStock")} />
         </SelectTrigger>
         <SelectContent>
           {STOCK_ITEMS.map((item) => (
@@ -151,7 +156,7 @@ export default function ProductFilters({
         onClick={() => set({ onSale: !value.onSale })}
       >
         <Percent className="h-4 w-4 me-2" />
-        عروض فقط
+        {t("onSaleOnly")}
       </Button>
 
       {hasActiveFilters(value) && (
@@ -162,7 +167,7 @@ export default function ProductFilters({
           onClick={() => onChange(DEFAULT_FILTERS)}
         >
           <X className="h-4 w-4 me-2" />
-          مسح الفلاتر
+          {tc("clearFilters")}
         </Button>
       )}
     </div>

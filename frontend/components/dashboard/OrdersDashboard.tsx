@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import {
   useMutation,
@@ -115,14 +116,6 @@ const statuses: Status[] = [
   "cancelled",
 ];
 
-const labels: Record<Status, string> = {
-  pending: "قيد الانتظار",
-  confirmed: "تم التأكيد",
-  shipped: "تم الشحن",
-  delivered: "تم التسليم",
-  cancelled: "ملغي",
-};
-
 const transitions: Record<Status, Status[]> = {
   pending: ["confirmed", "cancelled"],
   confirmed: ["shipped", "cancelled"],
@@ -140,8 +133,18 @@ const statusClass: Record<Status, string> = {
 };
 
 export default function OrdersDashboard({ scope }: Props) {
+  const t = useTranslations("Dashboard.orders");
+  const tc = useTranslations("Dashboard.common");
   const locale = useLocale();
   const queryClient = useQueryClient();
+
+  const labels: Record<Status, string> = {
+    pending: tc("statusPending"),
+    confirmed: tc("statusConfirmed"),
+    shipped: tc("statusShipped"),
+    delivered: tc("statusDelivered"),
+    cancelled: tc("statusCancelled"),
+  };
 
   const isAdmin = scope === "admin";
 
@@ -219,7 +222,7 @@ export default function OrdersDashboard({ scope }: Props) {
       }),
 
     onSuccess: () => {
-      toast.success("تم تحديث حالة الطلب بنجاح");
+      toast.success(t("statusUpdated"));
 
       queryClient.invalidateQueries({
         queryKey: [isAdmin ? "admin-orders" : "seller-orders"],
@@ -231,7 +234,7 @@ export default function OrdersDashboard({ scope }: Props) {
     },
 
     onError: (error: Error) => {
-      toast.error(error.message || "تعذر تحديث الطلب");
+      toast.error(error.message || t("updateError"));
     },
   });
 
@@ -245,7 +248,7 @@ export default function OrdersDashboard({ scope }: Props) {
       }),
 
     onSuccess: () => {
-      toast.success("تم تأكيد تحصيل المبلغ");
+      toast.success(t("paymentCollected"));
 
       queryClient.invalidateQueries({
         queryKey: ["admin-orders"],
@@ -293,16 +296,16 @@ export default function OrdersDashboard({ scope }: Props) {
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6">
       <ConfirmDialog
         open={cancelTarget !== null}
         onOpenChange={(open) => {
           if (!open) setCancelTarget(null);
         }}
-        title="إلغاء الطلب"
-        description="هل أنت متأكد من إلغاء طلب هذا البائع فقط؟"
-        confirmText="نعم، إلغاء الطلب"
-        cancelText="تراجع"
+        title={t("cancelTitle")}
+        description={t("cancelDescription")}
+        confirmText={t("cancelConfirm")}
+        cancelText={t("cancelBack")}
         loading={updateMutation.isPending}
         onConfirm={() => {
           if (!cancelTarget) return;
@@ -321,13 +324,13 @@ export default function OrdersDashboard({ scope }: Props) {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold">
-            {isAdmin ? "إدارة جميع الطلبات" : "طلبات متجري"}
+            {isAdmin ? t("titleAdmin") : t("titleSeller")}
           </h1>
 
           <p className="mt-1 text-sm text-muted-foreground">
             {isAdmin
-              ? "متابعة الطلبات والشحنات وجميع البائعين."
-              : "تابع طلبات منتجات متجرك وحدّث حالة تجهيزها."}
+              ? t("subtitleAdmin")
+              : t("subtitleSeller")}
           </p>
         </div>
 
@@ -339,7 +342,7 @@ export default function OrdersDashboard({ scope }: Props) {
           <RefreshCw
             className={`me-2 h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
           />
-          تحديث
+          {tc("refresh")}
         </Button>
       </div>
 
@@ -352,7 +355,7 @@ export default function OrdersDashboard({ scope }: Props) {
               setStatus(s);
               setPage(1);
             }}
-            className={`rounded-xl border bg-card p-4 text-right transition hover:border-primary ${
+            className={`rounded-xl border bg-card p-4 text-start transition hover:border-primary ${
               status === s
                 ? "border-primary ring-1 ring-primary"
                 : "border-border"
@@ -370,7 +373,7 @@ export default function OrdersDashboard({ scope }: Props) {
       {/* Filters */}
       <section className="space-y-3 rounded-xl border bg-card p-4">
         <div className="relative">
-          <Search className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
 
           <Input
             value={search}
@@ -378,8 +381,8 @@ export default function OrdersDashboard({ scope }: Props) {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="ابحث برقم الطلب أو اسم العميل أو الهاتف..."
-            className="pr-9"
+            placeholder={t("searchPlaceholder")}
+            className="ps-9"
           />
         </div>
 
@@ -392,7 +395,7 @@ export default function OrdersDashboard({ scope }: Props) {
             }}
             className="h-10 rounded-md border bg-background px-3 text-sm"
           >
-            <option value="all">كل الحالات</option>
+            <option value="all">{tc("allStatuses")}</option>
 
             {statuses.map((s) => (
               <option key={s} value={s}>
@@ -407,7 +410,7 @@ export default function OrdersDashboard({ scope }: Props) {
               setWilaya(e.target.value);
               setPage(1);
             }}
-            placeholder="رقم الولاية (مثال: 16)"
+            placeholder={t("wilayaPlaceholder")}
             inputMode="numeric"
           />
 
@@ -417,7 +420,7 @@ export default function OrdersDashboard({ scope }: Props) {
               setFrom(value);
               setPage(1);
             }}
-            label="من تاريخ"
+            label={t("fromDate")}
           />
 
           <DateFilterInput
@@ -426,13 +429,13 @@ export default function OrdersDashboard({ scope }: Props) {
               setTo(value);
               setPage(1);
             }}
-            label="إلى تاريخ"
+            label={t("toDate")}
           />
         </div>
 
         <div className="flex justify-end">
           <Button size="sm" variant="ghost" onClick={resetFilters}>
-            مسح الفلاتر
+            {tc("clearFilters")}
           </Button>
         </div>
       </section>
@@ -444,20 +447,20 @@ export default function OrdersDashboard({ scope }: Props) {
         </div>
       ) : isError ? (
         <div className="rounded-xl border bg-card p-10 text-center">
-          <p className="text-sm text-muted-foreground">تعذر تحميل الطلبات.</p>
+          <p className="text-sm text-muted-foreground">{t("loadError")}</p>
 
           <Button className="mt-4" onClick={() => refetch()}>
-            إعادة المحاولة
+            {tc("retry")}
           </Button>
         </div>
       ) : orders.length === 0 ? (
         <div className="rounded-xl border bg-card px-4 py-16 text-center">
           <ClipboardList className="mx-auto mb-3 h-10 w-10 text-muted-foreground" />
 
-          <p className="font-semibold">لا توجد طلبات مطابقة</p>
+          <p className="font-semibold">{t("noMatches")}</p>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            جرّب تغيير البحث أو الفلاتر.
+            {t("noMatchesHint")}
           </p>
         </div>
       ) : (
@@ -475,7 +478,7 @@ export default function OrdersDashboard({ scope }: Props) {
                   {/* Order header */}
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs text-muted-foreground">رقم الطلب</p>
+                      <p className="text-xs text-muted-foreground">{t("orderNumber")}</p>
 
                       <h2 className="mt-1 font-bold">{order.orderNumber}</h2>
 
@@ -510,17 +513,16 @@ export default function OrdersDashboard({ scope }: Props) {
                     <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <Package className="h-4 w-4" />
-                        {order.sellerGroups.reduce(
+                        {tc("pieces", { count: order.sellerGroups.reduce(
                           (n, g) =>
                             n + g.items.reduce((a, i) => a + i.quantity, 0),
                           0
-                        )}{" "}
-                        قطعة
+                        ) })}
                       </span>
 
                       {isAdmin && (
                         <span>
-                          الإجمالي:{" "}
+                          {t("totalLabel")}{" "}
                           <b className="text-foreground">
                             {formatPrice(order.total ?? 0, locale)}
                           </b>
@@ -529,7 +531,7 @@ export default function OrdersDashboard({ scope }: Props) {
 
                       <span>
                         {order.paymentMethod === "cod"
-                          ? "الدفع عند الاستلام"
+                          ? t("cod")
                           : order.paymentMethod}
                       </span>
                     </div>
@@ -539,7 +541,7 @@ export default function OrdersDashboard({ scope }: Props) {
                       variant="outline"
                       onClick={() => setExpanded(isOpen ? null : order._id)}
                     >
-                      {isOpen ? "إخفاء التفاصيل" : "تفاصيل الطلب"}
+                      {isOpen ? t("hideDetails") : t("showDetails")}
 
                       {isOpen ? (
                         <ChevronUp className="me-2 h-4 w-4" />
@@ -566,7 +568,7 @@ export default function OrdersDashboard({ scope }: Props) {
                             </h3>
 
                             <p className="text-xs text-muted-foreground">
-                              {group.items.length} منتج مختلف
+                              {t("differentProducts", { count: group.items.length })}
                             </p>
                           </div>
 
@@ -601,7 +603,7 @@ export default function OrdersDashboard({ scope }: Props) {
                                 </p>
 
                                 <p className="text-xs text-muted-foreground">
-                                  SKU: {item.sku} · الكمية: {item.quantity}
+                                  {t("skuQuantity", { sku: item.sku, quantity: item.quantity })}
                                 </p>
 
                                 {Object.entries(item.attributes ?? {}).map(
@@ -616,7 +618,7 @@ export default function OrdersDashboard({ scope }: Props) {
                                 )}
                               </div>
 
-                              <div className="text-left text-sm font-semibold">
+                              <div className="text-end text-sm font-semibold">
                                 {formatPrice(item.lineTotal, locale)}
                               </div>
                             </div>
@@ -626,7 +628,7 @@ export default function OrdersDashboard({ scope }: Props) {
                         {/* Seller subtotal and actions */}
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
                           <p className="text-sm">
-                            مجموع البائع:{" "}
+                            {t("sellerTotal")}{" "}
                             <b>{formatPrice(group.subtotal, locale)}</b>
                           </p>
 
@@ -644,12 +646,12 @@ export default function OrdersDashboard({ scope }: Props) {
                                 onClick={() => changeStatus(order, group, next)}
                               >
                                 {next === "confirmed"
-                                  ? "تأكيد الطلب"
+                                  ? t("confirmOrder")
                                   : next === "shipped"
-                                  ? "تحديد كمشحون"
+                                  ? t("markShipped")
                                   : next === "delivered"
-                                  ? "تحديد كمُسلّم"
-                                  : "إلغاء هذا الجزء"}
+                                  ? t("markDelivered")
+                                  : t("cancelPart")}
                               </Button>
                             ))}
                           </div>
@@ -659,7 +661,7 @@ export default function OrdersDashboard({ scope }: Props) {
                         {group.statusHistory?.length ? (
                           <details className="mt-3 text-xs text-muted-foreground">
                             <summary className="cursor-pointer font-medium">
-                              سجل تغييرات الحالة
+                              {t("statusLog")}
                             </summary>
 
                             <ul className="mt-2 space-y-1">
@@ -680,7 +682,7 @@ export default function OrdersDashboard({ scope }: Props) {
                     <section className="rounded-lg border bg-card p-4">
                       <h3 className="mb-3 flex items-center gap-2 font-semibold">
                         <Truck className="h-4 w-4" />
-                        بيانات الشحنة المشتركة
+                        {t("sharedShipment")}
                       </h3>
 
                       <div className="grid gap-2 text-sm sm:grid-cols-2">
@@ -701,19 +703,19 @@ export default function OrdersDashboard({ scope }: Props) {
 
                         <p>
                           {order.delivery.type === "home"
-                            ? "توصيل للمنزل"
-                            : "توصيل للمكتب"}
+                            ? t("homeDelivery")
+                            : t("officeDelivery")}
                         </p>
 
                         {order.delivery.address && (
                           <p className="sm:col-span-2">
-                            العنوان: {order.delivery.address}
+                            {t("address", { address: order.delivery.address })}
                           </p>
                         )}
 
                         {order.delivery.note && (
                           <p className="sm:col-span-2">
-                            ملاحظة: {order.delivery.note}
+                            {t("note", { note: order.delivery.note })}
                           </p>
                         )}
                       </div>
@@ -723,26 +725,26 @@ export default function OrdersDashboard({ scope }: Props) {
                     {isAdmin && (
                       <section className="rounded-lg border bg-card p-4">
                         <h3 className="mb-3 font-semibold">
-                          ملخص الدفع — الدفع عند الاستلام
+                          {t("paymentSummary")}
                         </h3>
 
                         <div className="space-y-2 text-sm">
                           <div className="flex justify-between">
-                            <span>مجموع المنتجات</span>
+                            <span>{t("productsTotal")}</span>
                             <span>
                               {formatPrice(order.subtotal ?? 0, locale)}
                             </span>
                           </div>
 
                           <div className="flex justify-between">
-                            <span>رسوم التوصيل (مرة واحدة)</span>
+                            <span>{t("deliveryOnce")}</span>
                             <span>
                               {formatPrice(order.deliveryFee ?? 0, locale)}
                             </span>
                           </div>
 
                           <div className="flex justify-between border-t pt-2 font-bold">
-                            <span>الإجمالي</span>
+                            <span>{t("total")}</span>
                             <span>{formatPrice(order.total ?? 0, locale)}</span>
                           </div>
                         </div>
@@ -750,13 +752,13 @@ export default function OrdersDashboard({ scope }: Props) {
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                           <div>
                             <p className="text-sm font-semibold">
-                              حالة تحصيل الدفع عند الاستلام
+                              {t("codStatus")}
                             </p>
 
                             <p className="text-xs text-muted-foreground">
                               {order.paymentStatus === "paid"
-                                ? "تم تحصيل المبلغ"
-                                : "لم يتم تحصيل المبلغ بعد"}
+                                ? t("collected")
+                                : t("notCollected")}
                             </p>
                           </div>
 
@@ -777,7 +779,7 @@ export default function OrdersDashboard({ scope }: Props) {
                                   paymentMutation.mutate(order._id)
                                 }
                               >
-                                تأكيد تحصيل المبلغ
+                                {t("confirmCollection")}
                               </Button>
                             )}
                         </div>
@@ -785,25 +787,25 @@ export default function OrdersDashboard({ scope }: Props) {
                           <div className="mt-4 space-y-2 border-t pt-4 text-sm">
                             <p>
                               <span className="text-muted-foreground">
-                                تاريخ تحصيل المبلغ:{" "}
+                                {t("collectedAt")}{" "}
                               </span>
                               <b>
                                 {order.paymentCollectedAt
                                   ? formatDateTime(order.paymentCollectedAt)
-                                  : "غير متوفر"}
+                                  : tc("notAvailable")}
                               </b>
                             </p>
 
                             <p>
                               <span className="text-muted-foreground">
-                                تم التحصيل بواسطة:{" "}
+                                {t("collectedBy")}{" "}
                               </span>
                               <b>
                                 {typeof order.paymentCollectedBy === "object"
                                   ? order.paymentCollectedBy?.name ||
                                     order.paymentCollectedBy?.email ||
-                                    "غير متوفر"
-                                  : order.paymentCollectedBy || "غير متوفر"}
+                                    tc("notAvailable")
+                                  : order.paymentCollectedBy || tc("notAvailable")}
                               </b>
                             </p>
                           </div>
@@ -824,7 +826,7 @@ export default function OrdersDashboard({ scope }: Props) {
                 disabled={page <= 1 || isFetching}
                 onClick={() => setPage((p) => p - 1)}
               >
-                السابق
+                {tc("previous")}
               </Button>
 
               <span className="text-sm tabular-nums">
@@ -836,7 +838,7 @@ export default function OrdersDashboard({ scope }: Props) {
                 disabled={page >= pagination.totalPages || isFetching}
                 onClick={() => setPage((p) => p + 1)}
               >
-                التالي
+                {tc("next")}
               </Button>
             </div>
           )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -30,13 +31,12 @@ interface AiResult {
 }
 type FieldKey = "name" | "ar" | "fr" | "en";
 
-const FIELDS: { key: FieldKey; label: string; dir: "rtl" | "ltr" | "auto" }[] =
-  [
-    { key: "name", label: "اسم المنتج", dir: "auto" },
-    { key: "ar", label: "الوصف بالعربية", dir: "rtl" },
-    { key: "fr", label: "الوصف بالفرنسية", dir: "ltr" },
-    { key: "en", label: "الوصف بالإنجليزية", dir: "ltr" },
-  ];
+const FIELDS: { key: FieldKey; dir: "rtl" | "ltr" | "auto" }[] = [
+  { key: "name", dir: "auto" },
+  { key: "ar", dir: "rtl" },
+  { key: "fr", dir: "ltr" },
+  { key: "en", dir: "ltr" },
+];
 
 const ALL_SELECTED: Record<FieldKey, boolean> = {
   name: true,
@@ -45,23 +45,18 @@ const ALL_SELECTED: Record<FieldKey, boolean> = {
   en: true,
 };
 
-const errorMessage = (error: unknown): string => {
+const errorMessage = (
+  error: unknown,
+  t: (key: "errBusy" | "errContent" | "errTimeout" | "errUnavailable" | "errNetwork") => string
+): string => {
   if (error instanceof ApiError) {
-    if (error.status === 429) {
-      return "المساعد مشغول أو تم بلوغ الحد المسموح (قد يكون الحد اليومي). جرّب لاحقاً أو غداً، ويمكنك كتابة الوصف يدوياً الآن.";
-    }
-    if (error.status === 422) {
-      return "تعذّر إنشاء نص لهذا المحتوى. جرّب إعادة صياغة الاسم أو الوصف.";
-    }
-    if (error.status === 504) {
-      return "استغرق الطلب وقتاً طويلاً. حاول مرة أخرى.";
-    }
-    if (error.status >= 500) {
-      return "المساعد الذكي غير متاح حالياً. يمكنك كتابة الوصف يدوياً.";
-    }
+    if (error.status === 429) return t("errBusy");
+    if (error.status === 422) return t("errContent");
+    if (error.status === 504) return t("errTimeout");
+    if (error.status >= 500) return t("errUnavailable");
     return error.message;
   }
-  return "تعذّر الاتصال بالخادم. حاول مرة أخرى.";
+  return t("errNetwork");
 };
 
 // What the form already knows about the product (the more, the better the result)
@@ -75,7 +70,7 @@ const buildRequest = (
   const sub = main?.children?.find((c) => c._id === values.subCategory);
   const options = (values.options ?? [])
     .filter((o) => o.name.trim() && o.values.length > 0)
-    .map((o) => `${o.name.trim()}: ${o.values.join("، ")}`.slice(0, 120))
+    .map((o) => `${o.name.trim()}: ${o.values.join(", ")}`.slice(0, 120))
     .slice(0, 10);
 
   return {
@@ -97,6 +92,14 @@ export default function AiProductWriter({
   form: UseFormReturn<ProductValues>;
   categoryTree: CategoryNode[];
 }) {
+  const t = useTranslations("Dashboard.aiWriter");
+  const tc = useTranslations("Dashboard.common");
+  const fieldLabels: Record<FieldKey, string> = {
+    name: tc("productName"),
+    ar: t("descName"),
+    fr: t("descFr"),
+    en: t("descEn"),
+  };
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState("");
   const [result, setResult] = useState<AiResult | null>(null);
@@ -128,7 +131,7 @@ export default function AiProductWriter({
 
   const handleOpen = () => {
     if (form.getValues("name").trim().length < 3) {
-      toast.error("اكتب اسم المنتج أولاً (3 أحرف على الأقل) ثم اضغط على الزر.");
+      toast.error(t("needName"));
       form.setFocus("name");
       return;
     }
@@ -148,7 +151,7 @@ export default function AiProductWriter({
       form.setValue("description.fr", result.description.fr, options);
     if (selected.en)
       form.setValue("description.en", result.description.en, options);
-    toast.success("تم تطبيق الاقتراحات. راجعها جيداً قبل حفظ المنتج.");
+    toast.success(t("applied"));
     setOpen(false);
     if (useCategory && result.category) {
       form.setValue("category", result.category.categoryId, options);
@@ -171,12 +174,10 @@ export default function AiProductWriter({
         <div className="space-y-1">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
-            مساعد الكتابة بالذكاء الاصطناعي
+            {t("title")}
           </p>
           <p className="text-xs text-muted-foreground">
-            اكتب اسم المنتج ولو بكلمات بسيطة، وسيحسّنه ويكتب لك وصفاً بالعربية
-            والفرنسية والإنجليزية. كلما أضفت معلومات أكثر (التصنيف، العلامة،
-            الخيارات) كانت النتيجة أدق.
+            {t("intro")}
           </p>
         </div>
         <Button
@@ -185,20 +186,16 @@ export default function AiProductWriter({
           className="shrink-0 gap-2 rounded-full"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          اكتب لي
+          {t("writeForMe")}
         </Button>
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
-          dir="rtl"
-          className="max-h-[90vh] overflow-y-auto sm:max-w-2xl"
-        >
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle>اقتراحات الذكاء الاصطناعي</DialogTitle>
+            <DialogTitle>{t("suggestionsTitle")}</DialogTitle>
             <DialogDescription>
-              اختر ما تريد تطبيقه. الذكاء الاصطناعي قد يخطئ، فراجع النص جيداً
-              قبل حفظ المنتج.
+              {t("suggestionsHint")}
             </DialogDescription>
           </DialogHeader>
 
@@ -206,13 +203,13 @@ export default function AiProductWriter({
             {mutation.isPending && (
               <div className="flex items-center justify-center gap-3 py-12 text-muted-foreground">
                 <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                جاري كتابة الاقتراحات…
+                {t("writing")}
               </div>
             )}
 
             {mutation.isError && (
               <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-                {errorMessage(mutation.error)}
+                {errorMessage(mutation.error, t)}
               </p>
             )}
 
@@ -225,7 +222,7 @@ export default function AiProductWriter({
                     onChange={(e) => setUseCategory(e.target.checked)}
                     className="h-4 w-4 accent-primary"
                   />
-                  التصنيف المقترح
+                  {t("suggestedCategory")}
                 </span>
                 <p className="text-sm text-foreground">
                   {result.category.label}
@@ -235,7 +232,7 @@ export default function AiProductWriter({
 
             {result &&
               !mutation.isPending &&
-              FIELDS.map(({ key, label, dir }) => {
+              FIELDS.map(({ key, dir }) => {
                 const suggested =
                   key === "name" ? result.name : result.description[key];
                 if (!suggested) return null;
@@ -261,10 +258,10 @@ export default function AiProductWriter({
                         }
                         className="h-4 w-4 accent-primary"
                       />
-                      {label}
+                      {fieldLabels[key]}
                       {replaces && (
                         <span className="text-xs font-normal text-amber-600">
-                          (سيستبدل النص الحالي)
+                          {t("willReplace")}
                         </span>
                       )}
                     </span>
@@ -284,14 +281,14 @@ export default function AiProductWriter({
                   htmlFor="ai-notes"
                   className="text-sm font-medium leading-none"
                 >
-                  تفاصيل إضافية (اختياري)
+                  {t("extraDetails")}
                 </label>
                 <Textarea
                   id="ai-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   maxLength={500}
-                  placeholder="مثال: خامة ناعمة، مناسب للصيف، متوفر بعدة ألوان"
+                  placeholder={t("extraPlaceholder")}
                   className="min-h-[72px]"
                 />
                 <Button
@@ -302,7 +299,7 @@ export default function AiProductWriter({
                   className="gap-2 rounded-full"
                 >
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  {result ? "إعادة الكتابة" : "حاول مرة أخرى"}
+                  {result ? t("rewrite") : t("tryAgain")}
                 </Button>
               </div>
             )}
@@ -315,7 +312,7 @@ export default function AiProductWriter({
               disabled={!result || mutation.isPending || selectedCount === 0}
               className="rounded-full"
             >
-              تطبيق المحدد ({selectedCount})
+              {t("applySelected", { count: selectedCount })}
             </Button>
             <Button
               type="button"
@@ -323,7 +320,7 @@ export default function AiProductWriter({
               onClick={() => setOpen(false)}
               className="rounded-full"
             >
-              إغلاق
+              {tc("close")}
             </Button>
           </DialogFooter>
         </DialogContent>

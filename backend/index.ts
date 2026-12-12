@@ -50,6 +50,9 @@ app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use("/api", apiLimiter);
 // Requests that change data must come from our own website (CSRF protection)
 app.use("/api", originGuard);
+// The CSV import sends the whole file as text: this route accepts a bigger body
+// (it must come BEFORE the general parser, which would refuse it)
+app.use("/api/products/import", express.json({ limit: "3mb" }));
 app.use(express.json({ limit: "100kb" }));
 
 // Private answers (account, orders, cart, notifications...) must never be kept

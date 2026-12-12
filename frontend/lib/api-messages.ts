@@ -1,16 +1,13 @@
 // Turns the backend's English messages into the language the person reads:
-// the dashboards (/admin, /seller) are always Arabic, the store follows its locale.
+// the store and the dashboards (/admin, /seller) both follow the page's locale.
 type Lang = "ar" | "fr" | "en";
 
 const LOCALES = ["ar", "fr", "en"];
 
 const getLang = (): Lang => {
   if (typeof window === "undefined") return "ar";
-  const [, first, second] = window.location.pathname.split("/");
-  const hasLocale = LOCALES.includes(first);
-  const section = hasLocale ? second : first;
-  if (section === "admin" || section === "seller") return "ar";
-  return (hasLocale ? first : "ar") as Lang;
+  const [, first] = window.location.pathname.split("/");
+  return (LOCALES.includes(first) ? first : "ar") as Lang;
 };
 
 const SESSION_EXPIRED = {
@@ -86,7 +83,7 @@ const fallbackFor = (status: number, lang: Lang): string => {
   return FALLBACK[key][lang];
 };
 
-// Dashboard (Arabic only)
+// Dashboard (Arabic). The keys are the backend's English messages.
 const EXACT_AR: Record<string, string> = {
   // Accounts
   "Current password is incorrect": "كلمة المرور الحالية غير صحيحة",
@@ -268,6 +265,10 @@ const EXACT_AR: Record<string, string> = {
   "The AI assistant is unavailable right now": "المساعد الذكي غير متاح حالياً",
   "The AI could not process this text. Try rewording it.":
     "تعذّر على المساعد معالجة هذا النص. جرّب إعادة صياغته.",
+  "Add at least one image before publishing":
+    "أضف صورة واحدة على الأقل قبل النشر",
+  "Too many imports. Please wait a few minutes and try again":
+    "عمليات استيراد كثيرة. انتظر بضع دقائق ثم حاول مرة أخرى.",
 };
 
 // Messages with a number or a name inside (Arabic)
@@ -299,6 +300,222 @@ const PATTERNS_AR: [RegExp, (m: RegExpMatchArray) => string][] = [
     () => "لا يمكن تغيير حالة هذه الشحنة إلى الحالة المطلوبة",
   ],
   [/^Unknown wilaya code: (.+)$/, (m) => `رمز الولاية غير معروف: ${m[1]}`],
+];
+
+// Dashboard messages in French (the English text is the backend message itself)
+const EXACT_DASH_FR: Record<string, string> = {
+  "Email already in use":
+    "Cette adresse e-mail est déjà utilisée",
+  "Email verified successfully":
+    "Adresse e-mail confirmée",
+  "Customer not found":
+    "Client introuvable",
+  "Seller not found":
+    "Vendeur introuvable",
+  "User not found":
+    "Compte introuvable",
+  "User no longer exists":
+    "Compte introuvable",
+  "Duplicate customer IDs are not allowed":
+    "Des éléments en double ont été sélectionnés",
+  "Duplicate seller IDs are not allowed":
+    "Des éléments en double ont été sélectionnés",
+  "Duplicate product IDs are not allowed":
+    "Des éléments en double ont été sélectionnés",
+  "One or more customer IDs are invalid":
+    "Certains éléments sélectionnés ne sont pas valides",
+  "One or more seller IDs are invalid":
+    "Certains éléments sélectionnés ne sont pas valides",
+  "One or more product IDs are invalid":
+    "Certains éléments sélectionnés ne sont pas valides",
+  "Please select at least one customer":
+    "Sélectionnez au moins un client",
+  "Please select at least one seller":
+    "Sélectionnez au moins un vendeur",
+  "Please select at least one product":
+    "Sélectionnez au moins un produit",
+  "Some customers were not found":
+    "Certains clients sélectionnés sont introuvables",
+  "Some sellers were not found":
+    "Certains vendeurs sélectionnés sont introuvables",
+  "Some of the selected customers have orders and cannot be deleted. Disable them instead.":
+    "Certains clients sélectionnés ont des commandes et ne peuvent pas être supprimés. Désactivez leurs comptes à la place.",
+  "Some of the selected sellers have orders and cannot be deleted. Disable them instead.":
+    "Certains vendeurs sélectionnés ont des commandes et ne peuvent pas être supprimés. Désactivez leurs comptes à la place.",
+  "This customer has orders and cannot be deleted. Disable the account instead.":
+    "Ce client a des commandes et ne peut pas être supprimé. Désactivez son compte à la place.",
+  "This seller has orders and cannot be deleted. Disable the account instead.":
+    "Ce vendeur a des commandes et ne peut pas être supprimé. Désactivez son compte à la place.",
+  "The logo must be an image uploaded from your dashboard":
+    "Le logo doit être une image téléversée depuis votre tableau de bord",
+  "You can delete up to 100 customers at once":
+    "Vous pouvez supprimer 100 clients au maximum à la fois",
+  "You can delete up to 100 sellers at once":
+    "Vous pouvez supprimer 100 vendeurs au maximum à la fois",
+  "You can delete up to 100 products at once":
+    "Vous pouvez supprimer 100 produits au maximum à la fois",
+  "You can update up to 100 products at once":
+    "Vous pouvez modifier 100 produits au maximum à la fois",
+  "You cannot delete your own account":
+    "Vous ne pouvez pas supprimer votre propre compte",
+  "You do not have permission to perform this action":
+    "Vous n’avez pas la permission d’effectuer cette action",
+  "A category cannot be its own parent":
+    "Une catégorie ne peut pas être son propre parent",
+  "A category with this slug already exists":
+    "Une catégorie avec ce slug existe déjà",
+  "Category not found":
+    "Catégorie introuvable",
+  "Parent category not found":
+    "Catégorie parente introuvable",
+  "Invalid category ID":
+    "Identifiant de catégorie invalide",
+  "Could not build a slug from the English name, please type one":
+    "Impossible de créer le slug à partir du nom anglais, saisissez-le manuellement",
+  "Delete or move its sub-categories first":
+    "Supprimez ou déplacez d’abord ses sous-catégories",
+  "Only 2 levels are allowed: choose a main category as the parent":
+    "Deux niveaux seulement sont autorisés : choisissez une catégorie principale comme parent",
+  "This category has sub-categories, so it cannot become a sub-category":
+    "Cette catégorie contient des sous-catégories, elle ne peut donc pas devenir une sous-catégorie",
+  "This category still has products. Hide it instead, or move its products first":
+    "Cette catégorie contient encore des produits. Masquez-la plutôt, ou déplacez d’abord ses produits",
+  "A valid sellerGroupId is required":
+    "Identifiant d’expédition invalide",
+  "Conflicting prices for the same checkout item":
+    "Prix contradictoires pour le même article",
+  "Invalid COD payment":
+    "Mode de paiement invalide",
+  "Invalid checkout key":
+    "Clé de commande invalide",
+  "Invalid from date":
+    "Date de début invalide",
+  "Invalid to date":
+    "Date de fin invalide",
+  "Invalid order number":
+    "Numéro de commande invalide",
+  "Invalid sellerId":
+    "Identifiant de vendeur invalide",
+  "Invalid status":
+    "Statut invalide",
+  "Invalid wilaya":
+    "Wilaya invalide",
+  "Payment can only be collected after delivery":
+    "Le paiement ne peut être encaissé qu’après la livraison",
+  "Seller group not found":
+    "Expédition introuvable",
+  "This checkout key was already used for different order details.":
+    "Cette clé de commande a déjà été utilisée avec des données différentes.",
+  "A price cannot be lower than the product's fixed discount. Remove or lower the discount first.":
+    "Un prix ne peut pas être inférieur à la remise fixe du produit. Supprimez ou réduisez d’abord la remise.",
+  "Discount end date must be after its start date":
+    "La date de fin de la remise doit être postérieure à sa date de début",
+  "Discount end date must be in the future":
+    "La date de fin de la remise doit être dans le futur",
+  "Invalid discount dates":
+    "Dates de remise invalides",
+  "Invalid discount details":
+    "Détails de la remise invalides",
+  "Invalid product selection (1–100 products)":
+    "Sélection de produits invalide (de 1 à 100 produits)",
+  "No matching products were found":
+    "Aucun produit correspondant trouvé",
+  "Product not found":
+    "Produit introuvable",
+  "Provide exactly one of: productIds, categoryId or all":
+    "Indiquez des produits, une catégorie ou tout (une seule option)",
+  "Some products were not found or have been deleted":
+    "Certains produits sont introuvables ou ont été supprimés",
+  "Some products were not found, are not yours, or were already deleted":
+    "Certains produits sont introuvables, ne vous appartiennent pas ou ont déjà été supprimés",
+  "The fixed discount must be lower than every affected product and variant price":
+    "La remise fixe doit être inférieure au prix de chaque produit et variante concernés",
+  "Unauthorized: You can only delete your own products":
+    "Vous ne pouvez supprimer que vos propres produits",
+  "Unauthorized: You can only edit your own products":
+    "Vous ne pouvez modifier que vos propres produits",
+  "You can only update your own products":
+    "Vous ne pouvez modifier que vos propres produits",
+  "minPrice and maxPrice must be numbers":
+    "Les prix minimum et maximum doivent être des nombres",
+  "The product changed while you were saving. Please try again.":
+    "Le produit a changé pendant l’enregistrement. Réessayez.",
+  "Stock updated successfully":
+    "Stock mis à jour",
+  "One or more variants were not found":
+    "Une ou plusieurs variantes sont introuvables",
+  "Not enough stock to remove that amount. Please refresh and try again.":
+    "Le stock actuel est insuffisant pour retirer cette quantité. Actualisez la page et réessayez.",
+  "Invalid wilaya code":
+    "Code de wilaya invalide",
+  "Failed to delete image":
+    "Impossible de supprimer l’image",
+  "No image provided":
+    "Aucune image envoyée",
+  "Public ID is required":
+    "L’identifiant de l’image est obligatoire",
+  "You can only delete your own images":
+    "Vous ne pouvez supprimer que vos propres images",
+  "Invalid file upload":
+    "Fichier invalide",
+  "Invalid JSON body":
+    "Les données envoyées sont invalides",
+  "Request body is too large":
+    "La requête est trop volumineuse",
+  "Invalid ID format":
+    "Identifiant invalide",
+  "The AI returned an unexpected answer. Please try again.":
+    "L’assistant a renvoyé une réponse inattendue. Réessayez.",
+  "The AI assistant is busy or has reached its limit. Please try again later.":
+    "L’assistant IA est occupé ou a atteint sa limite. Réessayez plus tard.",
+  "The AI assistant is not configured":
+    "L’assistant IA n’est pas activé",
+  "The AI assistant is unavailable right now":
+    "L’assistant IA n’est pas disponible pour le moment",
+  "The AI could not process this text. Try rewording it.":
+    "L’assistant n’a pas pu traiter ce texte. Essayez de le reformuler.",
+  "Add at least one image before publishing":
+    "Ajoutez au moins une image avant de publier",
+  "Too many imports. Please wait a few minutes and try again":
+    "Trop d’importations. Patientez quelques minutes puis réessayez.",
+};
+
+// Messages with a number or a name inside (French)
+const PATTERNS_FR: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^Route not found:/, () => "L’adresse demandée est introuvable"],
+  [
+    /^(\d+) sellers and their products deleted successfully$/,
+    (m) => `${m[1]} vendeur(s) et leurs produits supprimés avec succès`,
+  ],
+  [
+    /^(\d+) customers deleted successfully$/,
+    (m) => `${m[1]} client(s) supprimé(s) avec succès`,
+  ],
+  [
+    /^(\d+) customers deleted\. (\d+) were kept because they have orders\.$/,
+    (m) =>
+      `${m[1]} client(s) supprimé(s). ${m[2]} conservé(s) car ils ont des commandes.`,
+  ],
+  [
+    /^(\d+) products deleted successfully$/,
+    (m) => `${m[1]} produit(s) supprimé(s) avec succès`,
+  ],
+  [
+    /^At most (\d+) units per item$/,
+    (m) => `Maximum ${m[1]} unités par article`,
+  ],
+  [
+    /^Percentage discount cannot exceed (\d+)%$/,
+    (m) => `La remise en pourcentage ne peut pas dépasser ${m[1]} %`,
+  ],
+  [
+    /^This group cannot be changed from /,
+    () => "Le statut de cette expédition ne peut pas être changé vers le statut demandé",
+  ],
+  [
+    /^Unknown wilaya code: (.+)$/,
+    (m) => `Code de wilaya inconnu : ${m[1]}`,
+  ],
 ];
 
 // Store (French and English). The Arabic store uses the dictionary above.
@@ -440,11 +657,19 @@ export function localizeApiMessage(raw: unknown, status = 200): string {
       const entry = EXACT_STORE[message];
       if (entry) return entry[lang];
 
-      const units = message.match(/^At most (\d+) units per item$/);
-      if (units) {
-        return lang === "fr"
-          ? `Maximum ${units[1]} unités par article`
-          : `At most ${units[1]} units per item`;
+      if (lang === "fr") {
+        if (EXACT_DASH_FR[message]) return EXACT_DASH_FR[message];
+        for (const [pattern, build] of PATTERNS_FR) {
+          const match = message.match(pattern);
+          if (match) return build(match);
+        }
+      } else if (
+        // English: the backend text is already English. Only messages we know
+        // (the dashboard dictionary) are shown; anything else gets the generic text.
+        EXACT_AR[message] ||
+        PATTERNS_AR.some(([pattern]) => pattern.test(message))
+      ) {
+        return message;
       }
     }
   }

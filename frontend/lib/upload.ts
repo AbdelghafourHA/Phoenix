@@ -9,12 +9,16 @@ export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const IMAGE_ACCEPT = ACCEPTED_IMAGE_TYPES.join(",");
 
 // Returns an error message, or null if the file is fine
-export function validateImageFile(file: File): string | null {
+// `t` is the "Dashboard.common" translator
+export function validateImageFile(
+  file: File,
+  t: (key: "imageType" | "imageSize", values: { name: string }) => string
+): string | null {
   if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-    return `${file.name}: الصيغ المسموحة هي JPG و PNG و WEBP فقط`;
+    return t("imageType", { name: file.name });
   }
   if (file.size > MAX_IMAGE_SIZE) {
-    return `${file.name}: حجم الصورة أكبر من 5MB`;
+    return t("imageSize", { name: file.name });
   }
   return null;
 }

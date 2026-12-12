@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -31,35 +32,44 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 
-const profileSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(3, "اسم المتجر يجب أن يكون 3 أحرف على الأقل")
-    .max(60, "اسم المتجر طويل جداً (60 حرفاً كحد أقصى)"),
-});
-type ProfileValues = z.infer<typeof profileSchema>;
+// The messages come from the translations, so the schemas are built per language
+type Translate = (
+  key:
+    | "nameMin"
+    | "nameMax"
+    | "currentRequired"
+    | "newMin"
+    | "newMax"
+    | "mismatch"
+    | "mustDiffer"
+) => string;
 
-const passwordSchema = z
-  .object({
-    currentPassword: z.string().min(1, "أدخل كلمة المرور الحالية"),
-    newPassword: z
-      .string()
-      .min(8, "كلمة المرور الجديدة 8 أحرف على الأقل")
-      .max(64, "كلمة المرور طويلة جداً (64 حرفاً كحد أقصى)"),
-    confirmPassword: z.string(),
-  })
-  .refine((v) => v.newPassword === v.confirmPassword, {
-    message: "كلمتا المرور غير متطابقتين",
-    path: ["confirmPassword"],
-  })
-  .refine((v) => v.newPassword !== v.currentPassword, {
-    message: "كلمة المرور الجديدة يجب أن تختلف عن الحالية",
-    path: ["newPassword"],
+const makeProfileSchema = (t: Translate) =>
+  z.object({
+    name: z.string().trim().min(3, t("nameMin")).max(60, t("nameMax")),
   });
-type PasswordValues = z.infer<typeof passwordSchema>;
+type ProfileValues = z.infer<ReturnType<typeof makeProfileSchema>>;
+
+const makePasswordSchema = (t: Translate) =>
+  z
+    .object({
+      currentPassword: z.string().min(1, t("currentRequired")),
+      newPassword: z.string().min(8, t("newMin")).max(64, t("newMax")),
+      confirmPassword: z.string(),
+    })
+    .refine((v) => v.newPassword === v.confirmPassword, {
+      message: t("mismatch"),
+      path: ["confirmPassword"],
+    })
+    .refine((v) => v.newPassword !== v.currentPassword, {
+      message: t("mustDiffer"),
+      path: ["newPassword"],
+    });
+type PasswordValues = z.infer<ReturnType<typeof makePasswordSchema>>;
 
 export default function SellerSettingsPage() {
+  const t = useTranslations("Dashboard.sellerSettings");
+  const tc = useTranslations("Dashboard.common");
   const user = useAuthStore((state) => state.user);
   const updateUser = useAuthStore((state) => state.updateUser);
   const router = useRouter();
@@ -71,6 +81,9 @@ export default function SellerSettingsPage() {
   const logoUrl = logoDraft ?? user?.image ?? "";
   const [isUploading, setIsUploading] = useState(false);
   const pendingLogoRef = useRef<string | null>(null);
+
+  const profileSchema = useMemo(() => makeProfileSchema(t), [t]);
+  const passwordSchema = useMemo(() => makePasswordSchema(t), [t]);
 
   const profileForm = useForm<ProfileValues>({
     resolver: zodResolver(profileSchema),
@@ -116,7 +129,7 @@ export default function SellerSettingsPage() {
     e.target.value = ""; // lets him pick the same file again
     if (!file) return;
 
-    const problem = validateImageFile(file);
+    const problem = validateImageFile(file, tc);
     if (problem) {
       toast.error(problem);
       return;
@@ -131,7 +144,7 @@ export default function SellerSettingsPage() {
       pendingLogoRef.current = url;
       setLogoDraft(url);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "فشل رفع الصورة");
+      toast.error(error instanceof Error ? error.message : tc("uploadFailed"));
     } finally {
       setIsUploading(false);
     }
@@ -162,7 +175,7 @@ export default function SellerSettingsPage() {
       updateUser({ name: saved.name, image: saved.image ?? "" });
       pendingLogoRef.current = null; // it is saved now: do not delete it on leave
       setLogoDraft(null); // the saved logo is now the user's image
-      toast.success("تم حفظ التغييرات");
+      toast.success(t("saved"));
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -178,7 +191,7 @@ export default function SellerSettingsPage() {
       }),
     onSuccess: () => {
       passwordForm.reset();
-      toast.success("تم تغيير كلمة المرور");
+      toast.success(t("passwordChanged"));
     },
     onError: (error: Error) => {
       if (
@@ -186,7 +199,7 @@ export default function SellerSettingsPage() {
         error.rawMessage === "Current password is incorrect"
       ) {
         passwordForm.setError("currentPassword", {
-          message: "كلمة المرور الحالية غير صحيحة",
+          message: t("currentWrong"),
         });
       } else {
         toast.error(error.message);
@@ -198,7 +211,7 @@ export default function SellerSettingsPage() {
   const logoutAllMutation = useMutation({
     mutationFn: () => apiClient("/auth/logout-all", { method: "POST" }),
     onSuccess: async () => {
-      toast.success("تم تسجيل خروجك من جميع الأجهزة");
+      toast.success(t("loggedOutAll"));
       await signOut(queryClient);
       router.push("/login");
     },
@@ -209,7 +222,7 @@ export default function SellerSettingsPage() {
   if (user && user.role !== "seller") {
     return (
       <div className="mx-auto max-w-2xl rounded-2xl border border-dashed border-border bg-white p-8 text-center text-muted-foreground">
-        هذه الصفحة مخصصة للبائعين فقط.
+        {t("sellersOnly")}
       </div>
     );
   }
@@ -217,9 +230,9 @@ export default function SellerSettingsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-foreground">الإعدادات</h1>
+        <h1 className="text-2xl font-bold text-foreground">{tc("settings")}</h1>
         <p className="text-sm text-muted-foreground">
-          عدّل معلومات متجرك كما يراها الزبائن، وغيّر كلمة المرور.
+          {t("subtitle")}
         </p>
       </div>
 
@@ -231,8 +244,8 @@ export default function SellerSettingsPage() {
           </div>
           <p className="text-sm text-muted-foreground">
             {store
-              ? "هكذا يراك الزبائن في صفحة المتاجر."
-              : "تظهر صفحة متجرك للزبائن بعد نشر أول منتج."}
+              ? t("visibleHint")
+              : t("hiddenHint")}
           </p>
         </div>
         {store && (
@@ -244,14 +257,14 @@ export default function SellerSettingsPage() {
             })}
           >
             <ExternalLink className="h-4 w-4" />
-            عرض متجري
+            {t("viewStore")}
           </Link>
         )}
       </div>
 
       {/* Store information */}
       <section className="rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
-        <h2 className="mb-4 text-lg font-bold">معلومات المتجر</h2>
+        <h2 className="mb-4 text-lg font-bold">{t("storeInfo")}</h2>
 
         <Form {...profileForm}>
           <form
@@ -262,13 +275,13 @@ export default function SellerSettingsPage() {
           >
             {/* Logo */}
             <div className="space-y-2">
-              <Label>شعار المتجر</Label>
+              <Label>{t("logo")}</Label>
               <div className="flex items-center gap-4">
                 {logoUrl ? (
                   <div className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-secondary">
                     <Image
                       src={logoUrl}
-                      alt="شعار المتجر"
+                      alt={t("logo")}
                       fill
                       sizes="80px"
                       className="object-cover"
@@ -287,7 +300,7 @@ export default function SellerSettingsPage() {
                     ) : (
                       <Upload className="h-4 w-4" />
                     )}
-                    {logoUrl ? "تغيير الصورة" : "رفع صورة"}
+                    {logoUrl ? t("changeImage") : t("uploadImage")}
                     <input
                       type="file"
                       accept={IMAGE_ACCEPT}
@@ -305,13 +318,13 @@ export default function SellerSettingsPage() {
                       className="rounded-full text-destructive hover:text-destructive"
                     >
                       <X className="h-4 w-4" />
-                      إزالة
+                      {t("remove")}
                     </Button>
                   )}
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                صورة مربعة بحجم أقصاه 5MB. تظهر في صفحة المتاجر وصفحة متجرك.
+                {t("logoHint")}
               </p>
             </div>
 
@@ -320,7 +333,7 @@ export default function SellerSettingsPage() {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>اسم المتجر</FormLabel>
+                  <FormLabel>{t("storeNameLabel")}</FormLabel>
                   <FormControl>
                     <Input
                       maxLength={60}
@@ -334,11 +347,10 @@ export default function SellerSettingsPage() {
             />
 
             <div className="space-y-2">
-              <Label>البريد الإلكتروني</Label>
+              <Label>{tc("email")}</Label>
               <Input value={user?.email ?? ""} readOnly disabled dir="ltr" />
               <p className="text-xs text-muted-foreground">
-                البريد هو اسم الدخول إلى حسابك، ولا يمكن تغييره من هنا. تواصل مع
-                الإدارة إن احتجت لتغييره.
+                {t("emailHint")}
               </p>
             </div>
 
@@ -350,7 +362,7 @@ export default function SellerSettingsPage() {
               {profileMutation.isPending && (
                 <Loader2 className="h-4 w-4 animate-spin" />
               )}
-              حفظ التغييرات
+              {tc("saveChanges")}
             </Button>
           </form>
         </Form>
@@ -358,7 +370,7 @@ export default function SellerSettingsPage() {
 
       {/* Password */}
       <section className="rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6">
-        <h2 className="mb-4 text-lg font-bold">تغيير كلمة المرور</h2>
+        <h2 className="mb-4 text-lg font-bold">{t("changePassword")}</h2>
 
         <Form {...passwordForm}>
           <form
@@ -372,7 +384,7 @@ export default function SellerSettingsPage() {
               name="currentPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>كلمة المرور الحالية</FormLabel>
+                  <FormLabel>{t("currentPassword")}</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
@@ -389,7 +401,7 @@ export default function SellerSettingsPage() {
               name="newPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>كلمة المرور الجديدة</FormLabel>
+                  <FormLabel>{t("newPassword")}</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
@@ -406,7 +418,7 @@ export default function SellerSettingsPage() {
               name="confirmPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>تأكيد كلمة المرور الجديدة</FormLabel>
+                  <FormLabel>{t("confirmPassword")}</FormLabel>
                   <FormControl>
                     <Input
                       type="password"
@@ -428,16 +440,15 @@ export default function SellerSettingsPage() {
               {passwordMutation.isPending && (
                 <Loader2 className="h-4 w-4 animate-spin" />
               )}
-              تغيير كلمة المرور
+              {t("changePassword")}
             </Button>
           </form>
         </Form>
 
         <div className="mt-6 border-t border-border pt-5">
-          <p className="text-sm font-semibold">تسجيل الخروج من جميع الأجهزة</p>
+          <p className="text-sm font-semibold">{t("logoutAllTitle")}</p>
           <p className="mb-3 mt-1 text-xs text-muted-foreground">
-            ضاع هاتفك أو استخدمت جهازاً مشتركاً؟ سيؤدي هذا إلى إنهاء جميع جلسات
-            حسابك، بما فيها هذه.
+            {t("logoutAllHint")}
           </p>
           <Button
             type="button"
@@ -449,7 +460,7 @@ export default function SellerSettingsPage() {
             {logoutAllMutation.isPending && (
               <Loader2 className="h-4 w-4 animate-spin" />
             )}
-            تسجيل الخروج من كل مكان
+            {t("logoutAllButton")}
           </Button>
         </div>
       </section>

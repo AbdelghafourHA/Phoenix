@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
+import { useState, useEffect, useMemo } from "react";
 import {
   Plus,
   Store,
@@ -65,13 +66,15 @@ import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { localizeApiMessage } from "@/lib/api-messages";
 import { formatDate } from "@/lib/format";
 
-const sellerSchema = z.object({
-  name: z.string().min(3, "يجب أن يتكون الاسم من 3 أحرف على الأقل"),
-  email: z.string().email("صيغة البريد الإلكتروني غير صحيحة"),
-  password: z.string().optional(),
-});
+// The messages come from the translations, so the schema is built per language
+const makeSellerSchema = (messages: { name: string; email: string }) =>
+  z.object({
+    name: z.string().min(3, messages.name),
+    email: z.string().email(messages.email),
+    password: z.string().optional(),
+  });
 
-type SellerFormValues = z.infer<typeof sellerSchema>;
+type SellerFormValues = z.infer<ReturnType<typeof makeSellerSchema>>;
 
 interface Seller {
   _id: string;
@@ -84,6 +87,8 @@ interface Seller {
 }
 
 export default function AdminSellersPage() {
+  const t = useTranslations("Dashboard.sellers");
+  const tc = useTranslations("Dashboard.common");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState<string>("");
   const [isUploading, setIsUploading] = useState(false);
@@ -104,6 +109,12 @@ export default function AdminSellersPage() {
 
   const sellers: Seller[] = data?.data?.sellers || [];
   const pagination = data?.pagination;
+
+  const sellerSchema = useMemo(
+    () =>
+      makeSellerSchema({ name: t("validName"), email: t("validEmail") }),
+    [t]
+  );
 
   const form = useForm<SellerFormValues>({
     resolver: zodResolver(sellerSchema),
@@ -142,9 +153,9 @@ export default function AdminSellersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-sellers"] });
       setIsDialogOpen(false);
-      toast.success("تم إنشاء حساب البائع بنجاح!");
+      toast.success(t("created"));
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   const updateMutation = useMutation({
@@ -156,9 +167,9 @@ export default function AdminSellersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-sellers"] });
       setIsDialogOpen(false);
-      toast.success("تم تحديث بيانات البائع بنجاح!");
+      toast.success(t("updated"));
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   const deleteMutation = useMutation({
@@ -166,9 +177,9 @@ export default function AdminSellersPage() {
       apiClient(`/auth/sellers/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       refreshAfterDelete();
-      toast.success("تم حذف البائع بنجاح");
+      toast.success(t("deleted"));
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   // Delete the SELECTED sellers (and their products)
@@ -182,11 +193,11 @@ export default function AdminSellersPage() {
       setSelectedIds([]);
       refreshAfterDelete();
       toast.success(
-        localizeApiMessage(response.message) || "تم حذف البائعين المحددين"
+        localizeApiMessage(response.message) || t("deletedMany")
       );
     },
     onError: (error: any) =>
-      toast.error(error.message || "حدث خطأ أثناء حذف البائعين"),
+      toast.error(error.message || t("deleteManyError")),
   });
 
   const toggleFeaturedMutation = useMutation({
@@ -195,7 +206,7 @@ export default function AdminSellersPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admin-sellers"] });
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   // Disable / enable the account (use this instead of deleting a seller who has orders)
@@ -208,10 +219,10 @@ export default function AdminSellersPage() {
     onSuccess: (_response, variables) => {
       queryClient.invalidateQueries({ queryKey: ["admin-sellers"] });
       toast.success(
-        variables.isActive ? "تم تفعيل حساب البائع" : "تم تعطيل حساب البائع"
+        variables.isActive ? t("enabled") : t("disabled")
       );
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   const handleDelete = (id: string) => setDeleteId(id);
@@ -224,7 +235,7 @@ export default function AdminSellersPage() {
       const url = await uploadImage(file);
       setImageUrl(url);
     } catch (error: any) {
-      toast.error(error.message || "فشل رفع الصورة");
+      toast.error(error.message || tc("uploadFailed"));
     } finally {
       setIsUploading(false);
     }
@@ -250,9 +261,9 @@ export default function AdminSellersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">إدارة البائعين</h1>
+          <h1 className="text-2xl font-bold">{tc("manageSellers")}</h1>
           <p className="text-sm text-muted-foreground">
-            عرض وإدارة جميع البائعين المسجلين في المول.
+            {t("subtitle")}
           </p>
         </div>
 
@@ -266,17 +277,17 @@ export default function AdminSellersPage() {
             }
           >
             <Plus className="me-2 h-4 w-4" />
-            إضافة بائع جديد
+            {t("addSeller")}
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
               <DialogTitle>
-                {editingSeller ? "تعديل بيانات البائع" : "إضافة بائع جديد"}
+                {editingSeller ? t("editTitle") : t("addSeller")}
               </DialogTitle>
               <DialogDescription>
                 {editingSeller
-                  ? "قم بتحديث بيانات البائع أدناه."
-                  : "قم بإدخال بيانات البائع لإنشاء حساب له."}
+                  ? t("editDescription")
+                  : t("createDescription")}
               </DialogDescription>
             </DialogHeader>
 
@@ -286,7 +297,7 @@ export default function AdminSellersPage() {
                 className="space-y-4"
               >
                 <div className="space-y-2 mb-4">
-                  <FormLabel>شعار المتجر (اختياري)</FormLabel>
+                  <FormLabel>{t("logoOptional")}</FormLabel>
                   <div className="flex items-center gap-3">
                     {imageUrl ? (
                       <div className="relative w-16 h-16 rounded-lg overflow-hidden border">
@@ -299,7 +310,7 @@ export default function AdminSellersPage() {
                         <button
                           type="button"
                           onClick={() => setImageUrl("")}
-                          className="absolute top-0 right-0 bg-black/50 text-white rounded-full p-0.5"
+                          className="absolute top-0 start-0 bg-black/50 text-white rounded-full p-0.5"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -321,7 +332,7 @@ export default function AdminSellersPage() {
                       </label>
                     )}
                     <span className="text-xs text-muted-foreground">
-                      {imageUrl ? "تم رفع الشعار" : "اضغط لرفع صورة"}
+                      {imageUrl ? t("logoUploaded") : t("clickToUpload")}
                     </span>
                   </div>
                 </div>
@@ -331,9 +342,9 @@ export default function AdminSellersPage() {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>اسم المتجر / البائع</FormLabel>
+                      <FormLabel>{t("storeName")}</FormLabel>
                       <FormControl>
-                        <Input placeholder="مثال: متجر الأناقة" {...field} />
+                        <Input placeholder={t("storeNamePlaceholder")} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -345,7 +356,7 @@ export default function AdminSellersPage() {
                   name="email"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>البريد الإلكتروني</FormLabel>
+                      <FormLabel>{tc("email")}</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="seller@example.com"
@@ -364,7 +375,7 @@ export default function AdminSellersPage() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>كلمة المرور المؤقتة</FormLabel>
+                        <FormLabel>{t("tempPassword")}</FormLabel>
                         <FormControl>
                           <Input
                             placeholder="********"
@@ -384,7 +395,7 @@ export default function AdminSellersPage() {
                     variant="outline"
                     onClick={() => setIsDialogOpen(false)}
                   >
-                    إلغاء
+                    {tc("cancel")}
                   </Button>
                   <Button
                     type="submit"
@@ -398,9 +409,9 @@ export default function AdminSellersPage() {
                     {createMutation.isPending || updateMutation.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : editingSeller ? (
-                      "حفظ التعديلات"
+                      tc("saveEdits")
                     ) : (
-                      "إنشاء الحساب"
+                      t("createAccount")
                     )}
                   </Button>
                 </div>
@@ -414,7 +425,7 @@ export default function AdminSellersPage() {
       {selectedIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2">
           <span className="text-sm font-medium">
-            تم تحديد {selectedIds.length} بائع
+            {t("selected", { count: selectedIds.length })}
           </span>
 
           <div className="flex flex-wrap items-center gap-2 ms-auto">
@@ -425,14 +436,14 @@ export default function AdminSellersPage() {
               onClick={() => setBulkDeleteOpen(true)}
             >
               <Trash2 className="h-4 w-4 me-2" />
-              حذف المحدد
+              {tc("deleteSelected")}
             </Button>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setSelectedIds([])}
             >
-              إلغاء التحديد
+              {tc("clearSelection")}
             </Button>
           </div>
         </div>
@@ -445,7 +456,7 @@ export default function AdminSellersPage() {
               <TableHead className="w-12 text-center">
                 <input
                   type="checkbox"
-                  aria-label="تحديد جميع البائعين في الصفحة"
+                  aria-label={t("selectAll")}
                   checked={
                     sellers.length > 0 &&
                     sellers.every((seller) => selectedIds.includes(seller._id))
@@ -468,17 +479,17 @@ export default function AdminSellersPage() {
                   className="h-4 w-4 cursor-pointer accent-primary"
                 />
               </TableHead>
-              <TableHead className="text-right font-semibold">
-                اسم المتجر / البائع
+              <TableHead className="text-start font-semibold">
+                {t("storeName")}
               </TableHead>
-              <TableHead className="text-right font-semibold">
-                البريد الإلكتروني
+              <TableHead className="text-start font-semibold">
+                {tc("email")}
               </TableHead>
-              <TableHead className="text-right font-semibold">
-                تاريخ الانضمام
+              <TableHead className="text-start font-semibold">
+                {t("joinedAt")}
               </TableHead>
               <TableHead className="text-center font-semibold w-[80px]">
-                الإجراءات
+                {tc("actions")}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -490,7 +501,7 @@ export default function AdminSellersPage() {
                 <TableCell colSpan={5} className="h-64 text-center">
                   <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
                   <p className="text-sm text-muted-foreground mt-2">
-                    جاري تحميل البائعين...
+                    {t("loading")}
                   </p>
                 </TableCell>
               </TableRow>
@@ -500,7 +511,7 @@ export default function AdminSellersPage() {
                   colSpan={5}
                   className="h-64 text-center text-destructive"
                 >
-                  حدث خطأ أثناء جلب البيانات.
+                  {tc("loadError")}
                 </TableCell>
               </TableRow>
             ) : sellers.length > 0 ? (
@@ -512,7 +523,7 @@ export default function AdminSellersPage() {
                   <TableCell className="text-center align-middle">
                     <input
                       type="checkbox"
-                      aria-label={`تحديد ${seller.name}`}
+                      aria-label={tc("selectItem", { name: seller.name })}
                       checked={selectedIds.includes(seller._id)}
                       onChange={(e) => {
                         setSelectedIds((previous) =>
@@ -524,7 +535,7 @@ export default function AdminSellersPage() {
                       className="h-4 w-4 cursor-pointer accent-primary"
                     />
                   </TableCell>
-                  <TableCell className="font-medium text-right align-middle">
+                  <TableCell className="font-medium text-start align-middle">
                     <div className="flex items-center gap-3">
                       {seller.image ? (
                         <div className="relative h-10 w-10 rounded-full overflow-hidden border shrink-0">
@@ -547,17 +558,17 @@ export default function AdminSellersPage() {
                         )}
                         {seller.isActive === false && (
                           <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-                            معطّل
+                            {tc("disabledBadge")}
                           </span>
                         )}
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right align-middle text-muted-foreground">
+                  <TableCell className="text-start align-middle text-muted-foreground">
                     {seller.email}
                   </TableCell>
                   <TableCell
-                    className="text-right align-middle text-muted-foreground"
+                    className="text-start align-middle text-muted-foreground"
                     dir="ltr"
                   >
                     {formatDate(seller.createdAt)}
@@ -565,7 +576,7 @@ export default function AdminSellersPage() {
                   <TableCell className="text-center align-middle">
                     <DropdownMenu>
                       <DropdownMenuTrigger
-                        aria-label="الإجراءات"
+                        aria-label={tc("actions")}
                         className="inline-flex items-center justify-center h-8 w-8 rounded-md hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
                       >
                         <MoreHorizontal className="h-5 w-5" />
@@ -583,7 +594,7 @@ export default function AdminSellersPage() {
                               seller.isFeatured ? "fill-amber text-amber" : ""
                             }`}
                           />
-                          {seller.isFeatured ? "إزالة التمييز" : "تمييز البائع"}
+                          {seller.isFeatured ? tc("unfeature") : t("feature")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="cursor-pointer"
@@ -593,7 +604,7 @@ export default function AdminSellersPage() {
                           }}
                         >
                           <Edit className="me-2 h-4 w-4" />
-                          تعديل
+                          {tc("edit")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="cursor-pointer"
@@ -611,8 +622,8 @@ export default function AdminSellersPage() {
                             <Ban className="me-2 h-4 w-4" />
                           )}
                           {seller.isActive === false
-                            ? "تفعيل الحساب"
-                            : "تعطيل الحساب"}
+                            ? t("enableAccount")
+                            : t("disableAccount")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
@@ -620,7 +631,7 @@ export default function AdminSellersPage() {
                           disabled={deleteMutation.isPending}
                         >
                           <Trash2 className="me-2 h-4 w-4" />
-                          {deleteMutation.isPending ? "جاري الحذف..." : "حذف"}
+                          {deleteMutation.isPending ? tc("deleting") : tc("delete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -633,9 +644,9 @@ export default function AdminSellersPage() {
                   <div className="flex flex-col items-center justify-center text-muted-foreground">
                     <Store className="h-12 w-12 mb-4 text-secondary-foreground/50" />
                     <p className="text-lg font-medium text-foreground">
-                      لا يوجد بائعون حالياً
+                      {t("empty")}
                     </p>
-                    <p className="text-sm mt-1">ابدأ بإضافة أول بائع للمول.</p>
+                    <p className="text-sm mt-1">{t("emptyHint")}</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -658,7 +669,7 @@ export default function AdminSellersPage() {
           </Button>
 
           <span className="text-sm font-semibold px-4">
-            صفحة {currentPage} من {pagination.totalPages}
+            {tc("pageOf", { page: currentPage, pages: pagination.totalPages })}
           </span>
 
           <Button
@@ -679,10 +690,10 @@ export default function AdminSellersPage() {
         onOpenChange={(open) => {
           if (!open) setDeleteId(null);
         }}
-        title="حذف البائع"
-        description="هل أنت متأكد من حذف هذا البائع؟ سيتم حذف جميع منتجاته أيضاً."
-        confirmText="حذف"
-        cancelText="إلغاء"
+        title={t("deleteTitle")}
+        description={t("deleteDescription")}
+        confirmText={tc("delete")}
+        cancelText={tc("cancel")}
         loading={deleteMutation.isPending}
         onConfirm={() => {
           if (deleteId) {
@@ -697,10 +708,10 @@ export default function AdminSellersPage() {
       <ConfirmDialog
         open={bulkDeleteOpen}
         onOpenChange={setBulkDeleteOpen}
-        title="حذف البائعين المحددين"
-        description={`هل أنت متأكد من حذف ${selectedIds.length} بائع؟ سيتم حذف جميع منتجاتهم أيضاً. لا يمكن التراجع عن هذا الإجراء.`}
-        confirmText="حذف"
-        cancelText="إلغاء"
+        title={t("deleteManyTitle")}
+        description={t("deleteManyDescription", { count: selectedIds.length })}
+        confirmText={tc("delete")}
+        cancelText={tc("cancel")}
         loading={bulkDeleteMutation.isPending}
         onConfirm={() =>
           bulkDeleteMutation.mutate(selectedIds, {

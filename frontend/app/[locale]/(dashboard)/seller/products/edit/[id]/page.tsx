@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRef } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
@@ -12,6 +13,8 @@ import { makeSku } from "@/components/dashboard/VariantManager";
 import type { ProductValues } from "@/lib/validations/product";
 
 export default function EditProductPage() {
+  const t = useTranslations("Dashboard.productEdit");
+  const tc = useTranslations("Dashboard.common");
   const router = useRouter();
   const params = useParams();
   const id = params.id as string;
@@ -45,7 +48,7 @@ export default function EditProductPage() {
     queryClient.invalidateQueries({ queryKey: ["store-products"] });
     queryClient.invalidateQueries({ queryKey: ["product", id] });
 
-    toast.success("تم تحديث المنتج بنجاح!");
+    toast.success(t("updated"));
     router.push("/seller/products");
   };
 
@@ -63,7 +66,7 @@ export default function EditProductPage() {
     return (
       <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-muted-foreground">
         <PackageX className="h-12 w-12" />
-        <p>تعذر تحميل المنتج.</p>
+        <p>{t("loadError")}</p>
       </div>
     );
   }
@@ -115,9 +118,9 @@ export default function EditProductPage() {
     <ProductForm
       key={product._id}
       initialValues={initialValues}
-      title="تعديل المنتج"
-      subtitle="قم بتحديث تفاصيل المنتج أدناه."
-      submitLabel="حفظ التعديلات"
+      title={t("title")}
+      subtitle={t("subtitle")}
+      submitLabel={tc("saveEdits")}
       onSubmit={handleSubmit}
     />
   );

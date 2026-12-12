@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import Image from "next/image";
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -37,20 +38,23 @@ import {
   X,
 } from "lucide-react";
 
-const items = [
-  { title: "نظرة عامة", url: "/seller", icon: LayoutDashboard },
-  { title: "المنتجات", url: "/seller/products", icon: Package },
-  { title: "الطلبات", url: "/seller/orders", icon: ShoppingCart },
-  { title: "الإعدادات", url: "/seller/settings", icon: Settings },
-];
-
 export function AppSidebar() {
+  const t = useTranslations("Dashboard.shell");
+  const tc = useTranslations("Dashboard.common");
+  const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
   const { isMobile, setOpenMobile } = useSidebar();
   const pendingCount = usePendingOrdersCount();
+
+  const items = [
+    { title: tc("overview"), url: "/seller", icon: LayoutDashboard },
+    { title: tc("products"), url: "/seller/products", icon: Package },
+    { title: tc("orders"), url: "/seller/orders", icon: ShoppingCart },
+    { title: tc("settings"), url: "/seller/settings", icon: Settings },
+  ];
 
   const handleLogout = async () => {
     // Ends the session on the server too, and clears this screen at once
@@ -65,7 +69,7 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" side="right">
+    <Sidebar collapsible="icon" side={locale === "ar" ? "right" : "left"}>
       {/* Header: Logo & Mobile Close Button */}
       <SidebarHeader className="border-b border-border/50 p-2 group-data-[collapsible=icon]:p-0">
         <div className="flex items-center justify-between w-full group-data-[collapsible=icon]:justify-center gap-2">
@@ -84,12 +88,12 @@ export function AppSidebar() {
                 className="h-6 w-auto object-contain brightness-0 invert"
               />
             </div>
-            <div className="grid flex-1 text-right text-sm leading-tight group-data-[collapsible=icon]:hidden">
+            <div className="grid flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden">
               <span className="truncate font-bold text-lg text-primary">
                 Phoenix Mall
               </span>
               <span className="truncate text-xs text-muted-foreground">
-                لوحة تحكم البائع
+                {tc("sellerDashboard")}
               </span>
             </div>
           </Link>
@@ -99,7 +103,7 @@ export function AppSidebar() {
             <button
               onClick={() => setOpenMobile(false)}
               className="p-2 rounded-md hover:bg-secondary text-muted-foreground transition-colors shrink-0"
-              aria-label="Close menu"
+              aria-label={tc("close")}
             >
               <X className="h-5 w-5" />
             </button>
@@ -111,7 +115,7 @@ export function AppSidebar() {
       <SidebarContent className="px-2 py-4">
         <SidebarGroup>
           <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden text-sm mb-2 px-2">
-            إدارة المتجر
+            {t("storeManagement")}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
@@ -173,15 +177,15 @@ export function AppSidebar() {
                     {user?.name?.charAt(0).toUpperCase() || "S"}
                   </AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-right text-sm leading-tight group-data-[collapsible=icon]:hidden">
+                <div className="grid flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden">
                   <span className="truncate font-semibold">
-                    {user?.name || "البائع"}
+                    {user?.name || tc("seller")}
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
                     {user?.email}
                   </span>
                 </div>
-                <ChevronsUpDown className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden shrink-0" />
+                <ChevronsUpDown className="ms-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden shrink-0" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 className="min-w-56 rounded-lg"
@@ -194,7 +198,7 @@ export function AppSidebar() {
                   className="text-destructive cursor-pointer h-10 font-medium"
                 >
                   <LogOut className="me-2 h-4 w-4" />
-                  تسجيل الخروج
+                  {tc("logout")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,6 +9,8 @@ import ProductForm from "@/components/dashboard/ProductForm";
 import type { ProductValues } from "@/lib/validations/product";
 
 export default function NewProductPage() {
+  const t = useTranslations("Dashboard.productNew");
+  const tc = useTranslations("Dashboard.common");
   const router = useRouter();
   const queryClient = useQueryClient();
 
@@ -22,15 +25,15 @@ export default function NewProductPage() {
     queryClient.invalidateQueries({ queryKey: ["admin-products"] });
     queryClient.invalidateQueries({ queryKey: ["store-products"] });
 
-    toast.success("تم إضافة المنتج بنجاح!");
+    toast.success(t("created"));
     router.push("/seller/products");
   };
 
   return (
     <ProductForm
-      title="إضافة منتج جديد"
-      subtitle="أضف تفاصيل منتجك لبدء البيع."
-      submitLabel="حفظ المنتج"
+      title={tc("addProduct")}
+      subtitle={t("subtitle")}
+      submitLabel={t("submit")}
       onSubmit={handleSubmit}
     />
   );

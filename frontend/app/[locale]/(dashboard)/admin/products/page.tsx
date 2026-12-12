@@ -1,5 +1,7 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
+import { categoryName } from "@/lib/categories";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import {
@@ -78,6 +80,9 @@ interface Product {
 type DeleteTarget = { kind: "one"; id: string } | { kind: "selected" };
 
 export default function AdminProductsPage() {
+  const t = useTranslations("Dashboard.adminProducts");
+  const locale = useLocale();
+  const tc = useTranslations("Dashboard.common");
   const queryClient = useQueryClient();
   const [currentPage, setCurrentPage] = useState(1);
   const [searchInput, setSearchInput] = useState("");
@@ -138,10 +143,10 @@ export default function AdminProductsPage() {
       apiClient(`/products/${id}`, { method: "DELETE" }),
     onSuccess: () => {
       refreshProducts();
-      toast.success("تم حذف المنتج بنجاح");
+      toast.success(tc("productDeleted"));
     },
     onError: (error: any) =>
-      toast.error(error.message || "حدث خطأ أثناء الحذف"),
+      toast.error(error.message || tc("deleteError")),
   });
 
   // Delete the SELECTED products
@@ -155,11 +160,11 @@ export default function AdminProductsPage() {
       setSelectedIds([]);
       refreshProducts();
       toast.success(
-        localizeApiMessage(response.message) || "تم حذف المنتجات بنجاح"
+        localizeApiMessage(response.message) || tc("productsDeleted")
       );
     },
     onError: (error: any) =>
-      toast.error(error.message || "حدث خطأ أثناء حذف المنتجات"),
+      toast.error(error.message || tc("deleteProductsError")),
   });
 
   // Publish or move to draft
@@ -174,12 +179,12 @@ export default function AdminProductsPage() {
       refreshProducts();
       toast.success(
         input.status === "active"
-          ? "تم نشر المنتجات المحددة"
-          : "تم نقل المنتجات المحددة إلى المسودة"
+          ? tc("published")
+          : tc("movedToDraft")
       );
     },
     onError: (error: any) =>
-      toast.error(error.message || "حدث خطأ أثناء تحديث الحالة"),
+      toast.error(error.message || tc("statusError")),
   });
 
   const toggleFeaturedMutation = useMutation({
@@ -189,7 +194,7 @@ export default function AdminProductsPage() {
       queryClient.invalidateQueries({ queryKey: ["admin-products"] });
       queryClient.invalidateQueries({ queryKey: ["store-products"] });
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   const handlePageChange = (newPage: number) => {
@@ -213,21 +218,21 @@ export default function AdminProductsPage() {
     ? { title: "", description: "" }
     : deleteTarget.kind === "one"
     ? {
-        title: "حذف المنتج",
-        description: "هل أنت متأكد من حذف هذا المنتج؟ سيتم إخفاؤه من المنصة.",
+        title: tc("deleteProduct"),
+        description: t("deleteDescription"),
       }
     : {
-        title: "حذف المنتجات المحددة",
-        description: `هل أنت متأكد من حذف ${selectedIds.length} منتج؟ سيتم إخفاؤها من المنصة.`,
+        title: tc("deleteSelectedProducts"),
+        description: t("deleteManyDescription", { count: selectedIds.length }),
       };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">كل المنتجات</h1>
+          <h1 className="text-2xl font-bold">{tc("allProducts")}</h1>
           <p className="text-sm text-muted-foreground">
-            الإشراف على جميع منتجات المول وحذف أي منتج مخالف.
+            {t("subtitle")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -237,7 +242,7 @@ export default function AdminProductsPage() {
             onClick={() => setBulkDeleteMode("category")}
           >
             <Trash2 className="h-4 w-4 me-2" />
-            حذف تصنيف
+            {t("deleteCategoryProducts")}
           </Button>
           <Button
             variant="outline"
@@ -245,7 +250,7 @@ export default function AdminProductsPage() {
             onClick={() => setBulkDeleteMode("all")}
           >
             <Trash2 className="h-4 w-4 me-2" />
-            حذف الكل
+            {tc("deleteAll")}
           </Button>
         </div>
       </div>
@@ -253,12 +258,12 @@ export default function AdminProductsPage() {
       {/* Search and filters */}
       <div className="flex flex-col gap-3">
         <div className="relative w-full max-w-md">
-          <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="ابحث عن منتج أو بائع..."
+            placeholder={t("searchPlaceholder")}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="pr-10 h-10 bg-white"
+            className="ps-10 h-10 bg-white"
           />
         </div>
 
@@ -269,7 +274,7 @@ export default function AdminProductsPage() {
       {selectedIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2">
           <span className="text-sm font-medium">
-            تم تحديد {selectedIds.length} منتج
+            {tc("selectedProducts", { count: selectedIds.length })}
           </span>
 
           <div className="flex flex-wrap items-center gap-2 ms-auto">
@@ -285,7 +290,7 @@ export default function AdminProductsPage() {
               }
             >
               <Eye className="h-4 w-4 me-2" />
-              نشر
+              {tc("publish")}
             </Button>
             <Button
               variant="outline"
@@ -299,7 +304,7 @@ export default function AdminProductsPage() {
               }
             >
               <EyeOff className="h-4 w-4 me-2" />
-              نقل إلى مسودة
+              {tc("moveToDraft")}
             </Button>
             <Button
               variant="destructive"
@@ -308,14 +313,14 @@ export default function AdminProductsPage() {
               onClick={() => setDeleteTarget({ kind: "selected" })}
             >
               <Trash2 className="h-4 w-4 me-2" />
-              حذف المحدد
+              {tc("deleteSelected")}
             </Button>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setSelectedIds([])}
             >
-              إلغاء التحديد
+              {tc("clearSelection")}
             </Button>
           </div>
         </div>
@@ -329,7 +334,7 @@ export default function AdminProductsPage() {
               <TableHead className="w-12 text-center">
                 <input
                   type="checkbox"
-                  aria-label="تحديد جميع المنتجات في الصفحة"
+                  aria-label={tc("selectAllProducts")}
                   checked={
                     products.length > 0 &&
                     products.every((product) =>
@@ -354,15 +359,15 @@ export default function AdminProductsPage() {
                   className="h-4 w-4 cursor-pointer accent-primary"
                 />
               </TableHead>
-              <TableHead className="text-right font-semibold">المنتج</TableHead>
-              <TableHead className="text-right font-semibold">البائع</TableHead>
-              <TableHead className="text-right font-semibold">
-                التصنيف
+              <TableHead className="text-start font-semibold">{tc("product")}</TableHead>
+              <TableHead className="text-start font-semibold">{tc("seller")}</TableHead>
+              <TableHead className="text-start font-semibold">
+                {tc("category")}
               </TableHead>
-              <TableHead className="text-right font-semibold">السعر</TableHead>
-              <TableHead className="text-right font-semibold">الحالة</TableHead>
+              <TableHead className="text-start font-semibold">{tc("price")}</TableHead>
+              <TableHead className="text-start font-semibold">{tc("status")}</TableHead>
               <TableHead className="text-center font-semibold w-[80px]">
-                الإجراءات
+                {tc("actions")}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -374,7 +379,7 @@ export default function AdminProductsPage() {
                 <TableCell colSpan={7} className="h-64 text-center">
                   <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
                   <p className="text-sm text-muted-foreground mt-2">
-                    جاري تحميل المنتجات...
+                    {tc("loadingProducts")}
                   </p>
                 </TableCell>
               </TableRow>
@@ -384,7 +389,7 @@ export default function AdminProductsPage() {
                   colSpan={7}
                   className="h-64 text-center text-destructive"
                 >
-                  حدث خطأ أثناء جلب المنتجات. تأكد من تشغيل الخادم.
+                  {t("loadError")}
                 </TableCell>
               </TableRow>
             ) : products.length > 0 ? (
@@ -396,7 +401,7 @@ export default function AdminProductsPage() {
                   <TableCell className="text-center align-middle">
                     <input
                       type="checkbox"
-                      aria-label={`تحديد ${product.name}`}
+                      aria-label={tc("selectItem", { name: product.name })}
                       checked={selectedIds.includes(product._id)}
                       onChange={(e) => {
                         setSelectedIds((previous) =>
@@ -409,7 +414,7 @@ export default function AdminProductsPage() {
                     />
                   </TableCell>
 
-                  <TableCell className="font-medium align-middle text-right">
+                  <TableCell className="font-medium align-middle text-start">
                     <div className="flex items-center justify-start gap-3">
                       <div className="relative h-10 w-10 rounded-md bg-secondary flex items-center justify-center overflow-hidden border shrink-0">
                         {product.images?.[0] ? (
@@ -435,38 +440,38 @@ export default function AdminProductsPage() {
                     </div>
                   </TableCell>
 
-                  <TableCell className="align-middle text-right text-muted-foreground">
-                    {product.sellerId?.name || "غير معروف"}
+                  <TableCell className="align-middle text-start text-muted-foreground">
+                    {product.sellerId?.name || t("unknown")}
                   </TableCell>
 
-                  <TableCell className="align-middle text-right">
-                    {product.category?.name?.ar}
-                    {product.subCategory?.name?.ar && (
+                  <TableCell className="align-middle text-start">
+                    {product.category?.name && categoryName(product.category, locale)}
+                    {product.subCategory?.name && (
                       <span className="block text-xs text-muted-foreground">
-                        {product.subCategory.name.ar}
+                        {categoryName(product.subCategory, locale)}
                       </span>
                     )}
                   </TableCell>
 
-                  <TableCell className="align-middle text-right">
+                  <TableCell className="align-middle text-start">
                     <PriceTag
                       price={product.basePrice}
                       salePrice={product.discountedPrice}
-                      locale="ar"
+                      locale={locale}
                     />
                     {product.discountStatus === "scheduled" && (
                       <span className="mt-1 block text-xs text-amber">
-                        خصم مجدول
+                        {tc("discountScheduled")}
                       </span>
                     )}
                     {product.discountStatus === "expired" && (
                       <span className="mt-1 block text-xs text-muted-foreground">
-                        خصم منتهي
+                        {tc("discountExpired")}
                       </span>
                     )}
                   </TableCell>
 
-                  <TableCell className="align-middle text-right">
+                  <TableCell className="align-middle text-start">
                     <Badge
                       variant={
                         product.status === "active"
@@ -484,17 +489,17 @@ export default function AdminProductsPage() {
                       }
                     >
                       {product.status === "active"
-                        ? "نشط"
+                        ? tc("statusActive")
                         : product.status === "out_of_stock"
-                        ? "نفذ المخزون"
-                        : "مسودة"}
+                        ? tc("statusOutOfStock")
+                        : tc("statusDraft")}
                     </Badge>
                   </TableCell>
 
                   <TableCell className="text-center align-middle">
                     <DropdownMenu>
                       <DropdownMenuTrigger
-                        aria-label="الإجراءات"
+                        aria-label={tc("actions")}
                         className="inline-flex items-center justify-center h-8 w-8 rounded-md hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
                       >
                         <MoreHorizontal className="h-5 w-5" />
@@ -513,8 +518,8 @@ export default function AdminProductsPage() {
                             }`}
                           />
                           {product.isFeatured
-                            ? "إزالة التمييز"
-                            : "تمييز المنتج"}
+                            ? tc("unfeature")
+                            : t("feature")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
@@ -525,8 +530,8 @@ export default function AdminProductsPage() {
                         >
                           <Trash2 className="me-2 h-4 w-4" />
                           {deleteMutation.isPending
-                            ? "جاري الحذف..."
-                            : "حذف المنتج"}
+                            ? tc("deleting")
+                            : tc("deleteProduct")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -539,12 +544,12 @@ export default function AdminProductsPage() {
                   <div className="flex flex-col items-center justify-center text-muted-foreground">
                     <PackageX className="h-12 w-12 mb-4 text-secondary-foreground/50" />
                     <p className="text-lg font-medium text-foreground">
-                      لا توجد منتجات
+                      {tc("noProducts")}
                     </p>
                     <p className="text-sm mt-1">
                       {debouncedSearch || hasActiveFilters(filters)
-                        ? "لم يتم العثور على منتجات تطابق بحثك."
-                        : "لم يقم أي بائع بإضافة منتجات بعد."}
+                        ? tc("noProductsMatch")
+                        : t("emptyHint")}
                     </p>
                   </div>
                 </TableCell>
@@ -568,7 +573,7 @@ export default function AdminProductsPage() {
           </Button>
 
           <span className="text-sm font-semibold px-4">
-            صفحة {currentPage} من {pagination.totalPages}
+            {tc("pageOf", { page: currentPage, pages: pagination.totalPages })}
           </span>
 
           <Button
@@ -591,8 +596,8 @@ export default function AdminProductsPage() {
         }}
         title={deleteDialogText.title}
         description={deleteDialogText.description}
-        confirmText="حذف"
-        cancelText="إلغاء"
+        confirmText={tc("delete")}
+        cancelText={tc("cancel")}
         loading={deleteMutation.isPending || bulkDeleteMutation.isPending}
         onConfirm={confirmDelete}
       />

@@ -46,11 +46,3 @@ export function restrictCategoryTree(
 
 export const AUDIENCES = ["men", "women", "kids", "unisex"] as const;
 export type Audience = (typeof AUDIENCES)[number];
-
-// Arabic labels for the dashboards (the public site uses translations)
-export const AUDIENCE_LABELS_AR: Record<Audience, string> = {
-  men: "رجال",
-  women: "نساء",
-  kids: "أطفال",
-  unisex: "للجنسين",
-};

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRef } from "react";
 import { CalendarDays, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,6 +24,7 @@ const toDisplay = (value: string) => {
 // (mm/dd/yyyy in an English browser), whatever the page language is.
 // This shows DD/MM/YYYY itself and still opens the browser's own calendar.
 export default function DateFilterInput({ value, onChange, label }: Props) {
+  const tc = useTranslations("Dashboard.common");
   const inputRef = useRef<HTMLInputElement>(null);
   const display = toDisplay(value);
 
@@ -62,7 +64,7 @@ export default function DateFilterInput({ value, onChange, label }: Props) {
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label={`مسح ${label}`}
+          aria-label={tc("clearLabel", { label })}
           className="absolute end-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <X className="h-3.5 w-3.5" />

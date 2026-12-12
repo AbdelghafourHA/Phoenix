@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Plus, Trash2, X, Upload, Loader2 } from "lucide-react";
 import Image from "next/image";
@@ -73,6 +74,8 @@ export default function VariantManager({
   onImageUploaded,
   onImageRemoved,
 }: VariantManagerProps) {
+  const t = useTranslations("Dashboard.variants");
+  const tc = useTranslations("Dashboard.common");
   const [newOptionName, setNewOptionName] = useState("");
   // One input per option (they used to share a single value)
   const [valueInputs, setValueInputs] = useState<Record<string, string>>({});
@@ -106,7 +109,7 @@ export default function VariantManager({
     const total = validOptions.reduce((n, opt) => n * opt.values.length, 1);
     if (total > MAX_VARIANTS) {
       toast.error(
-        `هذه الخيارات تنتج ${total} نسخة، والحد الأقصى ${MAX_VARIANTS}`
+        t("tooManyVariants", { total, max: MAX_VARIANTS })
       );
       return false;
     }
@@ -156,7 +159,7 @@ export default function VariantManager({
     const name = newOptionName.trim();
     if (!name) return;
     if (options.some((o) => sameText(o.name, name))) {
-      toast.error("هذا الخيار موجود بالفعل");
+      toast.error(t("optionExists"));
       return;
     }
     onChange([...options, { name, values: [] }], variants);
@@ -170,7 +173,7 @@ export default function VariantManager({
 
     const option = options.find((o) => o.name === optionName);
     if (option?.values.some((v) => sameText(v, value))) {
-      toast.error("هذه القيمة موجودة بالفعل");
+      toast.error(t("valueExists"));
       return;
     }
 
@@ -227,7 +230,7 @@ export default function VariantManager({
     e.target.value = ""; // allow choosing the same file again
     if (!file) return;
 
-    const problem = validateImageFile(file);
+    const problem = validateImageFile(file, tc);
     if (problem) {
       toast.error(problem);
       return;
@@ -240,7 +243,7 @@ export default function VariantManager({
       const currentImages = variants[index].images || [];
       updateVariant(index, "images", [...currentImages, url]);
     } catch (error: any) {
-      toast.error(error.message || "فشل رفع الصورة");
+      toast.error(error.message || tc("uploadFailed"));
     } finally {
       setUploadingIndex(null);
     }
@@ -260,10 +263,9 @@ export default function VariantManager({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>خيارات المنتج (اختيارية)</CardTitle>
+        <CardTitle>{t("optionsTitle")}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          إذا كان لمنتجك ألوان أو مقاسات أضفها هنا. وإذا كان منتجاً واحداً
-          بسيطاً فاترك الخيارات فارغة وحدد المخزون فقط.
+          {t("optionsHint")}
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -271,11 +273,11 @@ export default function VariantManager({
         <div className="flex items-end gap-2">
           <div className="flex-1">
             <Label htmlFor="new-option-name">
-              اسم الخيار (مثال: اللون، المقاس)
+              {t("optionName")}
             </Label>
             <Input
               id="new-option-name"
-              placeholder="أدخل اسم الخيار..."
+              placeholder={t("optionNamePlaceholder")}
               value={newOptionName}
               onChange={(e) => setNewOptionName(e.target.value)}
               onKeyDown={(e) => {
@@ -292,7 +294,7 @@ export default function VariantManager({
             onClick={addOption}
             className="bg-secondary text-foreground hover:bg-secondary/80"
           >
-            إضافة خيار
+            {t("addOption")}
           </Button>
         </div>
 
@@ -311,7 +313,7 @@ export default function VariantManager({
                 onClick={() => removeOption(option.name)}
                 className="text-destructive h-8"
               >
-                <Trash2 className="h-4 w-4 me-1" /> حذف الخيار
+                <Trash2 className="h-4 w-4 me-1" /> {t("removeOption")}
               </Button>
             </div>
 
@@ -325,7 +327,7 @@ export default function VariantManager({
                   {val}
                   <button
                     type="button"
-                    aria-label={`حذف ${val}`}
+                    aria-label={tc("deleteItem", { name: val })}
                     onClick={() => removeValue(option.name, val)}
                     className="text-muted-foreground hover:text-destructive"
                   >
@@ -337,8 +339,8 @@ export default function VariantManager({
 
             <div className="flex gap-2 max-w-sm">
               <Input
-                placeholder="أضف قيمة (ثم Enter)..."
-                aria-label={`قيمة جديدة لخيار ${option.name}`}
+                placeholder={t("valuePlaceholder")}
+                aria-label={t("newValueLabel", { option: option.name })}
                 value={valueInputs[option.name] ?? ""}
                 onChange={(e) =>
                   setValueInputs((prev) => ({
@@ -356,7 +358,7 @@ export default function VariantManager({
               <Button
                 type="button"
                 size="sm"
-                aria-label="إضافة القيمة"
+                aria-label={t("addValue")}
                 onClick={() => addValueToOption(option.name)}
               >
                 <Plus className="h-4 w-4" />
@@ -369,10 +371,10 @@ export default function VariantManager({
         {!hasValidOptions && (
           <div className="border-2 border-dashed rounded-lg p-4 space-y-2">
             <p className="text-sm text-muted-foreground">
-              منتج بسيط بدون خيارات. سيُباع بالسعر الأساسي.
+              {t("simpleProduct")}
             </p>
             <div className="max-w-[200px]">
-              <Label htmlFor="simple-stock">المخزون</Label>
+              <Label htmlFor="simple-stock">{tc("stock")}</Label>
               <Input
                 id="simple-stock"
                 type="number"
@@ -394,7 +396,7 @@ export default function VariantManager({
         {hasValidOptions && variants.length > 0 && (
           <div className="mt-8">
             <h3 className="font-semibold text-lg mb-4">
-              جدول المتغيرات (الأسعار والمخزون)
+              {t("variantsTable")}
             </h3>
             <div className="border border-border rounded-lg overflow-x-auto">
               <Table>
@@ -404,9 +406,9 @@ export default function VariantManager({
                       <TableHead key={opt.name}>{opt.name}</TableHead>
                     ))}
                     <TableHead>SKU</TableHead>
-                    <TableHead>السعر</TableHead>
-                    <TableHead>المخزون</TableHead>
-                    <TableHead className="text-center">الصورة</TableHead>
+                    <TableHead>{tc("price")}</TableHead>
+                    <TableHead>{tc("stock")}</TableHead>
+                    <TableHead className="text-center">{t("image")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -424,7 +426,7 @@ export default function VariantManager({
                         <Input
                           type="number"
                           min={1}
-                          aria-label="السعر"
+                          aria-label={tc("price")}
                           className="w-24 h-8"
                           value={variant.price || ""}
                           onChange={(e) =>
@@ -441,7 +443,7 @@ export default function VariantManager({
                           type="number"
                           min={0}
                           step={1}
-                          aria-label="المخزون"
+                          aria-label={tc("stock")}
                           className="w-20 h-8"
                           value={variant.stock || ""}
                           onChange={(e) =>
@@ -472,7 +474,7 @@ export default function VariantManager({
                               />
                               <button
                                 type="button"
-                                aria-label="حذف الصورة"
+                                aria-label={t("removeVariantImage")}
                                 onClick={() => removeImage(index, img)}
                                 className="absolute inset-0 bg-black/50 text-white flex items-center justify-center opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity"
                               >
@@ -492,7 +494,7 @@ export default function VariantManager({
                               <input
                                 type="file"
                                 accept={IMAGE_ACCEPT}
-                                aria-label="رفع صورة للمتغير"
+                                aria-label={t("uploadVariantImage")}
                                 className="sr-only"
                                 onChange={(e) => handleImageUpload(e, index)}
                                 disabled={uploadingIndex !== null}

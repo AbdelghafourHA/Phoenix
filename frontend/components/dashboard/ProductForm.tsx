@@ -1,16 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { useMemo, useRef, useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Loader2, Upload, X } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
-import { productSchema, ProductValues } from "@/lib/validations/product";
+import { makeProductSchema, ProductValues } from "@/lib/validations/product";
 import {
   AUDIENCES,
-  AUDIENCE_LABELS_AR,
+  categoryName,
   type CategoryNode,
 } from "@/lib/categories";
 import { useQuery } from "@tanstack/react-query";
@@ -53,27 +54,9 @@ const MAX_IMAGES = 5;
 
 // The description has one tab per language (Arabic is required)
 const DESCRIPTION_TABS = [
-  {
-    lang: "ar",
-    label: "العربية",
-    required: true,
-    dir: "rtl",
-    placeholder: "وصف تفصيلي للمنتج...",
-  },
-  {
-    lang: "fr",
-    label: "Français",
-    required: false,
-    dir: "ltr",
-    placeholder: "Description détaillée (facultatif)",
-  },
-  {
-    lang: "en",
-    label: "English",
-    required: false,
-    dir: "ltr",
-    placeholder: "Detailed description (optional)",
-  },
+  { lang: "ar", required: true, dir: "rtl" },
+  { lang: "fr", required: false, dir: "ltr" },
+  { lang: "en", required: false, dir: "ltr" },
 ] as const;
 
 const emptyValues = (): ProductValues => ({
@@ -151,6 +134,21 @@ export default function ProductForm({
   submitLabel,
   onSubmit,
 }: ProductFormProps) {
+  const t = useTranslations("Dashboard.productForm");
+  const tc = useTranslations("Dashboard.common");
+  const tAudience = useTranslations("Products.audience");
+  const locale = useLocale();
+
+  const tabLabels = {
+    ar: t("arabic"),
+    fr: t("french"),
+    en: t("english"),
+  } as const;
+  const tabPlaceholders = {
+    ar: t("descriptionPlaceholder"),
+    fr: t("descriptionOptional"),
+    en: t("descriptionOptional"),
+  } as const;
   const router = useRouter();
   const [isUploading, setIsUploading] = useState(false);
   const [defaults] = useState(() => initialValues ?? emptyValues());
@@ -158,6 +156,9 @@ export default function ProductForm({
   // Images uploaded during THIS visit and not saved yet.
   // If the user removes them or cancels, we delete them from Cloudinary.
   const sessionUploads = useRef<Set<string>>(new Set());
+
+  const tv = useTranslations("Dashboard.productValidation");
+  const productSchema = useMemo(() => makeProductSchema(tv), [tv]);
 
   const form = useForm<ProductValues>({
     resolver: zodResolver(productSchema),
@@ -196,21 +197,21 @@ export default function ProductForm({
   // Items for the selects. If the product's current category was hidden later,
   // keep it in the list so the form can still show it.
   const categoryItems = [
-    ...categoryTree.map((c) => ({ value: c._id, label: c.name.ar })),
+    ...categoryTree.map((c) => ({ value: c._id, label: categoryName(c, locale) })),
     ...(categoriesData && selectedCategoryId && !selectedMain
-      ? [{ value: selectedCategoryId, label: "تصنيف مخفي" }]
+      ? [{ value: selectedCategoryId, label: t("hiddenCategory") }]
       : []),
   ];
   const subCategoryItems = [
-    ...subCategories.map((c) => ({ value: c._id, label: c.name.ar })),
+    ...subCategories.map((c) => ({ value: c._id, label: categoryName(c, locale) })),
     ...(selectedSubCategoryId &&
     !subCategories.some((c) => c._id === selectedSubCategoryId)
-      ? [{ value: selectedSubCategoryId, label: "تصنيف فرعي مخفي" }]
+      ? [{ value: selectedSubCategoryId, label: t("hiddenSubCategory") }]
       : []),
   ];
   const audienceItems = [
-    { value: "none", label: "غير محدد" },
-    ...AUDIENCES.map((a) => ({ value: a, label: AUDIENCE_LABELS_AR[a] })),
+    { value: "none", label: tc("notSpecified") },
+    ...AUDIENCES.map((a) => ({ value: a, label: tAudience(a) })),
   ];
 
   const trackUpload = (url: string) => {
@@ -239,13 +240,13 @@ export default function ProductForm({
     if (slots <= 0) return;
     if (files.length > slots) {
       toast.warning(
-        `يمكنك إضافة ${slots} صور فقط (الحد الأقصى ${MAX_IMAGES}).`
+        t("imageSlots", { slots, max: MAX_IMAGES })
       );
     }
 
     const valid: File[] = [];
     for (const file of files.slice(0, slots)) {
-      const problem = validateImageFile(file);
+      const problem = validateImageFile(file, tc);
       if (problem) toast.error(problem);
       else valid.push(file);
     }
@@ -259,7 +260,7 @@ export default function ProductForm({
         trackUpload(url);
         uploaded.push(url);
       } catch (error: any) {
-        toast.error(`${file.name}: ${error.message || "فشل رفع الصورة"}`);
+        toast.error(`${file.name}: ${error.message || tc("uploadFailed")}`);
       }
     }
     if (uploaded.length > 0) {
@@ -285,8 +286,8 @@ export default function ProductForm({
     // A main category that has sub-categories needs one of them
     const main = categoryTree.find((c) => c._id === values.category);
     if (main && (main.children?.length ?? 0) > 0 && !values.subCategory) {
-      form.setError("subCategory", { message: "اختر تصنيفاً فرعياً" });
-      toast.error("اختر تصنيفاً فرعياً");
+      form.setError("subCategory", { message: t("chooseSub") });
+      toast.error(t("chooseSub"));
       return;
     }
 
@@ -295,14 +296,14 @@ export default function ProductForm({
       // Saved: these images now belong to the product, keep them
       sessionUploads.current.clear();
     } catch (error: any) {
-      toast.error(error.message || "حدث خطأ أثناء حفظ المنتج");
+      toast.error(error.message || t("saveError"));
     }
   };
 
   const handleInvalid = (errors: FieldErrors<ProductValues>) => {
     // Show the description tab that has the problem
     if (errors.description?.ar) setDescLang("ar");
-    toast.error(firstErrorMessage(errors) || "يرجى مراجعة الحقول المطلوبة");
+    toast.error(firstErrorMessage(errors) || t("reviewFields"));
   };
 
   return (
@@ -313,7 +314,7 @@ export default function ProductForm({
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="رجوع"
+          aria-label={t("back")}
           onClick={cleanupAndLeave}
         >
           <ArrowRight className="h-5 w-5" />
@@ -332,8 +333,8 @@ export default function ProductForm({
           {/* Card 1: Basic Info */}
           <Card>
             <CardHeader>
-              <CardTitle>المعلومات الأساسية</CardTitle>
-              <CardDescription>اسم المنتج، وصفه، وتصنيفه.</CardDescription>
+              <CardTitle>{t("basicInfo")}</CardTitle>
+              <CardDescription>{t("basicHint")}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <AiProductWriter form={form} categoryTree={categoryTree} />
@@ -343,9 +344,9 @@ export default function ProductForm({
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>اسم المنتج</FormLabel>
+                    <FormLabel>{tc("productName")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="مثال: تيشيرت قطني رجالي" {...field} />
+                      <Input placeholder={t("namePlaceholder")} {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -353,12 +354,12 @@ export default function ProductForm({
               />
 
               <div className="space-y-2">
-                <span className="text-sm font-medium leading-none">الوصف</span>
+                <span className="text-sm font-medium leading-none">{t("description")}</span>
 
                 <div
                   className="flex flex-wrap gap-2"
                   role="tablist"
-                  aria-label="لغة الوصف"
+                  aria-label={t("descriptionLanguage")}
                 >
                   {DESCRIPTION_TABS.map((tab) => {
                     const active = descLang === tab.lang;
@@ -377,7 +378,7 @@ export default function ProductForm({
                         onClick={() => setDescLang(tab.lang)}
                         className="gap-2"
                       >
-                        {tab.label}
+                        {tabLabels[tab.lang]}
                         {tab.required && " *"}
                         {hasError ? (
                           <span
@@ -411,9 +412,9 @@ export default function ProductForm({
                         <FormItem>
                           <FormControl>
                             <Textarea
-                              aria-label={`الوصف (${tab.label})`}
+                              aria-label={t("descriptionLabel", { language: tabLabels[tab.lang] })}
                               dir={tab.dir}
-                              placeholder={tab.placeholder}
+                              placeholder={tabPlaceholders[tab.lang]}
                               className="min-h-[120px]"
                               {...field}
                             />
@@ -426,8 +427,7 @@ export default function ProductForm({
                 ))}
 
                 <p className="text-xs text-muted-foreground">
-                  الوصف بالعربية إجباري. الفرنسية والإنجليزية اختياريتان، وإن
-                  تُركتا فارغتين يظهر الوصف العربي للزبائن.
+                  {t("descriptionHint")}
                 </p>
               </div>
 
@@ -437,7 +437,7 @@ export default function ProductForm({
                   name="category"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>التصنيف</FormLabel>
+                      <FormLabel>{tc("category")}</FormLabel>
                       <Select
                         items={categoryItems}
                         value={field.value}
@@ -449,7 +449,7 @@ export default function ProductForm({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="اختر تصنيفاً" />
+                            <SelectValue placeholder={tc("chooseCategory")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -471,7 +471,7 @@ export default function ProductForm({
                     name="subCategory"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>التصنيف الفرعي</FormLabel>
+                        <FormLabel>{t("subCategory")}</FormLabel>
                         <Select
                           items={subCategoryItems}
                           value={field.value}
@@ -479,7 +479,7 @@ export default function ProductForm({
                         >
                           <FormControl>
                             <SelectTrigger>
-                              <SelectValue placeholder="اختر تصنيفاً فرعياً" />
+                              <SelectValue placeholder={t("chooseSub")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -501,7 +501,7 @@ export default function ProductForm({
                   name="audience"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>الفئة المستهدفة (اختياري)</FormLabel>
+                      <FormLabel>{t("audience")}</FormLabel>
                       <Select
                         items={audienceItems}
                         value={field.value ?? "none"}
@@ -511,7 +511,7 @@ export default function ProductForm({
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="غير محدد" />
+                            <SelectValue placeholder={tc("notSpecified")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -532,10 +532,10 @@ export default function ProductForm({
                   name="brand"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>العلامة التجارية (اختياري)</FormLabel>
+                      <FormLabel>{t("brand")}</FormLabel>
                       <FormControl>
                         <Input
-                          placeholder="مثال: Nike"
+                          placeholder={t("brandPlaceholder")}
                           maxLength={60}
                           list="brand-suggestions"
                           autoComplete="off"
@@ -557,7 +557,7 @@ export default function ProductForm({
                   name="basePrice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>السعر الأساسي (DZD)</FormLabel>
+                      <FormLabel>{t("basePrice")}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -584,24 +584,23 @@ export default function ProductForm({
                   name="status"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>حالة المنتج</FormLabel>
+                      <FormLabel>{t("productStatus")}</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         value={field.value}
                       >
                         <FormControl>
                           <SelectTrigger>
-                            <SelectValue placeholder="اختر الحالة" />
+                            <SelectValue placeholder={t("chooseStatus")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="active">نشط (منشور)</SelectItem>
-                          <SelectItem value="draft">مسودة (مخفي)</SelectItem>
+                          <SelectItem value="active">{t("statusActive")}</SelectItem>
+                          <SelectItem value="draft">{t("statusDraft")}</SelectItem>
                         </SelectContent>
                       </Select>
                       <p className="text-xs text-muted-foreground">
-                        إذا أصبح مخزون جميع الخيارات 0 يتحول المنتج تلقائياً إلى
-                        «نفذ المخزون»، ويعود نشطاً عند إضافة مخزون.
+                        {t("statusHint")}
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -614,10 +613,9 @@ export default function ProductForm({
           {/* Card 2: Images */}
           <Card>
             <CardHeader>
-              <CardTitle>صور المنتج</CardTitle>
+              <CardTitle>{t("images")}</CardTitle>
               <CardDescription>
-                أضف صوراً واضحة للمنتج (الحد الأقصى {MAX_IMAGES} صور، 5MB لكل
-                صورة). يمكنك اختيار عدة صور دفعة واحدة.
+                {t("imagesHint", { max: MAX_IMAGES })}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -629,16 +627,16 @@ export default function ProductForm({
                   >
                     <Image
                       src={img}
-                      alt={`صورة المنتج ${index + 1}`}
+                      alt={t("imageAlt", { number: index + 1 })}
                       fill
                       sizes="96px"
                       className="object-cover"
                     />
                     <button
                       type="button"
-                      aria-label={`حذف الصورة ${index + 1}`}
+                      aria-label={t("removeImage", { number: index + 1 })}
                       onClick={() => removeImage(index)}
-                      className="absolute top-1 right-1 bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity"
+                      className="absolute top-1 start-1 bg-black/60 text-white rounded-full p-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 transition-opacity"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -653,7 +651,7 @@ export default function ProductForm({
                       <>
                         <Upload className="h-6 w-6 text-muted-foreground mb-1" />
                         <span className="text-[10px] text-muted-foreground">
-                          رفع صور
+                          {t("upload")}
                         </span>
                       </>
                     )}
@@ -661,7 +659,7 @@ export default function ProductForm({
                       type="file"
                       accept={IMAGE_ACCEPT}
                       multiple
-                      aria-label="رفع صور المنتج"
+                      aria-label={t("uploadLabel")}
                       className="sr-only"
                       onChange={handleImageUpload}
                       disabled={isUploading}
@@ -691,7 +689,7 @@ export default function ProductForm({
           {/* Submit */}
           <div className="flex justify-end gap-4">
             <Button type="button" variant="outline" onClick={cleanupAndLeave}>
-              إلغاء
+              {tc("cancel")}
             </Button>
             <Button
               type="submit"

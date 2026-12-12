@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import {
   Users,
@@ -41,9 +42,6 @@ import ConfirmDialog from "@/components/shared/ConfirmDialog";
 import { localizeApiMessage } from "@/lib/api-messages";
 import { formatDate } from "@/lib/format";
 
-// For "delete all" the admin must type this word first
-const CONFIRM_WORD = "حذف";
-
 interface Customer {
   _id: string;
   name: string;
@@ -53,6 +51,10 @@ interface Customer {
 }
 
 export default function AdminCustomersPage() {
+  const t = useTranslations("Dashboard.customers");
+  const tc = useTranslations("Dashboard.common");
+  // For "delete all" the admin must type this word first
+  const CONFIRM_WORD = tc("delete");
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -100,9 +102,9 @@ export default function AdminCustomersPage() {
     onSuccess: () => {
       setSelectedIds([]);
       refresh();
-      toast.success("تم حذف الزبون بنجاح");
+      toast.success(t("deleted"));
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   const toggleActiveMutation = useMutation({
@@ -114,10 +116,10 @@ export default function AdminCustomersPage() {
     onSuccess: (_response, variables) => {
       refresh();
       toast.success(
-        variables.isActive ? "تم تفعيل حساب الزبون" : "تم تعطيل حساب الزبون"
+        variables.isActive ? t("enabled") : t("disabled")
       );
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   const bulkDeleteMutation = useMutation({
@@ -130,10 +132,10 @@ export default function AdminCustomersPage() {
       setSelectedIds([]);
       setCurrentPage(1);
       refresh();
-      toast.success(localizeApiMessage(response.message) || "تم الحذف بنجاح");
+      toast.success(localizeApiMessage(response.message) || t("deletedMany"));
     },
     onError: (error: any) =>
-      toast.error(error.message || "حدث خطأ أثناء حذف الزبائن"),
+      toast.error(error.message || t("deleteManyError")),
   });
 
   const handlePageChange = (newPage: number) => {
@@ -152,10 +154,9 @@ export default function AdminCustomersPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">إدارة الزبائن</h1>
+          <h1 className="text-2xl font-bold">{tc("manageCustomers")}</h1>
           <p className="text-sm text-muted-foreground">
-            الزبائن يسجّلون حساباتهم بأنفسهم. من هنا تتابعهم وتحذف الحسابات عند
-            الحاجة.
+            {t("subtitle")}
           </p>
         </div>
 
@@ -166,7 +167,7 @@ export default function AdminCustomersPage() {
           className="h-10 border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="me-2 h-4 w-4" />
-          حذف جميع الزبائن
+          {t("deleteAll")}
         </Button>
       </div>
 
@@ -177,7 +178,7 @@ export default function AdminCustomersPage() {
             <Users className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs text-muted-foreground">إجمالي الزبائن</p>
+            <p className="text-xs text-muted-foreground">{t("total")}</p>
             <p className="text-xl font-bold leading-none">{totalCustomers}</p>
           </div>
         </div>
@@ -191,8 +192,8 @@ export default function AdminCustomersPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="ابحث بالاسم أو البريد..."
-            aria-label="ابحث بالاسم أو البريد"
+            placeholder={t("searchPlaceholder")}
+            aria-label={t("searchLabel")}
             className="h-11 ps-9"
           />
         </div>
@@ -202,7 +203,7 @@ export default function AdminCustomersPage() {
       {selectedIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2">
           <span className="text-sm font-medium">
-            تم تحديد {selectedIds.length} زبون
+            {t("selected", { count: selectedIds.length })}
           </span>
 
           <div className="flex flex-wrap items-center gap-2 ms-auto">
@@ -213,14 +214,14 @@ export default function AdminCustomersPage() {
               onClick={() => setBulkDeleteOpen(true)}
             >
               <Trash2 className="h-4 w-4 me-2" />
-              حذف المحدد
+              {tc("deleteSelected")}
             </Button>
             <Button
               variant="ghost"
               size="sm"
               onClick={() => setSelectedIds([])}
             >
-              إلغاء التحديد
+              {tc("clearSelection")}
             </Button>
           </div>
         </div>
@@ -233,7 +234,7 @@ export default function AdminCustomersPage() {
               <TableHead className="w-12 text-center">
                 <input
                   type="checkbox"
-                  aria-label="تحديد جميع الزبائن في الصفحة"
+                  aria-label={t("selectAll")}
                   checked={
                     customers.length > 0 &&
                     customers.every((c) => selectedIds.includes(c._id))
@@ -253,15 +254,15 @@ export default function AdminCustomersPage() {
                   className="h-4 w-4 cursor-pointer accent-primary"
                 />
               </TableHead>
-              <TableHead className="text-right font-semibold">الاسم</TableHead>
-              <TableHead className="text-right font-semibold">
-                البريد الإلكتروني
+              <TableHead className="text-start font-semibold">{tc("name")}</TableHead>
+              <TableHead className="text-start font-semibold">
+                {tc("email")}
               </TableHead>
-              <TableHead className="text-right font-semibold">
-                تاريخ التسجيل
+              <TableHead className="text-start font-semibold">
+                {t("registeredAt")}
               </TableHead>
               <TableHead className="text-center font-semibold w-[110px]">
-                الإجراءات
+                {tc("actions")}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -273,7 +274,7 @@ export default function AdminCustomersPage() {
                 <TableCell colSpan={5} className="h-64 text-center">
                   <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
                   <p className="text-sm text-muted-foreground mt-2">
-                    جاري تحميل الزبائن...
+                    {t("loading")}
                   </p>
                 </TableCell>
               </TableRow>
@@ -283,7 +284,7 @@ export default function AdminCustomersPage() {
                   colSpan={5}
                   className="h-64 text-center text-destructive"
                 >
-                  حدث خطأ أثناء جلب البيانات.
+                  {tc("loadError")}
                 </TableCell>
               </TableRow>
             ) : customers.length > 0 ? (
@@ -295,7 +296,7 @@ export default function AdminCustomersPage() {
                   <TableCell className="text-center align-middle">
                     <input
                       type="checkbox"
-                      aria-label={`تحديد ${customer.name}`}
+                      aria-label={tc("selectItem", { name: customer.name })}
                       checked={selectedIds.includes(customer._id)}
                       onChange={(e) => {
                         setSelectedIds((previous) =>
@@ -307,7 +308,7 @@ export default function AdminCustomersPage() {
                       className="h-4 w-4 cursor-pointer accent-primary"
                     />
                   </TableCell>
-                  <TableCell className="font-medium text-right align-middle">
+                  <TableCell className="font-medium text-start align-middle">
                     <div className="flex items-center gap-3">
                       <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold shrink-0">
                         {customer.name.charAt(0).toUpperCase()}
@@ -315,16 +316,16 @@ export default function AdminCustomersPage() {
                       {customer.name}
                       {customer.isActive === false && (
                         <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-                          معطّل
+                          {tc("disabledBadge")}
                         </span>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right align-middle text-muted-foreground">
+                  <TableCell className="text-start align-middle text-muted-foreground">
                     {customer.email}
                   </TableCell>
                   <TableCell
-                    className="text-right align-middle text-muted-foreground"
+                    className="text-start align-middle text-muted-foreground"
                     dir="ltr"
                   >
                     {formatDate(customer.createdAt)}
@@ -335,8 +336,8 @@ export default function AdminCustomersPage() {
                       size="icon"
                       aria-label={
                         customer.isActive === false
-                          ? `تفعيل ${customer.name}`
-                          : `تعطيل ${customer.name}`
+                          ? t("enableLabel", { name: customer.name })
+                          : t("disableLabel", { name: customer.name })
                       }
                       onClick={() =>
                         toggleActiveMutation.mutate({
@@ -356,7 +357,7 @@ export default function AdminCustomersPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label={`حذف ${customer.name}`}
+                      aria-label={tc("deleteItem", { name: customer.name })}
                       onClick={() => setDeleteId(customer._id)}
                       disabled={deleteMutation.isPending}
                       className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -373,13 +374,13 @@ export default function AdminCustomersPage() {
                     <Users className="h-12 w-12 mb-4 text-secondary-foreground/50" />
                     <p className="text-lg font-medium text-foreground">
                       {debouncedSearch
-                        ? "لا توجد نتائج مطابقة"
-                        : "لا يوجد زبائن حالياً"}
+                        ? t("noMatches")
+                        : t("empty")}
                     </p>
                     <p className="text-sm mt-1">
                       {debouncedSearch
-                        ? "جرّب اسماً أو بريداً آخر."
-                        : "سيظهر هنا كل من يسجّل حساباً في المتجر."}
+                        ? t("tryOther")
+                        : t("emptyHint")}
                     </p>
                   </div>
                 </TableCell>
@@ -403,7 +404,7 @@ export default function AdminCustomersPage() {
           </Button>
 
           <span className="text-sm font-semibold px-4">
-            صفحة {currentPage} من {pagination.totalPages}
+            {tc("pageOf", { page: currentPage, pages: pagination.totalPages })}
           </span>
 
           <Button
@@ -424,10 +425,10 @@ export default function AdminCustomersPage() {
         onOpenChange={(open) => {
           if (!open) setDeleteId(null);
         }}
-        title="حذف الزبون"
-        description="هل أنت متأكد من حذف حساب هذا الزبون؟ لا يمكن التراجع عن هذا الإجراء."
-        confirmText="حذف"
-        cancelText="إلغاء"
+        title={t("deleteTitle")}
+        description={t("deleteDescription")}
+        confirmText={tc("delete")}
+        cancelText={tc("cancel")}
         loading={deleteMutation.isPending}
         onConfirm={() => {
           if (deleteId) {
@@ -442,10 +443,10 @@ export default function AdminCustomersPage() {
       <ConfirmDialog
         open={bulkDeleteOpen}
         onOpenChange={setBulkDeleteOpen}
-        title="حذف الزبائن المحددين"
-        description={`هل أنت متأكد من حذف ${selectedIds.length} زبون؟ لا يمكن التراجع عن هذا الإجراء.`}
-        confirmText="حذف"
-        cancelText="إلغاء"
+        title={t("deleteManyTitle")}
+        description={t("deleteManyDescription", { count: selectedIds.length })}
+        confirmText={tc("delete")}
+        cancelText={tc("cancel")}
         loading={bulkDeleteMutation.isPending}
         onConfirm={() =>
           bulkDeleteMutation.mutate(
@@ -464,11 +465,9 @@ export default function AdminCustomersPage() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>حذف جميع الزبائن</DialogTitle>
+            <DialogTitle>{t("deleteAll")}</DialogTitle>
             <DialogDescription>
-              سيتم حذف حسابات الزبائن ({totalCustomers}) نهائياً ولا يمكن
-              التراجع عن ذلك. الزبائن الذين لديهم طلبات لن يُحذفوا (عطّل
-              حساباتهم بدلاً من ذلك). للتأكيد اكتب «{CONFIRM_WORD}» أدناه.
+              {t("deleteAllDescription", { total: totalCustomers, word: CONFIRM_WORD })}
             </DialogDescription>
           </DialogHeader>
 
@@ -476,7 +475,7 @@ export default function AdminCustomersPage() {
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
             placeholder={CONFIRM_WORD}
-            aria-label="اكتب كلمة التأكيد"
+            aria-label={t("confirmWordLabel")}
             autoComplete="off"
           />
 
@@ -486,12 +485,12 @@ export default function AdminCustomersPage() {
               onClick={closeDeleteAll}
               disabled={bulkDeleteMutation.isPending}
             >
-              إلغاء
+              {tc("cancel")}
             </Button>
             <Button
               variant="destructive"
               disabled={
-                typed.trim() !== CONFIRM_WORD || bulkDeleteMutation.isPending
+                typed.trim().toLowerCase() !== CONFIRM_WORD.toLowerCase() || bulkDeleteMutation.isPending
               }
               onClick={() =>
                 bulkDeleteMutation.mutate(
@@ -508,7 +507,7 @@ export default function AdminCustomersPage() {
               {bulkDeleteMutation.isPending && (
                 <Loader2 className="h-4 w-4 animate-spin" />
               )}
-              حذف الجميع
+              {t("deleteEveryone")}
             </Button>
           </DialogFooter>
         </DialogContent>

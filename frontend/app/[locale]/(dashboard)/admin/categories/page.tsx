@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { categoryName } from "@/lib/categories";
+import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
   FolderTree,
@@ -69,39 +71,36 @@ interface Category {
   children?: Category[];
 }
 
-const categorySchema = z.object({
-  nameAr: z
-    .string()
-    .trim()
-    .min(2, "الاسم بالعربية مطلوب")
-    .max(60, "60 حرفاً كحد أقصى"),
-  nameFr: z
-    .string()
-    .trim()
-    .min(2, "الاسم بالفرنسية مطلوب")
-    .max(60, "60 حرفاً كحد أقصى"),
-  nameEn: z
-    .string()
-    .trim()
-    .min(2, "الاسم بالإنجليزية مطلوب")
-    .max(60, "60 حرفاً كحد أقصى"),
-  // Optional: if empty, the server builds it from the English name
-  slug: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(
-      /^([a-z0-9]+(?:-[a-z0-9]+)*)?$/,
-      "حروف إنجليزية صغيرة وأرقام وشرطات فقط"
-    ),
-  parent: z.string(), // "none" = main category, otherwise the parent's id
-  order: z.string().regex(/^\d{0,4}$/, "رقم بين 0 و 9999"),
-  isActive: z.boolean(),
-});
+// The messages come from the translations, so the schema is built per language
+const makeCategorySchema = (m: {
+  nameAr: string;
+  nameFr: string;
+  nameEn: string;
+  max: string;
+  slug: string;
+  order: string;
+}) =>
+  z.object({
+    nameAr: z.string().trim().min(2, m.nameAr).max(60, m.max),
+    nameFr: z.string().trim().min(2, m.nameFr).max(60, m.max),
+    nameEn: z.string().trim().min(2, m.nameEn).max(60, m.max),
+    // Optional: if empty, the server builds it from the English name
+    slug: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^([a-z0-9]+(?:-[a-z0-9]+)*)?$/, m.slug),
+    parent: z.string(), // "none" = main category, otherwise the parent's id
+    order: z.string().regex(/^\d{0,4}$/, m.order),
+    isActive: z.boolean(),
+  });
 
-type CategoryFormValues = z.infer<typeof categorySchema>;
+type CategoryFormValues = z.infer<ReturnType<typeof makeCategorySchema>>;
 
 export default function AdminCategoriesPage() {
+  const t = useTranslations("Dashboard.categories");
+  const locale = useLocale();
+  const tc = useTranslations("Dashboard.common");
   const queryClient = useQueryClient();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -124,6 +123,19 @@ export default function AdminCategoriesPage() {
       isChild: true,
     })),
   ]);
+
+  const categorySchema = useMemo(
+    () =>
+      makeCategorySchema({
+        nameAr: t("nameArRequired"),
+        nameFr: t("nameFrRequired"),
+        nameEn: t("nameEnRequired"),
+        max: t("max60"),
+        slug: t("slugFormat"),
+        order: t("orderRange"),
+      }),
+    [t]
+  );
 
   const form = useForm<CategoryFormValues>({
     resolver: zodResolver(categorySchema),
@@ -184,9 +196,9 @@ export default function AdminCategoriesPage() {
     onSuccess: () => {
       refresh();
       setIsDialogOpen(false);
-      toast.success("تمت إضافة التصنيف بنجاح!");
+      toast.success(t("created"));
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   const updateMutation = useMutation({
@@ -198,9 +210,9 @@ export default function AdminCategoriesPage() {
     onSuccess: () => {
       refresh();
       setIsDialogOpen(false);
-      toast.success("تم تحديث التصنيف بنجاح!");
+      toast.success(t("updated"));
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   const toggleMutation = useMutation({
@@ -211,9 +223,9 @@ export default function AdminCategoriesPage() {
       }),
     onSuccess: () => {
       refresh();
-      toast.success("تم تحديث حالة التصنيف");
+      toast.success(t("statusUpdated"));
     },
-    onError: (error: any) => toast.error(error.message || "حدث خطأ"),
+    onError: (error: any) => toast.error(error.message || tc("error")),
   });
 
   const deleteMutation = useMutation({
@@ -222,11 +234,11 @@ export default function AdminCategoriesPage() {
     onSuccess: () => {
       refresh();
       setDeleteTarget(null);
-      toast.success("تم حذف التصنيف");
+      toast.success(t("deleted"));
     },
     onError: (error: any) => {
       setDeleteTarget(null);
-      toast.error(error.message || "حدث خطأ");
+      toast.error(error.message || tc("error"));
     },
   });
 
@@ -261,19 +273,19 @@ export default function AdminCategoriesPage() {
   const editingHasChildren = !!editing && (editing.children?.length ?? 0) > 0;
 
   const parentItems = [
-    { value: "none", label: "بدون (تصنيف رئيسي)" },
+    { value: "none", label: t("noParent") },
     ...categories
       .filter((c) => c._id !== editing?._id)
-      .map((c) => ({ value: c._id, label: c.name.ar })),
+      .map((c) => ({ value: c._id, label: categoryName(c, locale) })),
   ];
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">التصنيفات</h1>
+          <h1 className="text-2xl font-bold">{tc("categories")}</h1>
           <p className="text-sm text-muted-foreground">
-            أضف وعدّل تصنيفات المول وتصنيفاتها الفرعية. الأسماء بثلاث لغات.
+            {t("subtitle")}
           </p>
         </div>
 
@@ -282,7 +294,7 @@ export default function AdminCategoriesPage() {
           className="bg-primary hover:bg-primary/90 text-white h-10 px-4"
         >
           <Plus className="me-2 h-4 w-4" />
-          إضافة تصنيف
+          {t("addCategory")}
         </Button>
       </div>
 
@@ -290,16 +302,16 @@ export default function AdminCategoriesPage() {
         <Table>
           <TableHeader className="bg-secondary/20">
             <TableRow>
-              <TableHead className="text-right font-semibold">الاسم</TableHead>
-              <TableHead className="text-right font-semibold">
-                الرابط (slug)
+              <TableHead className="text-start font-semibold">{tc("name")}</TableHead>
+              <TableHead className="text-start font-semibold">
+                {t("slugHeader")}
               </TableHead>
-              <TableHead className="text-right font-semibold">
-                الترتيب
+              <TableHead className="text-start font-semibold">
+                {t("orderHeader")}
               </TableHead>
-              <TableHead className="text-right font-semibold">الحالة</TableHead>
+              <TableHead className="text-start font-semibold">{tc("status")}</TableHead>
               <TableHead className="text-center font-semibold w-[80px]">
-                الإجراءات
+                {tc("actions")}
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -311,7 +323,7 @@ export default function AdminCategoriesPage() {
                 <TableCell colSpan={5} className="h-64 text-center">
                   <Loader2 className="h-8 w-8 animate-spin mx-auto text-primary" />
                   <p className="text-sm text-muted-foreground mt-2">
-                    جاري تحميل التصنيفات...
+                    {t("loading")}
                   </p>
                 </TableCell>
               </TableRow>
@@ -321,7 +333,7 @@ export default function AdminCategoriesPage() {
                   colSpan={5}
                   className="h-64 text-center text-destructive"
                 >
-                  حدث خطأ أثناء جلب البيانات.
+                  {tc("loadError")}
                 </TableCell>
               </TableRow>
             ) : rows.length > 0 ? (
@@ -330,7 +342,7 @@ export default function AdminCategoriesPage() {
                   key={category._id}
                   className="hover:bg-secondary/5 transition-colors"
                 >
-                  <TableCell className="text-right align-middle">
+                  <TableCell className="text-start align-middle">
                     <div className={isChild ? "ps-8" : ""}>
                       <div
                         className={
@@ -348,27 +360,27 @@ export default function AdminCategoriesPage() {
                     </div>
                   </TableCell>
                   <TableCell
-                    className="text-right align-middle text-muted-foreground"
+                    className="text-start align-middle text-muted-foreground"
                     dir="ltr"
                   >
                     {category.slug}
                   </TableCell>
-                  <TableCell className="text-right align-middle text-muted-foreground">
+                  <TableCell className="text-start align-middle text-muted-foreground">
                     {category.order}
                   </TableCell>
-                  <TableCell className="text-right align-middle">
+                  <TableCell className="text-start align-middle">
                     {category.isActive ? (
                       <Badge className="bg-green-100 text-green-700 hover:bg-green-100">
-                        ظاهر
+                        {t("visible")}
                       </Badge>
                     ) : (
-                      <Badge variant="secondary">مخفي</Badge>
+                      <Badge variant="secondary">{t("hidden")}</Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-center align-middle">
                     <DropdownMenu>
                       <DropdownMenuTrigger
-                        aria-label="الإجراءات"
+                        aria-label={tc("actions")}
                         className="inline-flex items-center justify-center h-8 w-8 rounded-md hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
                       >
                         <MoreHorizontal className="h-5 w-5" />
@@ -379,7 +391,7 @@ export default function AdminCategoriesPage() {
                           onClick={() => openEdit(category)}
                         >
                           <Edit className="me-2 h-4 w-4" />
-                          تعديل
+                          {tc("edit")}
                         </DropdownMenuItem>
                         {!isChild && (
                           <DropdownMenuItem
@@ -387,7 +399,7 @@ export default function AdminCategoriesPage() {
                             onClick={() => openCreate(category._id)}
                           >
                             <FolderPlus className="me-2 h-4 w-4" />
-                            إضافة تصنيف فرعي
+                            {t("addSub")}
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuItem
@@ -400,14 +412,14 @@ export default function AdminCategoriesPage() {
                           ) : (
                             <Eye className="me-2 h-4 w-4" />
                           )}
-                          {category.isActive ? "إخفاء" : "إظهار"}
+                          {category.isActive ? t("hide") : t("show")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
                           onClick={() => setDeleteTarget(category)}
                         >
                           <Trash2 className="me-2 h-4 w-4" />
-                          حذف
+                          {tc("delete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -420,9 +432,9 @@ export default function AdminCategoriesPage() {
                   <div className="flex flex-col items-center justify-center text-muted-foreground">
                     <FolderTree className="h-12 w-12 mb-4 text-secondary-foreground/50" />
                     <p className="text-lg font-medium text-foreground">
-                      لا توجد تصنيفات بعد
+                      {t("empty")}
                     </p>
-                    <p className="text-sm mt-1">ابدأ بإضافة أول تصنيف للمول.</p>
+                    <p className="text-sm mt-1">{t("emptyHint")}</p>
                   </div>
                 </TableCell>
               </TableRow>
@@ -436,10 +448,10 @@ export default function AdminCategoriesPage() {
         <DialogContent className="sm:max-w-[480px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
-              {editing ? "تعديل التصنيف" : "إضافة تصنيف جديد"}
+              {editing ? t("editCategory") : t("newCategory")}
             </DialogTitle>
             <DialogDescription>
-              اكتب اسم التصنيف بالعربية والفرنسية والإنجليزية.
+              {t("formHint")}
             </DialogDescription>
           </DialogHeader>
 
@@ -450,9 +462,9 @@ export default function AdminCategoriesPage() {
                 name="nameAr"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>الاسم بالعربية</FormLabel>
+                    <FormLabel>{t("nameAr")}</FormLabel>
                     <FormControl>
-                      <Input placeholder="مثال: الأزياء" dir="rtl" {...field} />
+                      <Input placeholder={t("nameArPlaceholder")} dir="rtl" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -464,7 +476,7 @@ export default function AdminCategoriesPage() {
                 name="nameFr"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>الاسم بالفرنسية</FormLabel>
+                    <FormLabel>{t("nameFr")}</FormLabel>
                     <FormControl>
                       <Input placeholder="Ex: Mode" dir="ltr" {...field} />
                     </FormControl>
@@ -478,7 +490,7 @@ export default function AdminCategoriesPage() {
                 name="nameEn"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>الاسم بالإنجليزية</FormLabel>
+                    <FormLabel>{t("nameEn")}</FormLabel>
                     <FormControl>
                       <Input placeholder="Ex: Fashion" dir="ltr" {...field} />
                     </FormControl>
@@ -492,7 +504,7 @@ export default function AdminCategoriesPage() {
                 name="parent"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>التصنيف الرئيسي</FormLabel>
+                    <FormLabel>{t("parent")}</FormLabel>
                     <Select
                       items={parentItems}
                       value={field.value}
@@ -501,7 +513,7 @@ export default function AdminCategoriesPage() {
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder="اختر التصنيف الرئيسي" />
+                          <SelectValue placeholder={t("parentPlaceholder")} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -514,7 +526,7 @@ export default function AdminCategoriesPage() {
                     </Select>
                     {editingHasChildren && (
                       <p className="text-xs text-muted-foreground">
-                        لهذا التصنيف تصنيفات فرعية، لذلك لا يمكن جعله فرعياً.
+                        {t("hasChildren")}
                       </p>
                     )}
                     <FormMessage />
@@ -528,14 +540,14 @@ export default function AdminCategoriesPage() {
                   name="slug"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>الرابط (اختياري)</FormLabel>
+                      <FormLabel>{t("slugOptional")}</FormLabel>
                       <FormControl>
                         <Input placeholder="home-garden" dir="ltr" {...field} />
                       </FormControl>
                       <p className="text-xs text-muted-foreground">
                         {editing
-                          ? "تنبيه: تغيير الرابط يكسر الروابط القديمة لهذا التصنيف."
-                          : "يُنشأ تلقائياً من الاسم الإنجليزي."}
+                          ? t("slugWarning")
+                          : t("slugAuto")}
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -547,12 +559,12 @@ export default function AdminCategoriesPage() {
                   name="order"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>الترتيب</FormLabel>
+                      <FormLabel>{t("orderHeader")}</FormLabel>
                       <FormControl>
                         <Input type="number" min={0} max={9999} {...field} />
                       </FormControl>
                       <p className="text-xs text-muted-foreground">
-                        الأصغر يظهر أولاً.
+                        {t("orderHint")}
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -574,7 +586,7 @@ export default function AdminCategoriesPage() {
                       />
                     </FormControl>
                     <FormLabel className="cursor-pointer">
-                      ظاهر للزبائن
+                      {t("visibleToCustomers")}
                     </FormLabel>
                   </FormItem>
                 )}
@@ -587,7 +599,7 @@ export default function AdminCategoriesPage() {
                   onClick={() => setIsDialogOpen(false)}
                   disabled={isSaving}
                 >
-                  إلغاء
+                  {tc("cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -595,7 +607,7 @@ export default function AdminCategoriesPage() {
                   disabled={isSaving}
                 >
                   {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  {editing ? "حفظ التغييرات" : "إضافة التصنيف"}
+                  {editing ? tc("saveChanges") : t("addConfirm")}
                 </Button>
               </div>
             </form>
@@ -606,11 +618,9 @@ export default function AdminCategoriesPage() {
       <ConfirmDialog
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="حذف التصنيف"
-        description={`هل تريد حذف التصنيف "${
-          deleteTarget?.name.ar ?? ""
-        }"؟ لا يمكن حذف تصنيف يحتوي على تصنيفات فرعية.`}
-        confirmText="حذف"
+        title={t("deleteTitle")}
+        description={t("deleteDescription", { name: deleteTarget ? categoryName(deleteTarget, locale) : "" })}
+        confirmText={tc("delete")}
         loading={deleteMutation.isPending}
         onConfirm={() =>
           deleteTarget && deleteMutation.mutate(deleteTarget._id)

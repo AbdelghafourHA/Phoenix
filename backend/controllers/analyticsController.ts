@@ -262,6 +262,7 @@ export const getAdminAnalytics = async (
           $group: {
             _id: "$delivery.wilayaCode",
             nameAr: { $first: "$delivery.wilayaNameAr" },
+            nameFr: { $first: "$delivery.wilayaNameFr" },
             sales: { $sum: "$sellerGroups.subtotal" },
             orders: { $sum: 1 },
           },

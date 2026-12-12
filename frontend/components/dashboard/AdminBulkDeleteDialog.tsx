@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,11 +17,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import type { CategoryNode } from "@/lib/categories";
+import { categoryName, type CategoryNode } from "@/lib/categories";
 import { localizeApiMessage } from "@/lib/api-messages";
-
-// The admin must type this word before the delete button works
-const CONFIRM_WORD = "حذف";
 
 interface AdminBulkDeleteDialogProps {
   mode: "category" | "all";
@@ -32,6 +30,11 @@ export default function AdminBulkDeleteDialog({
   mode,
   onClose,
 }: AdminBulkDeleteDialogProps) {
+  const t = useTranslations("Dashboard.bulkDelete");
+  const tc = useTranslations("Dashboard.common");
+  const locale = useLocale();
+  // The admin must type this word before the delete button works
+  const CONFIRM_WORD = tc("delete");
   const queryClient = useQueryClient();
 
   const [categoryId, setCategoryId] = useState("");
@@ -56,17 +59,17 @@ export default function AdminBulkDeleteDialog({
       queryClient.invalidateQueries({ queryKey: ["seller-products"] });
       queryClient.invalidateQueries({ queryKey: ["store-products"] });
       toast.success(
-        localizeApiMessage(response.message) || "تم حذف المنتجات بنجاح"
+        localizeApiMessage(response.message) || tc("productsDeleted")
       );
       onClose();
     },
     onError: (error: any) => {
-      toast.error(error.message || "حدث خطأ أثناء حذف المنتجات");
+      toast.error(error.message || tc("deleteProductsError"));
     },
   });
 
   const canDelete =
-    typed.trim() === CONFIRM_WORD && (mode === "all" || !!categoryId);
+    typed.trim().toLowerCase() === CONFIRM_WORD.toLowerCase() && (mode === "all" || !!categoryId);
 
   return (
     <Dialog
@@ -78,34 +81,34 @@ export default function AdminBulkDeleteDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {mode === "all" ? "حذف جميع منتجات المول" : "حذف منتجات تصنيف"}
+            {mode === "all" ? t("deleteAllTitle") : t("deleteCategoryTitle")}
           </DialogTitle>
           <DialogDescription>
             {mode === "all"
-              ? "سيتم حذف منتجات جميع البائعين نهائياً، بغض النظر عن الفلاتر المطبقة. لا يمكن التراجع عن هذا الإجراء."
-              : "سيتم حذف كل منتجات هذا التصنيف (لجميع البائعين) نهائياً. لا يمكن التراجع عن هذا الإجراء."}
+              ? t("deleteAllDescription")
+              : t("deleteCategoryDescription")}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           {mode === "category" && (
             <div className="space-y-2">
-              <Label htmlFor="delete-category">التصنيف</Label>
+              <Label htmlFor="delete-category">{tc("category")}</Label>
               <select
                 id="delete-category"
                 value={categoryId}
                 onChange={(e) => setCategoryId(e.target.value)}
                 className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <option value="">اختر تصنيفاً</option>
+                <option value="">{tc("chooseCategory")}</option>
                 {tree.map((main) => (
-                  <optgroup key={main._id} label={main.name.ar}>
+                  <optgroup key={main._id} label={categoryName(main, locale)}>
                     <option value={main._id}>
-                      {main.name.ar} (الكل مع التصنيفات الفرعية)
+                      {t("allWithSub", { name: categoryName(main, locale) })}
                     </option>
                     {(main.children ?? []).map((sub) => (
                       <option key={sub._id} value={sub._id}>
-                        {sub.name.ar}
+                        {categoryName(sub, locale)}
                       </option>
                     ))}
                   </optgroup>
@@ -116,7 +119,7 @@ export default function AdminBulkDeleteDialog({
 
           <div className="space-y-2">
             <Label htmlFor="delete-confirm">
-              للتأكيد، اكتب كلمة «{CONFIRM_WORD}»
+              {tc("confirmWordPrompt", { word: CONFIRM_WORD })}
             </Label>
             <Input
               id="delete-confirm"
@@ -134,7 +137,7 @@ export default function AdminBulkDeleteDialog({
             disabled={mutation.isPending}
             onClick={onClose}
           >
-            إلغاء
+            {tc("cancel")}
           </Button>
           <Button
             type="button"
@@ -143,7 +146,7 @@ export default function AdminBulkDeleteDialog({
             onClick={() => mutation.mutate()}
           >
             {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            حذف نهائياً
+            {t("deleteForever")}
           </Button>
         </DialogFooter>
       </DialogContent>

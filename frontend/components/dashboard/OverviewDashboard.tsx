@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import {
   Banknote,
@@ -16,7 +17,7 @@ import { formatPrice } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
-// The "نظرة عامة" page of the seller and of the admin.
+// The "Overview" page of the seller and of the admin.
 // The numbers come from GET /analytics/seller|admin (see analyticsController).
 
 type Scope = "seller" | "admin";
@@ -32,6 +33,7 @@ interface RankItem {
   _id: string | number;
   name?: string;
   nameAr?: string;
+  nameFr?: string;
   quantity?: number;
   stock?: number;
   sales?: number;
@@ -49,20 +51,7 @@ interface Analytics {
   topWilayas?: RankItem[];
 }
 
-const PERIODS = [
-  { days: 7, label: "7 أيام" },
-  { days: 30, label: "30 يوماً" },
-  { days: 90, label: "90 يوماً" },
-];
-
-// Same wording as the orders page
-const STATUS_LABELS: Record<Status, string> = {
-  pending: "قيد الانتظار",
-  confirmed: "تم التأكيد",
-  shipped: "تم الشحن",
-  delivered: "تم التسليم",
-  cancelled: "ملغي",
-};
+const PERIOD_DAYS = [7, 30, 90] as const;
 
 const STATUS_COLORS: Record<Status, string> = {
   pending: "bg-amber",
@@ -80,17 +69,30 @@ const STATUS_ORDER: Status[] = [
   "cancelled",
 ];
 
-const money = (amount: number) => formatPrice(amount, "ar");
-const count = (value: number) => new Intl.NumberFormat("ar-DZ").format(value);
+const INTL_LOCALES: Record<string, string> = {
+  ar: "ar-DZ",
+  fr: "fr-DZ",
+  en: "en-US",
+};
 
-// The date is already the Algiers day: format it as UTC so it never shifts
-const formatDay = (date: string, long = false) =>
-  new Intl.DateTimeFormat("ar-DZ", {
-    weekday: long ? "long" : undefined,
-    day: "numeric",
-    month: long ? "long" : "short",
-    timeZone: "UTC",
-  }).format(new Date(`${date}T12:00:00Z`));
+// Money, numbers and dates in the language of the page
+function useFormatters() {
+  const locale = useLocale();
+  const intlLocale = INTL_LOCALES[locale] ?? "en-US";
+
+  return {
+    money: (amount: number) => formatPrice(amount, locale),
+    count: (value: number) => new Intl.NumberFormat(intlLocale).format(value),
+    // The date is already the Algiers day: format it as UTC so it never shifts
+    formatDay: (date: string, long = false) =>
+      new Intl.DateTimeFormat(intlLocale, {
+        weekday: long ? "long" : undefined,
+        day: "numeric",
+        month: long ? "long" : "short",
+        timeZone: "UTC",
+      }).format(new Date(`${date}T12:00:00Z`)),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Small building blocks
@@ -147,25 +149,31 @@ function PeriodPicker({
   value: number;
   onChange: (days: number) => void;
 }) {
+  const t = useTranslations("Dashboard.overview");
+  const periodLabels: Record<(typeof PERIOD_DAYS)[number], string> = {
+    7: t("days7"),
+    30: t("days30"),
+    90: t("days90"),
+  };
   return (
     <div
       role="group"
-      aria-label="الفترة"
+      aria-label={t("period")}
       className="inline-flex rounded-lg bg-secondary p-1"
     >
-      {PERIODS.map((period) => (
+      {PERIOD_DAYS.map((period) => (
         <button
-          key={period.days}
+          key={period}
           type="button"
-          onClick={() => onChange(period.days)}
-          aria-pressed={value === period.days}
+          onClick={() => onChange(period)}
+          aria-pressed={value === period}
           className={`cursor-pointer rounded-md px-3 py-1.5 text-sm transition-colors ${
-            value === period.days
+            value === period
               ? "bg-white font-semibold shadow-sm"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          {period.label}
+          {periodLabels[period]}
         </button>
       ))}
     </div>
@@ -174,6 +182,8 @@ function PeriodPicker({
 
 // Bars, one per day. Hover (or tap) a bar to read that day.
 function SalesChart({ days }: { days: DayPoint[] }) {
+  const t = useTranslations("Dashboard.overview");
+  const { money, formatDay } = useFormatters();
   const [active, setActive] = useState<number | null>(null);
 
   const max = Math.max(1, ...days.map((day) => day.sales));
@@ -186,30 +196,38 @@ function SalesChart({ days }: { days: DayPoint[] }) {
     null
   );
 
-  const summary = `المبيعات: ${money(totalSales)} من ${count(totalOrders)} طلب${
-    best
-      ? `. أفضل يوم: ${formatDay(best.date, true)} (${money(best.sales)})`
-      : ""
-  }`;
+  const summary = best
+    ? t("chartSummaryBest", {
+        sales: money(totalSales),
+        orders: totalOrders,
+        day: formatDay(best.date, true),
+        best: money(best.sales),
+      })
+    : t("chartSummary", { sales: money(totalSales), orders: totalOrders });
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex flex-wrap items-baseline justify-between gap-2">
-          <span>المبيعات اليومية</span>
+          <span>{t("dailySales")}</span>
           <span className="text-sm font-normal text-muted-foreground tabular-nums">
             {shown
-              ? `${formatDay(shown.date, true)} • ${money(
-                  shown.sales
-                )} • ${count(shown.orders)} طلب`
-              : `${money(totalSales)} • ${count(totalOrders)} طلب`}
+              ? t("dayDetail", {
+                  day: formatDay(shown.date, true),
+                  sales: money(shown.sales),
+                  orders: shown.orders,
+                })
+              : t("totalDetail", {
+                  sales: money(totalSales),
+                  orders: totalOrders,
+                })}
           </span>
         </CardTitle>
       </CardHeader>
       <CardContent>
         {totalSales === 0 ? (
           <p className="py-12 text-center text-sm text-muted-foreground">
-            لا توجد مبيعات في هذه الفترة بعد.
+            {t("noSalesYet")}
           </p>
         ) : (
           <>
@@ -254,8 +272,8 @@ function SalesChart({ days }: { days: DayPoint[] }) {
               dir="ltr"
               className="mt-2 flex justify-between text-xs text-muted-foreground"
             >
-              <span dir="rtl">{formatDay(days[0].date)}</span>
-              <span dir="rtl">{formatDay(days[days.length - 1].date)}</span>
+              <span dir="auto">{formatDay(days[0].date)}</span>
+              <span dir="auto">{formatDay(days[days.length - 1].date)}</span>
             </div>
           </>
         )}
@@ -302,8 +320,18 @@ function StatusBreakdown({
 }: {
   byStatus: Record<Status, { count: number; sales: number }>;
 }) {
+  const t = useTranslations("Dashboard.overview");
+  const tc = useTranslations("Dashboard.common");
+  const { count } = useFormatters();
+  const statusLabels: Record<Status, string> = {
+    pending: tc("statusPending"),
+    confirmed: tc("statusConfirmed"),
+    shipped: tc("statusShipped"),
+    delivered: tc("statusDelivered"),
+    cancelled: tc("statusCancelled"),
+  };
   const total = STATUS_ORDER.reduce((sum, s) => sum + byStatus[s].count, 0);
-  if (total === 0) return <Empty text="لا توجد طلبات في هذه الفترة." />;
+  if (total === 0) return <Empty text={t("noOrders")} />;
 
   return (
     <ul className="space-y-3">
@@ -312,7 +340,7 @@ function StatusBreakdown({
         return (
           <li key={status}>
             <div className="flex items-center justify-between text-sm">
-              <span>{STATUS_LABELS[status]}</span>
+              <span>{statusLabels[status]}</span>
               <span className="font-semibold tabular-nums">
                 {count(amount)}
               </span>
@@ -386,6 +414,10 @@ function LoadingState() {
 // ---------------------------------------------------------------------------
 
 export default function OverviewDashboard({ scope }: { scope: Scope }) {
+  const t = useTranslations("Dashboard.overview");
+  const tc = useTranslations("Dashboard.common");
+  const { money, count } = useFormatters();
+  const locale = useLocale();
   const [days, setDays] = useState(30);
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
@@ -403,14 +435,14 @@ export default function OverviewDashboard({ scope }: { scope: Scope }) {
   const summary = analytics?.summary;
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">نظرة عامة</h1>
+          <h1 className="text-2xl font-bold">{tc("overview")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {scope === "seller"
-              ? "ملخص مبيعاتك وطلباتك."
-              : "ملخص نشاط المنصة بأكملها."}
+              ? t("subtitleSeller")
+              : t("subtitleAdmin")}
           </p>
         </div>
         <PeriodPicker value={days} onChange={setDays} />
@@ -421,13 +453,13 @@ export default function OverviewDashboard({ scope }: { scope: Scope }) {
       ) : isError && !analytics ? (
         <Card>
           <CardContent className="py-10 text-center">
-            <p className="text-sm text-destructive">تعذّر تحميل الإحصائيات.</p>
+            <p className="text-sm text-destructive">{t("loadError")}</p>
             <button
               type="button"
               onClick={() => refetch()}
               className="mt-3 cursor-pointer text-sm text-primary hover:underline"
             >
-              إعادة المحاولة
+              {tc("retry")}
             </button>
           </CardContent>
         </Card>
@@ -443,22 +475,22 @@ export default function OverviewDashboard({ scope }: { scope: Scope }) {
             }`}
           >
             <StatCard
-              label="المبيعات"
+              label={t("sales")}
               value={money(summary.sales)}
               icon={<Wallet />}
             />
             <StatCard
-              label="المحصّل (تم التسليم)"
+              label={t("collectedStat")}
               value={money(summary.collected)}
               icon={<Banknote />}
             />
             <StatCard
-              label="الطلبات"
+              label={tc("orders")}
               value={count(summary.orders)}
               icon={<ShoppingBag />}
             />
             <StatCard
-              label="بانتظار التأكيد"
+              label={t("awaiting")}
               value={count(summary.pending)}
               icon={<Clock />}
               href={scope === "seller" ? "/seller/orders" : "/admin/orders"}
@@ -467,12 +499,12 @@ export default function OverviewDashboard({ scope }: { scope: Scope }) {
             {scope === "admin" && (
               <>
                 <StatCard
-                  label="عملاء جدد"
+                  label={t("newCustomers")}
                   value={count(summary.newCustomers)}
                   icon={<UserPlus />}
                 />
                 <StatCard
-                  label="البائعون النشطون"
+                  label={t("activeSellers")}
                   value={count(summary.activeSellers)}
                   icon={<Store />}
                 />
@@ -483,63 +515,66 @@ export default function OverviewDashboard({ scope }: { scope: Scope }) {
           <SalesChart days={analytics.daily} />
 
           <div className="grid gap-4 lg:grid-cols-3">
-            <ListCard title="حالة الطلبات">
+            <ListCard title={t("orderStatus")}>
               <StatusBreakdown byStatus={analytics.byStatus} />
             </ListCard>
 
             {scope === "seller" ? (
               <>
-                <ListCard title="الأكثر مبيعاً">
+                <ListCard title={t("bestSelling")}>
                   <RankList
-                    empty="لا توجد مبيعات في هذه الفترة."
+                    empty={tc("noSalesPeriod")}
                     items={(analytics.topProducts ?? []).map((item) => ({
                       key: item._id,
                       label: item.name ?? "",
                       value: money(item.sales ?? 0),
-                      sub: `${count(item.quantity ?? 0)} قطعة`,
+                      sub: tc("pieces", { count: item.quantity ?? 0 }),
                     }))}
                   />
                 </ListCard>
 
                 <ListCard
-                  title="مخزون منخفض"
-                  link={{ href: "/seller/products", label: "المنتجات" }}
+                  title={tc("lowStock")}
+                  link={{ href: "/seller/products", label: tc("products") }}
                 >
                   <RankList
-                    empty="كل منتجاتك بمخزون كافٍ."
+                    empty={t("lowStockEmpty")}
                     items={(analytics.lowStock ?? []).map((item) => ({
                       key: item._id,
                       label: item.name ?? "",
                       value:
                         (item.stock ?? 0) === 0
-                          ? "نفد"
-                          : `${count(item.stock ?? 0)} متبقية`,
+                          ? t("soldOut")
+                          : t("remaining", { count: count(item.stock ?? 0) }),
                     }))}
                   />
                 </ListCard>
               </>
             ) : (
               <>
-                <ListCard title="أفضل البائعين">
+                <ListCard title={t("topSellers")}>
                   <RankList
-                    empty="لا توجد مبيعات في هذه الفترة."
+                    empty={tc("noSalesPeriod")}
                     items={(analytics.topSellers ?? []).map((item) => ({
                       key: item._id,
                       label: item.name ?? "",
                       value: money(item.sales ?? 0),
-                      sub: `${count(item.orders ?? 0)} طلب`,
+                      sub: t("ordersCount", { count: item.orders ?? 0 }),
                     }))}
                   />
                 </ListCard>
 
-                <ListCard title="المبيعات حسب الولاية">
+                <ListCard title={t("salesByWilaya")}>
                   <RankList
-                    empty="لا توجد مبيعات في هذه الفترة."
+                    empty={tc("noSalesPeriod")}
                     items={(analytics.topWilayas ?? []).map((item) => ({
                       key: item._id,
-                      label: item.nameAr ?? "",
+                      label:
+                        (locale === "ar" ? item.nameAr : item.nameFr) ??
+                        item.nameAr ??
+                        "",
                       value: money(item.sales ?? 0),
-                      sub: `${count(item.orders ?? 0)} طلب`,
+                      sub: t("ordersCount", { count: item.orders ?? 0 }),
                     }))}
                   />
                 </ListCard>
@@ -548,8 +583,7 @@ export default function OverviewDashboard({ scope }: { scope: Scope }) {
           </div>
 
           <p className="text-xs text-muted-foreground">
-            المبيعات = منتجات الطلبات غير الملغاة، دون رسوم التوصيل. المحصّل =
-            ما تم تسليمه منها.
+            {t("footnote")}
           </p>
         </div>
       ) : null}

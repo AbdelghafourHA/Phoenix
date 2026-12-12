@@ -1,11 +1,7 @@
-import {
-  SidebarProvider,
-  SidebarTrigger,
-  SidebarInset,
-} from "@/components/ui/sidebar";
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import AuthGuard from "@/components/dashboard/AuthGuard";
-import NotificationBell from "@/components/shared/NotificationBell";
+import DashboardHeader from "@/components/dashboard/DashboardHeader";
 
 export default function AdminLayout({
   children,
@@ -14,19 +10,10 @@ export default function AdminLayout({
 }) {
   return (
     <AuthGuard allowedRoles={["super-admin"]}>
-      <SidebarProvider dir="rtl">
+      <SidebarProvider>
         <AdminSidebar />
         <SidebarInset className="bg-secondary/10">
-          <header className="flex h-16 shrink-0 items-center gap-2 border-b bg-white px-4 md:px-6">
-            <SidebarTrigger className="-ml-1 rtl:ml-0 rtl:-mr-1" />
-            <div className="h-4 w-px bg-border mx-2" />
-            <span className="font-semibold text-lg text-destructive">
-              لوحة الإدارة العليا
-            </span>
-            <div className="ms-auto">
-              <NotificationBell lang="ar" />
-            </div>
-          </header>
+          <DashboardHeader variant="admin" />
           <div className="min-w-0 flex-1 overflow-auto p-4 md:p-6 lg:p-8">
             {children}
           </div>

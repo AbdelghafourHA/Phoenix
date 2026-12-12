@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Loader2, Minus, Plus } from "lucide-react";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -25,10 +26,10 @@ interface StockVariant {
 // Must match the backend limit (MAX_STOCK_STEP)
 const MAX_STOCK = 1_000_000;
 
-// "أحمر / M" — or a plain label when the product has no options
-const variantLabel = (variant: StockVariant) => {
+// "Red / M" — or a plain label when the product has no options
+const variantLabel = (variant: StockVariant, fallback: string) => {
   const parts = Object.values(variant.attributes ?? {}).filter(Boolean);
-  return parts.length > 0 ? parts.join(" / ") : "المنتج";
+  return parts.length > 0 ? parts.join(" / ") : fallback;
 };
 
 // What the seller typed -> a valid stock number, or null
@@ -52,6 +53,8 @@ export default function StockDialog({
   onClose,
   onDone,
 }: StockDialogProps) {
+  const t = useTranslations("Dashboard.stock");
+  const tc = useTranslations("Dashboard.common");
   // sku -> what the seller typed. A variant that is not here is untouched.
   const [edits, setEdits] = useState<Record<string, string>>({});
 
@@ -89,12 +92,12 @@ export default function StockDialog({
         body: JSON.stringify({ adjustments: changes }),
       }),
     onSuccess: () => {
-      toast.success("تم تحديث المخزون");
+      toast.success(t("updated"));
       onDone();
       onClose();
     },
     onError: (error: Error) => {
-      toast.error(error.message || "حدث خطأ أثناء تحديث المخزون");
+      toast.error(error.message || t("updateError"));
       // 409 = the stock changed meanwhile: show the new numbers
       if (error instanceof ApiError && error.status === 409) {
         setEdits({});
@@ -125,7 +128,7 @@ export default function StockDialog({
     >
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>تعديل المخزون</DialogTitle>
+          <DialogTitle>{tc("editStock")}</DialogTitle>
           <DialogDescription className="line-clamp-2">
             {productName}
           </DialogDescription>
@@ -137,7 +140,7 @@ export default function StockDialog({
           </div>
         ) : isError ? (
           <div className="py-6 text-center text-sm text-destructive">
-            <p>تعذّر تحميل المخزون.</p>
+            <p>{t("loadError")}</p>
             <Button
               type="button"
               variant="outline"
@@ -145,7 +148,7 @@ export default function StockDialog({
               className="mt-3"
               onClick={() => refetch()}
             >
-              إعادة المحاولة
+              {tc("retry")}
             </Button>
           </div>
         ) : (
@@ -159,7 +162,7 @@ export default function StockDialog({
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">
-                        {variantLabel(variant)}
+                        {variantLabel(variant, tc("product"))}
                       </p>
                       <p className="text-xs text-muted-foreground" dir="ltr">
                         {variant.sku}
@@ -172,7 +175,7 @@ export default function StockDialog({
                         variant="outline"
                         size="icon"
                         className="h-9 w-9"
-                        aria-label="إنقاص"
+                        aria-label={t("decrease")}
                         disabled={mutation.isPending}
                         onClick={() => step(variant, -1)}
                       >
@@ -180,7 +183,7 @@ export default function StockDialog({
                       </Button>
                       <Input
                         inputMode="numeric"
-                        aria-label={`مخزون ${variantLabel(variant)}`}
+                        aria-label={t("stockOf", { name: variantLabel(variant, tc("product")) })}
                         aria-invalid={invalid}
                         className={`h-9 w-20 text-center ${
                           invalid ? "border-destructive" : ""
@@ -194,7 +197,7 @@ export default function StockDialog({
                         variant="outline"
                         size="icon"
                         className="h-9 w-9"
-                        aria-label="زيادة"
+                        aria-label={t("increase")}
                         disabled={mutation.isPending}
                         onClick={() => step(variant, 1)}
                       >
@@ -205,7 +208,7 @@ export default function StockDialog({
 
                   {invalid && (
                     <p className="text-xs text-destructive" role="alert">
-                      أدخل رقماً صحيحاً (0 أو أكثر).
+                      {t("integerHint")}
                     </p>
                   )}
                 </li>
@@ -221,7 +224,7 @@ export default function StockDialog({
             disabled={mutation.isPending}
             onClick={onClose}
           >
-            إلغاء
+            {tc("cancel")}
           </Button>
           <Button
             type="button"
@@ -229,7 +232,7 @@ export default function StockDialog({
             onClick={() => mutation.mutate()}
           >
             {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            حفظ
+            {tc("save")}
           </Button>
         </DialogFooter>
       </DialogContent>

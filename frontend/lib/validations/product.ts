@@ -5,59 +5,77 @@ export const MAX_PRODUCT_IMAGES = 5;
 export const MAX_VARIANT_IMAGES = 5;
 export const MAX_VARIANTS = 100;
 
-const variantSchema = z.object({
-  sku: z.string().trim().min(1, "رمز المنتج (SKU) مطلوب"),
-  attributes: z.record(z.string(), z.string()), // e.g., { color: "Red" } or {} for a simple product
-  price: z.number().min(0, "لا يمكن أن يكون السعر سالباً"),
-  stock: z
-    .number()
-    .int("يجب أن يكون المخزون عدداً صحيحاً")
-    .min(0, "لا يمكن أن يكون المخزون سالباً"),
-  images: z
-    .array(z.string())
-    .max(MAX_VARIANT_IMAGES, `الحد الأقصى ${MAX_VARIANT_IMAGES} صور لكل نسخة`)
-    .optional(),
-});
+// Translates a message of the "Dashboard.productValidation" namespace
+export type ValidationT = (
+  key:
+    | "sku"
+    | "priceNegative"
+    | "stockInteger"
+    | "stockNegative"
+    | "variantImages"
+    | "name"
+    | "descriptionAr"
+    | "category"
+    | "brand"
+    | "basePrice"
+    | "imagesMin"
+    | "imagesMax"
+    | "optionName"
+    | "variantsMin"
+    | "variantsMax"
+    | "variantPrice",
+  values?: { max: number }
+) => string;
 
-export const productSchema = z
+// The messages come from the translations, so the schema is built per language
+export const makeProductSchema = (t: ValidationT) => {
+  const variantSchema = z.object({
+    sku: z.string().trim().min(1, t("sku")),
+    attributes: z.record(z.string(), z.string()), // e.g., { color: "Red" } or {} for a simple product
+    price: z.number().min(0, t("priceNegative")),
+    stock: z
+      .number()
+      .int(t("stockInteger"))
+      .min(0, t("stockNegative")),
+    images: z
+      .array(z.string())
+      .max(MAX_VARIANT_IMAGES, t("variantImages", { max: MAX_VARIANT_IMAGES }))
+      .optional(),
+  });
+
+  return z
   .object({
-    name: z.string().trim().min(3, "يجب أن يتكون الاسم من 3 أحرف على الأقل"),
+    name: z.string().trim().min(3, t("name")),
     // Arabic is required; French and English are optional
     description: z.object({
-      ar: z
-        .string()
-        .trim()
-        .min(10, "يجب أن يتكون الوصف بالعربية من 10 أحرف على الأقل"),
+      ar: z.string().trim().min(10, t("descriptionAr")),
       fr: z.string().trim(),
       en: z.string().trim(),
     }),
-    category: z.string().min(1, "اختر التصنيف"),
+    category: z.string().min(1, t("category")),
     subCategory: z.string().nullable(),
     audience: z.enum(["men", "women", "kids", "unisex"]).nullable(),
     // Optional: an empty string means "no brand"
-    brand: z
-      .string()
-      .trim()
-      .max(60, "يجب ألا تتجاوز العلامة التجارية 60 حرفاً"),
-    basePrice: z.number().positive("يجب أن يكون السعر الأساسي أكبر من 0"),
+    brand: z.string().trim().max(60, t("brand")),
+    basePrice: z.number().positive(t("basePrice")),
     images: z
       .array(z.string().url())
-      .min(1, "أضف صورة واحدة على الأقل")
-      .max(MAX_PRODUCT_IMAGES, `الحد الأقصى ${MAX_PRODUCT_IMAGES} صور`),
+      .min(1, t("imagesMin"))
+      .max(MAX_PRODUCT_IMAGES, t("imagesMax", { max: MAX_PRODUCT_IMAGES })),
     // "out of stock" is automatic (all variants at 0 stock), so it is not a choice
     status: z.enum(["active", "draft"]),
 
     // Options are OPTIONAL: a simple product has none
     options: z.array(
       z.object({
-        name: z.string().trim().min(1, "اسم الخيار مطلوب"),
+        name: z.string().trim().min(1, t("optionName")),
         values: z.array(z.string().trim().min(1)),
       })
     ),
     variants: z
       .array(variantSchema)
-      .min(1, "يجب وجود نسخة واحدة على الأقل")
-      .max(MAX_VARIANTS, `الحد الأقصى ${MAX_VARIANTS} نسخة للمنتج`),
+      .min(1, t("variantsMin"))
+      .max(MAX_VARIANTS, t("variantsMax", { max: MAX_VARIANTS })),
   })
   .superRefine((data, ctx) => {
     // With options, every variant needs its own real price
@@ -69,10 +87,11 @@ export const productSchema = z
         ctx.addIssue({
           code: "custom",
           path: ["variants", index, "price"],
-          message: "يجب أن يكون سعر كل نسخة أكبر من 0",
+          message: t("variantPrice"),
         });
       }
     });
   });
+};
 
-export type ProductValues = z.infer<typeof productSchema>;
+export type ProductValues = z.infer<ReturnType<typeof makeProductSchema>>;

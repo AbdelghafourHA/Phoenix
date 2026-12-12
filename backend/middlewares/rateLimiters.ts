@@ -47,6 +47,16 @@ export const orderLimiter = rateLimit({
 const perSeller = (req: Request) =>
   String((req as any).user?.id ?? "anonymous");
 
+// CSV import: per SELLER. A preview and a real import both count.
+export const importLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000, // 10 minutes
+  limit: 15,
+  keyGenerator: perSeller,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany("Too many imports. Please wait a few minutes and try again"),
+});
+
 export const aiHourlyLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   limit: 6,

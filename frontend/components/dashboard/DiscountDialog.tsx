@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -16,7 +17,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { restrictCategoryTree, type CategoryNode } from "@/lib/categories";
+import {
+  categoryName,
+  restrictCategoryTree,
+  type CategoryNode,
+} from "@/lib/categories";
 
 type DiscountType = "percentage" | "fixed";
 type Scope = "products" | "category" | "all";
@@ -57,6 +62,9 @@ export default function DiscountDialog({
   onClose,
   onDone,
 }: DiscountDialogProps) {
+  const t = useTranslations("Dashboard.discount");
+  const tc = useTranslations("Dashboard.common");
+  const locale = useLocale();
   const queryClient = useQueryClient();
 
   const [scope, setScope] = useState<Scope>(
@@ -114,24 +122,24 @@ export default function DiscountDialog({
       const count = response?.data?.affectedCount ?? 0;
       toast.success(
         discount
-          ? `تم تطبيق الخصم على ${count} منتج`
-          : `تم إزالة الخصم من ${count} منتج`
+          ? t("applied", { count })
+          : t("removed", { count })
       );
       onDone?.();
       onClose();
     },
     onError: (error: any) => {
-      toast.error(error.message || "حدث خطأ أثناء تطبيق الخصم");
+      toast.error(error.message || t("applyError"));
     },
   });
 
   // Returns an error message, or null when the target is fine
   const checkTarget = (): string | null => {
     if (scope === "products" && productIds.length === 0) {
-      return "حدد منتجاً واحداً على الأقل";
+      return t("selectOne");
     }
     if (scope === "category" && !categoryId) {
-      return "اختر تصنيفاً";
+      return tc("chooseCategory");
     }
     return null;
   };
@@ -140,16 +148,16 @@ export default function DiscountDialog({
   const checkDiscount = (): string | null => {
     const number = Number(value);
     if (!value || !Number.isFinite(number) || number <= 0) {
-      return "أدخل قيمة خصم أكبر من 0";
+      return t("valueRequired");
     }
     if (type === "percentage" && number > MAX_PERCENTAGE) {
-      return `نسبة الخصم لا يمكن أن تتجاوز ${MAX_PERCENTAGE}%`;
+      return t("percentMax", { max: MAX_PERCENTAGE });
     }
     if (endsAt && new Date(endsAt).getTime() <= Date.now()) {
-      return "تاريخ نهاية الخصم يجب أن يكون في المستقبل";
+      return t("endFuture");
     }
     if (startsAt && endsAt && new Date(endsAt) <= new Date(startsAt)) {
-      return "تاريخ نهاية الخصم يجب أن يكون بعد تاريخ البداية";
+      return t("endAfterStart");
     }
     return null;
   };
@@ -179,19 +187,19 @@ export default function DiscountDialog({
 
   const description =
     scope === "products"
-      ? `سيتم تطبيق الخصم على ${productIds.length} منتج.`
+      ? t("scopeSelected", { count: productIds.length })
       : scope === "category"
-      ? "سيتم تطبيق الخصم على كل منتجاتك في هذا التصنيف."
-      : "سيتم تطبيق الخصم على كل منتجاتك.";
+      ? t("scopeCategory")
+      : t("scopeAll");
 
   const scopeButtons: { id: Scope; label: string; disabled?: boolean }[] = [
     {
       id: "products",
-      label: `المحدد (${productIds.length})`,
+      label: t("selectedCount", { count: productIds.length }),
       disabled: productIds.length === 0,
     },
-    { id: "category", label: "تصنيف" },
-    { id: "all", label: "كل منتجاتي" },
+    { id: "category", label: t("categoryScope") },
+    { id: "all", label: t("allMine") },
   ];
 
   return (
@@ -203,9 +211,9 @@ export default function DiscountDialog({
     >
       <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>تطبيق خصم</DialogTitle>
+          <DialogTitle>{tc("applyDiscount")}</DialogTitle>
           <DialogDescription>
-            {description} أي خصم سابق على هذه المنتجات سيتم استبداله.
+            {t("replaceNote", { description })}
           </DialogDescription>
         </DialogHeader>
 
@@ -213,7 +221,7 @@ export default function DiscountDialog({
           {/* Target */}
           {!lockScope && (
             <div className="space-y-2">
-              <Label>تطبيق على</Label>
+              <Label>{t("applyTo")}</Label>
               <div className="grid grid-cols-3 gap-2">
                 {scopeButtons.map((button) => (
                   <Button
@@ -232,22 +240,22 @@ export default function DiscountDialog({
 
               {scope === "category" && (
                 <select
-                  aria-label="التصنيف"
+                  aria-label={tc("category")}
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
                   className="h-9 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <option value="">
                     {tree.length === 0
-                      ? "لا توجد منتجات في أي تصنيف"
-                      : "اختر تصنيفاً"}
+                      ? t("noCategoryProducts")
+                      : tc("chooseCategory")}
                   </option>
                   {tree.map((main) => (
-                    <optgroup key={main._id} label={main.name.ar}>
-                      <option value={main._id}>{main.name.ar} (الكل)</option>
+                    <optgroup key={main._id} label={categoryName(main, locale)}>
+                      <option value={main._id}>{t("allInCategory", { name: categoryName(main, locale) })}</option>
                       {(main.children ?? []).map((sub) => (
                         <option key={sub._id} value={sub._id}>
-                          {sub.name.ar}
+                          {categoryName(sub, locale)}
                         </option>
                       ))}
                     </optgroup>
@@ -259,7 +267,7 @@ export default function DiscountDialog({
 
           {/* Type */}
           <div className="space-y-2">
-            <Label>نوع الخصم</Label>
+            <Label>{t("discountType")}</Label>
             <div className="grid grid-cols-2 gap-2">
               <Button
                 type="button"
@@ -267,7 +275,7 @@ export default function DiscountDialog({
                 variant={type === "percentage" ? "default" : "outline"}
                 onClick={() => setType("percentage")}
               >
-                نسبة مئوية (%)
+                {t("percentage")}
               </Button>
               <Button
                 type="button"
@@ -275,7 +283,7 @@ export default function DiscountDialog({
                 variant={type === "fixed" ? "default" : "outline"}
                 onClick={() => setType("fixed")}
               >
-                مبلغ ثابت (DZD)
+                {t("fixedAmount")}
               </Button>
             </div>
           </div>
@@ -284,8 +292,8 @@ export default function DiscountDialog({
           <div className="space-y-2">
             <Label htmlFor="discount-value">
               {type === "percentage"
-                ? `نسبة الخصم (1 - ${MAX_PERCENTAGE}%)`
-                : "مبلغ الخصم (DZD)"}
+                ? t("percentLabel", { max: MAX_PERCENTAGE })
+                : t("amountLabel")}
             </Label>
             <Input
               id="discount-value"
@@ -299,7 +307,7 @@ export default function DiscountDialog({
             />
             {type === "fixed" && (
               <p className="text-xs text-muted-foreground">
-                يجب أن يكون المبلغ أقل من سعر كل منتج (وكل نسخة) مشمول بالخصم.
+                {t("fixedHint")}
               </p>
             )}
           </div>
@@ -307,7 +315,7 @@ export default function DiscountDialog({
           {/* Dates (optional) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="discount-starts">بداية الخصم (اختياري)</Label>
+              <Label htmlFor="discount-starts">{t("startsAt")}</Label>
               <Input
                 id="discount-starts"
                 type="datetime-local"
@@ -318,7 +326,7 @@ export default function DiscountDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="discount-ends">نهاية الخصم (اختياري)</Label>
+              <Label htmlFor="discount-ends">{t("endsAt")}</Label>
               <Input
                 id="discount-ends"
                 type="datetime-local"
@@ -330,7 +338,7 @@ export default function DiscountDialog({
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            بدون تواريخ، يبدأ الخصم فوراً ويستمر حتى تقوم بإزالته.
+            {t("noDatesHint")}
           </p>
         </div>
 
@@ -342,7 +350,7 @@ export default function DiscountDialog({
             disabled={mutation.isPending}
             onClick={handleRemove}
           >
-            إزالة الخصم
+            {t("removeDiscount")}
           </Button>
           <Button
             type="button"
@@ -350,7 +358,7 @@ export default function DiscountDialog({
             onClick={handleApply}
           >
             {mutation.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            تطبيق
+            {t("apply")}
           </Button>
         </DialogFooter>
       </DialogContent>

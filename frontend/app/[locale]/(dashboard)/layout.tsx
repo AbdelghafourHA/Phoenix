@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ForceRtl from "@/components/dashboard/ForceRtl";
+import DashboardDirection from "@/components/dashboard/DashboardDirection";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -10,5 +10,5 @@ export default function DashboardGroupLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <ForceRtl>{children}</ForceRtl>;
+  return <DashboardDirection>{children}</DashboardDirection>;
 }

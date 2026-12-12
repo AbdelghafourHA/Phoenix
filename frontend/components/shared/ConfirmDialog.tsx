@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import {
@@ -32,12 +33,13 @@ export default function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmText = "تأكيد",
-  cancelText = "إلغاء",
+  confirmText,
+  cancelText,
   loading = false,
   confirmWord,
   onConfirm,
 }: ConfirmDialogProps) {
+  const tc = useTranslations("Dashboard.common");
   const [typed, setTyped] = useState("");
 
   // Every opening starts with an empty field
@@ -58,7 +60,7 @@ export default function ConfirmDialog({
         {confirmWord && (
           <div className="space-y-2">
             <Label htmlFor="confirm-word">
-              للتأكيد، اكتب كلمة «{confirmWord}»
+              {tc("confirmWordPrompt", { word: confirmWord })}
             </Label>
             <Input
               id="confirm-word"
@@ -76,7 +78,7 @@ export default function ConfirmDialog({
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
-            {cancelText}
+            {cancelText ?? tc("cancel")}
           </Button>
           <Button
             variant="destructive"
@@ -84,7 +86,7 @@ export default function ConfirmDialog({
             disabled={loading || !canConfirm}
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {confirmText}
+            {confirmText ?? tc("confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -42,6 +43,8 @@ interface Wilaya {
 type Filter = "all" | "active" | "inactive";
 
 export default function AdminWilayasPage() {
+  const t = useTranslations("Dashboard.wilayas");
+  const tc = useTranslations("Dashboard.common");
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState("");
@@ -107,10 +110,10 @@ export default function AdminWilayasPage() {
       await queryClient.invalidateQueries({
         queryKey: ["shipping-wilayas"],
       });
-      toast.success("تم حفظ إعدادات التوصيل بنجاح.");
+      toast.success(t("saved"));
     },
     onError: (error: Error) => {
-      toast.error(error.message || "تعذر حفظ الإعدادات.");
+      toast.error(error.message || t("saveError"));
     },
   });
 
@@ -167,7 +170,7 @@ export default function AdminWilayasPage() {
     );
 
     if (invalid) {
-      toast.error("يجب أن يكون السعر رقماً صحيحاً غير سالب.");
+      toast.error(t("priceInvalid"));
       return;
     }
 
@@ -187,7 +190,7 @@ export default function AdminWilayasPage() {
     setConfirmRefreshOpen(false);
     setDrafts({});
     await refetch();
-    toast.info("تم تجاهل التغييرات غير المحفوظة وتحديث البيانات");
+    toast.info(t("discarded"));
   };
 
   return (
@@ -195,20 +198,20 @@ export default function AdminWilayasPage() {
       <ConfirmDialog
         open={confirmRefreshOpen}
         onOpenChange={setConfirmRefreshOpen}
-        title="تجاهل التغييرات؟"
-        description="ستفقد التغييرات غير المحفوظة. هل تريد المتابعة؟"
-        confirmText="نعم، تحديث"
-        cancelText="إلغاء"
+        title={t("discardTitle")}
+        description={t("discardDescription")}
+        confirmText={t("discardConfirm")}
+        cancelText={tc("cancel")}
         onConfirm={discardAndRefresh}
       />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            إدارة الولايات والتوصيل
+            {t("title")}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            تحكم في أسعار التوصيل للمكتب والمنزل وتوفر الخدمة لكل ولاية.
+            {t("subtitle")}
           </p>
         </div>
 
@@ -222,7 +225,7 @@ export default function AdminWilayasPage() {
             <RefreshCw
               className={`h-4 w-4 ${isFetching ? "animate-spin" : ""}`}
             />
-            تحديث
+            {tc("refresh")}
           </Button>
 
           <Button
@@ -235,7 +238,7 @@ export default function AdminWilayasPage() {
             ) : (
               <Save className="h-4 w-4" />
             )}
-            {saveMutation.isPending ? "جارٍ الحفظ..." : "حفظ التغييرات"}
+            {saveMutation.isPending ? tc("saving") : tc("saveChanges")}
           </Button>
         </div>
       </div>
@@ -243,24 +246,24 @@ export default function AdminWilayasPage() {
       {hasChanges && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
           <span className="h-2 w-2 rounded-full bg-amber-500" />
-          تغييرات غير محفوظة ({Object.keys(drafts).length})
+          {t("unsaved", { count: Object.keys(drafts).length })}
         </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           icon={<MapPin className="h-5 w-5" />}
-          label="كل الولايات"
+          label={t("filterAll")}
           value={rows.length}
         />
         <StatCard
           icon={<CheckCircle2 className="h-5 w-5 text-emerald-600" />}
-          label="الولايات المفعلة"
+          label={t("filterActive")}
           value={activeCount}
         />
         <StatCard
           icon={<XCircle className="h-5 w-5 text-muted-foreground" />}
-          label="الولايات المعطلة"
+          label={t("filterInactive")}
           value={inactiveCount}
         />
       </div>
@@ -268,21 +271,21 @@ export default function AdminWilayasPage() {
       <div className="rounded-xl border bg-card shadow-sm">
         <div className="flex flex-col gap-3 border-b p-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="relative w-full lg:max-w-sm">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground rtl:left-auto rtl:right-3" />
+            <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="ابحث باسم الولاية أو رقمها..."
-              className="pl-9 rtl:pl-3 rtl:pr-9"
+              placeholder={t("searchPlaceholder")}
+              className="ps-9"
             />
           </div>
 
           <div className="flex flex-wrap gap-2">
             {(
               [
-                ["all", "كل الولايات"],
-                ["active", "الولايات المفعلة"],
-                ["inactive", "الولايات المعطلة"],
+                ["all", t("filterAll")],
+                ["active", t("filterActive")],
+                ["inactive", t("filterInactive")],
               ] as const
             ).map(([value, label]) => (
               <Button
@@ -301,39 +304,39 @@ export default function AdminWilayasPage() {
         {isLoading ? (
           <div className="flex min-h-64 items-center justify-center gap-3 text-muted-foreground">
             <Loader2 className="h-5 w-5 animate-spin" />
-            جارٍ تحميل الولايات...
+            {t("loading")}
           </div>
         ) : isError ? (
           <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-center">
-            <p className="text-sm text-destructive">تعذر تحميل الولايات.</p>
+            <p className="text-sm text-destructive">{t("loadError")}</p>
             <Button variant="outline" onClick={() => refetch()}>
-              تحديث
+              {tc("refresh")}
             </Button>
           </div>
         ) : filteredRows.length === 0 ? (
           <div className="flex min-h-48 items-center justify-center text-sm text-muted-foreground">
-            لا توجد ولايات مطابقة للبحث.
+            {t("noMatches")}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>الولاية</TableHead>
-                  <TableHead>البلديات</TableHead>
+                  <TableHead>{t("wilaya")}</TableHead>
+                  <TableHead>{t("communes")}</TableHead>
                   <TableHead>
                     <span className="inline-flex items-center gap-2">
                       <Building2 className="h-4 w-4" />
-                      التوصيل للمكتب
+                      {t("officeDelivery")}
                     </span>
                   </TableHead>
                   <TableHead>
                     <span className="inline-flex items-center gap-2">
                       <Truck className="h-4 w-4" />
-                      التوصيل للمنزل
+                      {t("homeDelivery")}
                     </span>
                   </TableHead>
-                  <TableHead>الحالة</TableHead>
+                  <TableHead>{tc("status")}</TableHead>
                 </TableRow>
               </TableHeader>
 
@@ -369,7 +372,7 @@ export default function AdminWilayasPage() {
                       <TableCell>
                         <PriceInput
                           value={row.officePrice}
-                          currency="دج"
+                          currency={tc("currencyShort")}
                           onChange={(value) =>
                             handlePriceChange(row, "officePrice", value)
                           }
@@ -379,7 +382,7 @@ export default function AdminWilayasPage() {
                       <TableCell>
                         <PriceInput
                           value={row.homePrice}
-                          currency="دج"
+                          currency={tc("currencyShort")}
                           onChange={(value) =>
                             handlePriceChange(row, "homePrice", value)
                           }
@@ -396,7 +399,7 @@ export default function AdminWilayasPage() {
                                 : ""
                             }
                           >
-                            {row.isActive ? "مفعلة" : "معطلة"}
+                            {row.isActive ? t("active") : t("inactive")}
                           </Badge>
 
                           <Button
@@ -408,7 +411,7 @@ export default function AdminWilayasPage() {
                               updateDraft(row, { isActive: !row.isActive })
                             }
                           >
-                            {row.isActive ? "تعطيل" : "تفعيل"}
+                            {row.isActive ? t("disable") : t("enable")}
                           </Button>
                         </div>
                       </TableCell>
@@ -422,7 +425,7 @@ export default function AdminWilayasPage() {
       </div>
 
       <p className="text-xs text-muted-foreground">
-        الولايات المعطلة لن تظهر للعملاء في صفحة إتمام الطلب.
+        {t("footnote")}
       </p>
     </div>
   );

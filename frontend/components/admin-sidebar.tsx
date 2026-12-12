@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 import { usePathname, useRouter, Link } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
@@ -40,24 +41,27 @@ import {
   MapPinned,
 } from "lucide-react";
 
-const adminItems = [
-  { title: "نظرة عامة", url: "/admin", icon: LayoutDashboard },
-  { title: "إدارة البائعين", url: "/admin/sellers", icon: Store },
-  { title: "إدارة الزبائن", url: "/admin/customers", icon: Users },
-  { title: "التصنيفات", url: "/admin/categories", icon: FolderTree },
-  { title: "كل المنتجات", url: "/admin/products", icon: Package },
-  { title: "كل الطلبات", url: "/admin/orders", icon: ShoppingCart },
-  { title: "إدارة الولايات", url: "/admin/wilayas", icon: MapPinned },
-  { title: "إعدادات المنصة", url: "/admin/settings", icon: Settings },
-];
-
 export function AdminSidebar() {
+  const t = useTranslations("Dashboard.shell");
+  const tc = useTranslations("Dashboard.common");
+  const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
   const { isMobile, setOpenMobile } = useSidebar();
   const pendingCount = usePendingOrdersCount();
+
+  const adminItems = [
+    { title: tc("overview"), url: "/admin", icon: LayoutDashboard },
+    { title: tc("manageSellers"), url: "/admin/sellers", icon: Store },
+    { title: tc("manageCustomers"), url: "/admin/customers", icon: Users },
+    { title: tc("categories"), url: "/admin/categories", icon: FolderTree },
+    { title: tc("allProducts"), url: "/admin/products", icon: Package },
+    { title: t("allOrders"), url: "/admin/orders", icon: ShoppingCart },
+    { title: t("manageWilayas"), url: "/admin/wilayas", icon: MapPinned },
+    { title: t("platformSettings"), url: "/admin/settings", icon: Settings },
+  ];
 
   const handleLogout = async () => {
     // Ends the session on the server too, and clears this screen at once
@@ -72,7 +76,7 @@ export function AdminSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" side="right">
+    <Sidebar collapsible="icon" side={locale === "ar" ? "right" : "left"}>
       {/* Header: Logo & Mobile Close */}
       <SidebarHeader className="border-b border-border/50 p-2 group-data-[collapsible=icon]:p-0">
         <div className="flex items-center justify-between w-full group-data-[collapsible=icon]:justify-center gap-2">
@@ -90,12 +94,12 @@ export function AdminSidebar() {
                 className="h-6 w-auto object-contain brightness-0 invert"
               />
             </div>
-            <div className="grid flex-1 text-right text-sm leading-tight group-data-[collapsible=icon]:hidden">
+            <div className="grid flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden">
               <span className="truncate font-bold text-lg text-destructive">
                 Phoenix Admin
               </span>
               <span className="truncate text-xs text-muted-foreground">
-                الإدارة العليا
+                {t("superAdmin")}
               </span>
             </div>
           </Link>
@@ -104,6 +108,7 @@ export function AdminSidebar() {
             <button
               onClick={() => setOpenMobile(false)}
               className="p-2 rounded-md hover:bg-secondary text-muted-foreground transition-colors shrink-0"
+              aria-label={tc("close")}
             >
               <X className="h-5 w-5" />
             </button>
@@ -115,7 +120,7 @@ export function AdminSidebar() {
       <SidebarContent className="px-2 py-4">
         <SidebarGroup>
           <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden text-sm mb-2 px-2">
-            إدارة المنصة
+            {t("platformManagement")}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
@@ -174,15 +179,15 @@ export function AdminSidebar() {
                     {user?.name?.charAt(0).toUpperCase() || "A"}
                   </AvatarFallback>
                 </Avatar>
-                <div className="grid flex-1 text-right text-sm leading-tight group-data-[collapsible=icon]:hidden">
+                <div className="grid flex-1 text-start text-sm leading-tight group-data-[collapsible=icon]:hidden">
                   <span className="truncate font-semibold">
-                    {user?.name || "المدير"}
+                    {user?.name || t("admin")}
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
                     {user?.email}
                   </span>
                 </div>
-                <ChevronsUpDown className="ml-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden shrink-0" />
+                <ChevronsUpDown className="ms-auto size-4 text-muted-foreground group-data-[collapsible=icon]:hidden shrink-0" />
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 className="min-w-56 rounded-lg"
@@ -195,7 +200,7 @@ export function AdminSidebar() {
                   className="text-destructive cursor-pointer h-10 font-medium"
                 >
                   <LogOut className="me-2 h-4 w-4" />
-                  تسجيل الخروج
+                  {tc("logout")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>

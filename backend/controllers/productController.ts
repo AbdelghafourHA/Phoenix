@@ -34,7 +34,7 @@ const collectImages = (product: {
 
 // Returns the first image that was NOT uploaded by one of these users
 // (another seller's image, an external site...), or undefined if all are fine.
-const findForeignImage = (
+export const findForeignImage = (
   images: Iterable<string>,
   ownerIds: string[]
 ): string | undefined =>
@@ -191,7 +191,7 @@ const brandRegex = (brand: string) =>
 
 // "nike", "NIKE" and "Nike" must be ONE brand. If the brand already exists
 // (in another product) with a different spelling, reuse that spelling.
-const canonicalBrand = async (
+export const canonicalBrand = async (
   brand: string,
   excludeProductId?: string
 ): Promise<string> => {
@@ -899,6 +899,18 @@ export const updateProduct = async (
       updates.variants ?? product.variants
     );
 
+    // A product without any image (e.g. created by a CSV import) stays a draft
+    if (
+      updates.status !== "draft" &&
+      (updates.images ?? product.images).length === 0
+    ) {
+      res.status(400).json({
+        status: "error",
+        message: "Add at least one image before publishing",
+      });
+      return;
+    }
+
     // Remember every image the product has BEFORE the update
     const imagesBefore = collectImages(product);
 
@@ -1268,7 +1280,7 @@ export const bulkUpdateProductStatus = async (
 
     const products = await Product.find({
       _id: { $in: uniqueIds },
-    }).select("sellerId variants.stock");
+    }).select("sellerId variants.stock images");
 
     if (products.length !== uniqueIds.length) {
       throw new AppError(
@@ -1282,6 +1294,10 @@ export const bulkUpdateProductStatus = async (
       products.some((product) => product.sellerId.toString() !== currentUserId)
     ) {
       throw new AppError("You can only update your own products", 403);
+    }
+
+    if (status === "active" && products.some((p) => p.images.length === 0)) {
+      throw new AppError("Add at least one image before publishing", 400);
     }
 
     if (status === "draft") {

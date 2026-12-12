@@ -13,6 +13,12 @@ import {
   toggleProductFeatured,
   getMyCategoryIds,
 } from "../controllers/productController";
+import {
+  importProducts,
+  exportProducts,
+  importTemplate,
+} from "../controllers/productImportController";
+import { importLimiter } from "../middlewares/rateLimiters";
 import { validate } from "../middlewares/validate";
 import {
   createProductSchema,
@@ -46,6 +52,21 @@ router.get(
 );
 // Seller only. Also ABOVE "/:id" for the same reason
 router.get("/my-categories", protect, restrictTo("seller"), getMyCategoryIds);
+// CSV import / export (seller only). Also ABOVE "/:id": "export" is not an id
+router.get("/export", protect, restrictTo("seller"), exportProducts);
+router.get(
+  "/import/template",
+  protect,
+  restrictTo("seller"),
+  importTemplate
+);
+router.post(
+  "/import",
+  protect,
+  restrictTo("seller"),
+  importLimiter,
+  importProducts
+);
 router.get("/:id", validateObjectId(), optionalAuth, getSingleProduct);
 
 // 2. Protected Routes
