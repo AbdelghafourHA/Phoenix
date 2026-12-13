@@ -7,6 +7,7 @@ import User from "../models/User";
 import { sendMail } from "./mailer";
 import {
   buildEmail,
+  isLang,
   shouldEmail,
   type Lang,
   type MailExtra,
@@ -18,8 +19,10 @@ export interface NotifyInput {
   params?: NotificationParams;
   // Where a click goes, without the language: "/profile/orders"
   link: string;
-  // Language and extra data for the email (only used when this type has one)
-  mail?: { lang: Lang; extra?: MailExtra };
+  // Extra data for the email (only used when this type has one).
+  // lang: customers pass the language of their order; without it the email
+  // is written in the language the person used last (sellers), else Arabic.
+  mail?: { lang?: Lang; extra?: MailExtra };
 }
 
 // An email problem is shown to the admins ONCE per hour, not once per email
@@ -79,23 +82,26 @@ export const notify = async (input: NotifyInput): Promise<void> => {
   if (!input.mail || !shouldEmail(input.type, params)) return;
 
   try {
-    const content = buildEmail(
-      input.type,
-      input.mail.lang,
-      params,
-      input.link,
-      input.mail.extra
-    );
-    if (!content) return;
-
     const user = await User.findById(input.userId)
-      .select("email emailVerified")
+      .select("email emailVerified locale")
       .lean();
     if (!user?.email) return;
 
     // An address the person never confirmed may belong to someone else:
     // no email goes there (the bell notification above is still saved)
     if (user.emailVerified === false) return;
+
+    const lang: Lang =
+      input.mail.lang ?? (isLang(user.locale) ? user.locale : "ar");
+
+    const content = buildEmail(
+      input.type,
+      lang,
+      params,
+      input.link,
+      input.mail.extra
+    );
+    if (!content) return;
 
     const result = await sendMail({ to: user.email, ...content });
     if (result === "failed") await warnAdminsEmailFailed();

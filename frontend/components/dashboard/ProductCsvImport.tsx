@@ -846,7 +846,11 @@ export default function ProductCsvImport() {
                               </span>
                             </li>
                           ))}
-                          {product.warnings.map((issue, i) => (
+                          {/* A product with errors is skipped: its warnings would be misleading */}
+                          {(product.errors.length > 0
+                            ? []
+                            : product.warnings
+                          ).map((issue, i) => (
                             <li
                               key={`w${i}`}
                               className="flex gap-1.5 text-amber-700"

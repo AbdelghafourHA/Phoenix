@@ -77,7 +77,8 @@ export const notifyOrderPlaced = async (order: any): Promise<void> => {
         total: group.subtotal,
       },
       link: "/seller/orders",
-      mail: { lang: "ar" },
+      // no lang: the email is written in the seller's own language
+      mail: {},
     });
   }
 

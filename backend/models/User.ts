@@ -14,6 +14,9 @@ export interface IUser extends Document {
   // verified: accounts created before email verification existed keep working.
   emailVerified?: boolean;
   emailVerifiedAt?: Date;
+  // The language of the screen the person used last (sellers and admins):
+  // their emails are written in it. Missing = Arabic.
+  locale?: "ar" | "fr" | "en";
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
 
@@ -56,6 +59,7 @@ const userSchema = new Schema<IUser>(
     // No default on purpose: only an explicit `false` means "not verified yet"
     emailVerified: { type: Boolean },
     emailVerifiedAt: { type: Date },
+    locale: { type: String, enum: ["ar", "fr", "en"] },
   },
   { timestamps: true }
 );

@@ -383,7 +383,7 @@
     "subtitle": "Suivez et gérez vos achats",
     "orderNumber": "Numéro de commande",
     "total": "Total à payer à la livraison",
-    "items": "articles",
+    "items": "{count, plural, one {# article} other {# articles}}",
     "cod": "Paiement à la livraison",
     "viewDetails": "Voir les détails",
     "emptyTitle": "Aucune commande",

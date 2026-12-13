@@ -3,8 +3,8 @@ import type {
   NotificationType,
 } from "../models/Notification";
 
-// The languages of the store (customers). Seller and admin emails are Arabic,
-// like their dashboards.
+// The languages of the site. Every email exists in all three: customers get it
+// in the language of their order, sellers in the language they used last.
 export type Lang = "ar" | "fr" | "en";
 
 export const LANGS: readonly Lang[] = ["ar", "fr", "en"];
@@ -109,6 +109,18 @@ interface Texts {
   deliveryTo: string;
   cod: string;
   trackOrders: string;
+  // Seller emails
+  viewOrders: string;
+  dashboard: string;
+  sellerNewOrderSubject: (n: string) => string;
+  sellerNewOrderTitle: string;
+  sellerNewOrderBody: (n: string, count: string, amount: string) => string;
+  accountDisabledSubject: string;
+  accountDisabledTitle: string;
+  accountDisabledBody: string;
+  accountEnabledSubject: string;
+  accountEnabledTitle: string;
+  accountEnabledBody: string;
   statusSubject: Record<string, (n: string) => string>;
   statusTitle: Record<string, string>;
   statusBody: Record<string, (n: string, seller: string) => string>;
@@ -131,6 +143,21 @@ const TEXTS: Record<Lang, Texts> = {
     deliveryTo: "التوصيل إلى",
     cod: "الدفع عند الاستلام",
     trackOrders: "متابعة طلباتي",
+    viewOrders: "عرض الطلبات",
+    dashboard: "لوحة التحكم",
+    sellerNewOrderSubject: (n) => `طلب جديد ${n}`,
+    sellerNewOrderTitle: "لديك طلب جديد",
+    // the amount ends with "د.ج." (a full stop already): no second one after it
+    sellerNewOrderBody: (n, count, amount) =>
+      `وصلك طلب جديد رقم ${n}. عدد المنتجات: ${count}، والقيمة: ${amount} يرجى تأكيده في أقرب وقت.`,
+    accountDisabledSubject: "تم تعطيل حسابك",
+    accountDisabledTitle: "تم تعطيل حسابك",
+    accountDisabledBody:
+      "قامت إدارة المنصة بتعطيل حسابك. لا يمكنك تسجيل الدخول أو البيع إلى أن يُعاد تفعيله. للاستفسار تواصل مع الإدارة.",
+    accountEnabledSubject: "تمت إعادة تفعيل حسابك",
+    accountEnabledTitle: "تمت إعادة تفعيل حسابك",
+    accountEnabledBody:
+      "قامت إدارة المنصة بإعادة تفعيل حسابك. يمكنك الآن تسجيل الدخول ومتابعة البيع.",
     statusSubject: {
       shipped: (n) => `تم شحن طلبك ${n}`,
       delivered: (n) => `تم تسليم طلبك ${n}`,
@@ -165,6 +192,20 @@ const TEXTS: Record<Lang, Texts> = {
     deliveryTo: "Livraison à",
     cod: "Paiement à la livraison",
     trackOrders: "Suivre mes commandes",
+    viewOrders: "Voir les commandes",
+    dashboard: "Tableau de bord",
+    sellerNewOrderSubject: (n) => `Nouvelle commande ${n}`,
+    sellerNewOrderTitle: "Vous avez une nouvelle commande",
+    sellerNewOrderBody: (n, count, amount) =>
+      `Vous avez reçu la commande n° ${n}. Articles : ${count}, montant : ${amount}. Merci de la confirmer dès que possible.`,
+    accountDisabledSubject: "Votre compte a été désactivé",
+    accountDisabledTitle: "Votre compte a été désactivé",
+    accountDisabledBody:
+      "L'administration de la plateforme a désactivé votre compte. Vous ne pouvez plus vous connecter ni vendre tant qu'il n'est pas réactivé. Pour toute question, contactez l'administration.",
+    accountEnabledSubject: "Votre compte a été réactivé",
+    accountEnabledTitle: "Votre compte a été réactivé",
+    accountEnabledBody:
+      "L'administration de la plateforme a réactivé votre compte. Vous pouvez de nouveau vous connecter et continuer à vendre.",
     statusSubject: {
       shipped: (n) => `Votre commande ${n} est expédiée`,
       delivered: (n) => `Votre commande ${n} est livrée`,
@@ -200,6 +241,20 @@ const TEXTS: Record<Lang, Texts> = {
     deliveryTo: "Delivering to",
     cod: "Cash on delivery",
     trackOrders: "Track my orders",
+    viewOrders: "View orders",
+    dashboard: "Dashboard",
+    sellerNewOrderSubject: (n) => `New order ${n}`,
+    sellerNewOrderTitle: "You have a new order",
+    sellerNewOrderBody: (n, count, amount) =>
+      `You received order ${n}. Items: ${count}, value: ${amount}. Please confirm it as soon as possible.`,
+    accountDisabledSubject: "Your account has been disabled",
+    accountDisabledTitle: "Your account has been disabled",
+    accountDisabledBody:
+      "The platform administration has disabled your account. You cannot log in or sell until it is enabled again. If you have questions, please contact the administration.",
+    accountEnabledSubject: "Your account has been re-enabled",
+    accountEnabledTitle: "Your account has been re-enabled",
+    accountEnabledBody:
+      "The platform administration has re-enabled your account. You can log in again and keep selling.",
     statusSubject: {
       shipped: (n) => `Your order ${n} has shipped`,
       delivered: (n) => `Your order ${n} was delivered`,
@@ -225,28 +280,49 @@ const TEXTS: Record<Lang, Texts> = {
 // HTML frame (tables + inline styles: the only thing every mail app supports)
 // ---------------------------------------------------------------------------
 
+// The mail apps (Gmail above all) throw away the dir attribute of <html> and
+// <body>. So the direction is written on every table and cell, with the dir
+// attribute AND with CSS. Without it an Arabic email is laid out left-to-right
+// (columns in the wrong order, full stops on the wrong side).
+export const dirOf = (lang: Lang): "rtl" | "ltr" =>
+  lang === "ar" ? "rtl" : "ltr";
+
+export const dirAttrs = (lang: Lang): string =>
+  `dir="${dirOf(lang)}" style="direction:${dirOf(lang)};"`;
+
+// The logo (without text) is a file of the website
+const logoUrl = (): string => `${clientBase()}/phoenix_no_text.png`;
+
 export const frame = (
   lang: Lang,
   title: string,
   body: string,
   cta?: { label: string; href: string }
 ): string => {
-  const rtl = lang === "ar";
-  const align = rtl ? "right" : "left";
+  const dir = dirOf(lang);
+  const align = dir === "rtl" ? "right" : "left";
+  const d = `dir="${dir}"`;
+  const base = `direction:${dir};text-align:${align};`;
 
   return `<!DOCTYPE html>
-<html lang="${lang}" dir="${rtl ? "rtl" : "ltr"}">
-<body style="margin:0;padding:24px 12px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;">
-    <tr><td style="padding:28px 28px 8px;text-align:${align};">
+<html lang="${lang}" dir="${dir}">
+<body ${d} style="margin:0;padding:24px 12px;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;color:#111827;${base}">
+  <div ${d} style="${base}">
+  <table role="presentation" ${d} width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;${base}">
+    <tr><td ${d} style="padding:24px 28px 0;${base}">
+      <img src="${esc(
+        logoUrl()
+      )}" width="44" alt="Phoenix Mall" style="display:block;width:44px;height:auto;border:0;">
+    </td></tr>
+    <tr><td ${d} style="padding:16px 28px 8px;${base}">
       <h1 style="margin:0 0 12px;font-size:20px;">${esc(title)}</h1>
     </td></tr>
-    <tr><td style="padding:0 28px 8px;text-align:${align};font-size:15px;line-height:1.6;">
+    <tr><td ${d} style="padding:0 28px 8px;${base}font-size:15px;line-height:1.6;">
       ${body}
     </td></tr>
     ${
       cta
-        ? `<tr><td style="padding:16px 28px 8px;text-align:${align};">
+        ? `<tr><td ${d} style="padding:16px 28px 8px;${base}">
       <a href="${esc(
         cta.href
       )}" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:8px;font-size:15px;">${esc(
@@ -255,8 +331,9 @@ export const frame = (
     </td></tr>`
         : ""
     }
-    <tr><td style="padding:24px 28px;text-align:${align};font-size:12px;color:#6b7280;">Phoenix Mall</td></tr>
+    <tr><td ${d} style="padding:24px 28px;${base}font-size:12px;color:#6b7280;">Phoenix Mall</td></tr>
   </table>
+  </div>
 </body>
 </html>`;
 };
@@ -277,14 +354,19 @@ const orderPlacedEmail = (
   const t = TEXTS[lang];
   const orderNumber = String(params.orderNumber ?? "");
   const align = lang === "ar" ? "right" : "left";
-  const cell = `padding:8px 4px;border-bottom:1px solid #e5e7eb;text-align:${align};font-size:14px;`;
+  const d = dirAttrs(lang);
+  const cell = `padding:8px 4px;border-bottom:1px solid #e5e7eb;direction:${dirOf(
+    lang
+  )};text-align:${align};font-size:14px;`;
 
   const rows = (extra?.items ?? [])
     .map(
       (item) => `<tr>
-        <td style="${cell}">${esc(item.name)}</td>
-        <td style="${cell}">${esc(item.quantity)}</td>
-        <td style="${cell}">${esc(money(item.lineTotal, lang))}</td>
+        <td dir="${dirOf(lang)}" style="${cell}">${esc(item.name)}</td>
+        <td dir="${dirOf(lang)}" style="${cell}">${esc(item.quantity)}</td>
+        <td dir="${dirOf(lang)}" style="${cell}">${esc(
+        money(item.lineTotal, lang)
+      )}</td>
       </tr>`
     )
     .join("");
@@ -299,22 +381,30 @@ const orderPlacedEmail = (
     .filter(([, value]) => typeof value === "number" && !Number.isNaN(value))
     .map(
       ([label, value, bold]) => `<tr>
-        <td colspan="2" style="${cell}${bold ? "font-weight:bold;" : ""}">${esc(
-        label
-      )}</td>
-        <td style="${cell}${bold ? "font-weight:bold;" : ""}">${esc(
-        money(value as number, lang)
-      )}</td>
+        <td dir="${dirOf(lang)}" colspan="2" style="${cell}${
+        bold ? "font-weight:bold;" : ""
+      }">${esc(label)}</td>
+        <td dir="${dirOf(lang)}" style="${cell}${
+        bold ? "font-weight:bold;" : ""
+      }">${esc(money(value as number, lang))}</td>
       </tr>`
     )
     .join("");
 
   const body = `${paragraph(t.orderPlacedIntro(orderNumber))}
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0;border-collapse:collapse;">
+    <table role="presentation" ${d} width="100%" cellpadding="0" cellspacing="0" style="margin:12px 0;border-collapse:collapse;direction:${dirOf(
+    lang
+  )};">
       <tr>
-        <th style="${cell}color:#6b7280;font-weight:normal;">${esc(t.item)}</th>
-        <th style="${cell}color:#6b7280;font-weight:normal;">${esc(t.qty)}</th>
-        <th style="${cell}color:#6b7280;font-weight:normal;">${esc(
+        <th dir="${dirOf(
+          lang
+        )}" style="${cell}color:#6b7280;font-weight:normal;">${esc(t.item)}</th>
+        <th dir="${dirOf(
+          lang
+        )}" style="${cell}color:#6b7280;font-weight:normal;">${esc(t.qty)}</th>
+        <th dir="${dirOf(
+          lang
+        )}" style="${cell}color:#6b7280;font-weight:normal;">${esc(
     t.price
   )}</th>
       </tr>
@@ -369,8 +459,9 @@ const orderStatusEmail = (
   };
 };
 
-// Seller / admin emails: Arabic only
-const arabicEmail = (
+// A simple email: a title, one message and (maybe) one button
+const simpleEmail = (
+  lang: Lang,
   subject: string,
   title: string,
   message: string,
@@ -378,12 +469,12 @@ const arabicEmail = (
 ): EmailContent => ({
   subject,
   html: frame(
-    "ar",
+    lang,
     title,
     paragraph(message),
-    cta ? { label: cta.label, href: absoluteLink("ar", cta.link) } : undefined
+    cta ? { label: cta.label, href: absoluteLink(lang, cta.link) } : undefined
   ),
-  text: cta ? `${message}\n${absoluteLink("ar", cta.link)}` : message,
+  text: cta ? `${message}\n${absoluteLink(lang, cta.link)}` : message,
 });
 
 // Returns null when this notification has no email
@@ -402,35 +493,42 @@ export const buildEmail = (
       return orderStatusEmail(lang, params, link);
 
     case "seller_new_order": {
+      const t = TEXTS[lang];
       const n = String(params.orderNumber ?? "");
-      return arabicEmail(
-        `طلب جديد ${n}`,
-        "لديك طلب جديد",
-        `وصلك طلب جديد رقم ${n} يحتوي على ${
-          params.itemsCount ?? ""
-        } منتج بقيمة ${money(
-          Number(params.total) || 0,
-          "ar"
-        )}. يرجى تأكيده في أقرب وقت.`,
-        { label: "عرض الطلبات", link }
+      return simpleEmail(
+        lang,
+        t.sellerNewOrderSubject(n),
+        t.sellerNewOrderTitle,
+        t.sellerNewOrderBody(
+          n,
+          String(params.itemsCount ?? ""),
+          money(Number(params.total) || 0, lang)
+        ),
+        { label: t.viewOrders, link }
       );
     }
 
-    case "account_disabled":
-      return arabicEmail(
-        "تم تعطيل حسابك",
-        "تم تعطيل حسابك",
-        "قامت إدارة المنصة بتعطيل حسابك. لا يمكنك تسجيل الدخول أو البيع إلى أن يُعاد تفعيله. للاستفسار تواصل مع الإدارة.",
+    case "account_disabled": {
+      const t = TEXTS[lang];
+      return simpleEmail(
+        lang,
+        t.accountDisabledSubject,
+        t.accountDisabledTitle,
+        t.accountDisabledBody,
         null
       );
+    }
 
-    case "account_enabled":
-      return arabicEmail(
-        "تمت إعادة تفعيل حسابك",
-        "تمت إعادة تفعيل حسابك",
-        "قامت إدارة المنصة بإعادة تفعيل حسابك. يمكنك الآن تسجيل الدخول ومتابعة البيع.",
-        { label: "لوحة التحكم", link }
+    case "account_enabled": {
+      const t = TEXTS[lang];
+      return simpleEmail(
+        lang,
+        t.accountEnabledSubject,
+        t.accountEnabledTitle,
+        t.accountEnabledBody,
+        { label: t.dashboard, link }
       );
+    }
 
     default:
       return null;

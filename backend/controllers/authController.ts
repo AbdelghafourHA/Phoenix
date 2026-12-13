@@ -14,8 +14,15 @@ import {
   isOwnUpload,
 } from "../utils/cloudinaryImages";
 import { createSession, revokeUserSessions } from "../utils/session";
-import { addHit, getCount, clearHits, sendTooMany, secondsLeft } from "../utils/rateLimit";
+import {
+  addHit,
+  getCount,
+  clearHits,
+  sendTooMany,
+  secondsLeft,
+} from "../utils/rateLimit";
 import { passwordProblem } from "../utils/password";
+import { isLang } from "../utils/emailTemplates";
 import { sendPasswordChangedEmail } from "../utils/authEmails";
 import {
   sendVerificationFor,
@@ -49,6 +56,22 @@ const publicUser = (user: any) => ({
   // Only an explicit false means "not verified yet"
   emailVerified: user.emailVerified !== false,
 });
+
+// Sellers and the admin get some emails (new order, account disabled...) while
+// they are not on the site, so their language is kept on the account. It is
+// refreshed at login and whenever the site checks the session (getMe), and
+// written only when it really changed. NEVER blocks the request.
+const rememberLocale = async (req: Request, user: any): Promise<void> => {
+  try {
+    if (user.role === "customer") return;
+    const raw = req.headers["x-locale"];
+    const value = Array.isArray(raw) ? raw[0] : raw;
+    if (!isLang(value) || user.locale === value) return;
+    await User.updateOne({ _id: user._id }, { $set: { locale: value } });
+  } catch (error) {
+    console.error("Could not save the language of a user:", error);
+  }
+};
 
 export const register = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -144,6 +167,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     await clearHits("login-account-ip", `${email}|${ip}`);
 
     await createSession(req, res, user._id.toString());
+    await rememberLocale(req, user);
 
     res.status(200).json({
       status: "success",
@@ -480,7 +504,7 @@ export const toggleSellerFeatured = async (
 export const getMe = async (req: Request, res: Response): Promise<void> => {
   try {
     const user = await User.findById((req as any).user.id).select(
-      "name email role image emailVerified"
+      "name email role image emailVerified locale"
     );
 
     if (!user) {
@@ -489,6 +513,8 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
         .json({ status: "error", message: "User no longer exists" });
       return;
     }
+
+    await rememberLocale(req, user);
 
     res.status(200).json({
       status: "success",
@@ -801,7 +827,8 @@ const setAccountActive =
             userId: user._id,
             type: isActive ? "account_enabled" : "account_disabled",
             link: "/seller",
-            mail: { lang: "ar" },
+            // no lang: written in the seller's own language
+            mail: {},
           })
         );
       }

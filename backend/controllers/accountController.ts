@@ -22,10 +22,10 @@ import type { Lang } from "../utils/emailTemplates";
 
 const HOUR = 60 * 60 * 1000;
 
-// Customers read the email in the language of the page; sellers and the admin
-// work in Arabic, like their dashboards.
-export const emailLang = (req: Request, role: string): Lang =>
-  role === "customer" ? readLocale(req.headers["x-locale"]) : "ar";
+// Everybody (customers, sellers, admin) reads the email in the language of the
+// page they are on. The role is kept in the signature for the callers.
+export const emailLang = (req: Request, _role: string): Lang =>
+  readLocale(req.headers["x-locale"]);
 
 const INVALID_LINK = "Invalid or expired link";
 
@@ -278,4 +278,3 @@ export const passwordChangeBlocked = async (
   );
   return true;
 };
-

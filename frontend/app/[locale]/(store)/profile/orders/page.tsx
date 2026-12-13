@@ -329,7 +329,7 @@ function OrdersContent() {
                             </p>
 
                             <p className="text-xs text-muted-foreground">
-                              {group.itemsCount ?? 0} {t("items")}
+                              {t("items", { count: group.itemsCount ?? 0 })}
                             </p>
                           </div>
                         </div>
@@ -591,7 +591,10 @@ function OrdersContent() {
                                   </span>
 
                                   <span>
-                                    {formatPrice(detailedOrder.subtotal, locale)}
+                                    {formatPrice(
+                                      detailedOrder.subtotal,
+                                      locale
+                                    )}
                                   </span>
                                 </div>
 

@@ -383,7 +383,7 @@
     "subtitle": "Track and manage your purchases",
     "orderNumber": "Order number",
     "total": "Total paid on delivery",
-    "items": "items",
+    "items": "{count, plural, one {# item} other {# items}}",
     "cod": "Cash on Delivery",
     "viewDetails": "View details",
     "emptyTitle": "No orders yet",
