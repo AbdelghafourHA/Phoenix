@@ -28,8 +28,20 @@ import compression from "compression";
 
 const app = express();
 
-// If the API runs behind ONE reverse proxy (Nginx, Render, Railway...), trust it.
-if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
+// The API runs behind reverse proxies. Express must know HOW MANY to trust, to
+// find the real visitor's IP in X-Forwarded-For (every IP limit depends on it):
+//  - too LOW: all visitors look like the same proxy IP and share one limit.
+//  - too HIGH: a visitor can fake the header and escape the limits.
+// Set TRUST_PROXY_HOPS in the host's environment (default 1). Never use "true".
+const proxyHops = Number(process.env.TRUST_PROXY_HOPS ?? 1);
+if (process.env.NODE_ENV === "production") {
+  app.set(
+    "trust proxy",
+    Number.isInteger(proxyHops) && proxyHops >= 0 && proxyHops <= 5
+      ? proxyHops
+      : 1
+  );
+}
 
 // Security headers (this API only sends JSON, so the strictest defaults fit)
 app.use(helmet());

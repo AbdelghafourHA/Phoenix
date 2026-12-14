@@ -134,7 +134,7 @@ export function AdminSidebar() {
                         pathname.startsWith(`${item.url}/`))
                     }
                     tooltip={item.title}
-                    className={`h-12 transition-all ${
+                    className={`h-auto min-h-12 py-2 transition-all ${
                       pathname === item.url
                         ? "bg-destructive/10 text-destructive font-semibold hover:bg-destructive/15 hover:text-destructive"
                         : "text-muted-foreground hover:bg-secondary hover:text-foreground"
@@ -145,8 +145,10 @@ export function AdminSidebar() {
                         pathname === item.url ? "text-destructive" : ""
                       }`}
                     />
-                    <span className="text-base group-data-[collapsible=icon]:hidden">
-                      {item.title}
+                    <span className="min-w-0 text-base group-data-[collapsible=icon]:hidden">
+                      <span className="block whitespace-normal leading-tight">
+                        {item.title}
+                      </span>
                     </span>
                     {item.url === "/admin/orders" && pendingCount > 0 && (
                       <span className="ms-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-bold text-white group-data-[collapsible=icon]:hidden">
