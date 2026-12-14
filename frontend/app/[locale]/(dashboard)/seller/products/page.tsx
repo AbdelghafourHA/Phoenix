@@ -201,9 +201,7 @@ export default function SellerProductsPage() {
       setSelectedIds([]);
       refreshProducts();
       toast.success(
-        input.status === "active"
-          ? tc("published")
-          : tc("movedToDraft")
+        input.status === "active" ? tc("published") : tc("movedToDraft")
       );
     },
     onError: (error: any) => {
@@ -241,8 +239,7 @@ export default function SellerProductsPage() {
     : deleteTarget.kind === "one"
     ? {
         title: tc("deleteProduct"),
-        description:
-          t("deleteDescription"),
+        description: t("deleteDescription"),
       }
     : deleteTarget.kind === "selected"
     ? {
@@ -251,8 +248,7 @@ export default function SellerProductsPage() {
       }
     : {
         title: t("deleteAllTitle"),
-        description:
-          t("deleteAllDescription"),
+        description: t("deleteAllDescription"),
       };
 
   const deleteLoading =
@@ -264,9 +260,7 @@ export default function SellerProductsPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{tc("products")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("subtitle")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -287,7 +281,10 @@ export default function SellerProductsPage() {
           </Button>
           <Link
             href="/seller/products/import"
-            className={buttonVariants({ variant: "outline", className: "h-10" })}
+            className={buttonVariants({
+              variant: "outline",
+              className: "h-10",
+            })}
           >
             <FileSpreadsheet className="h-4 w-4 me-2" />
             {tCsv("importCsv")}
@@ -419,21 +416,27 @@ export default function SellerProductsPage() {
                 />
               </TableHead>
 
-              <TableHead className="text-start font-semibold">{tc("product")}</TableHead>
+              <TableHead className="text-start font-semibold">
+                {tc("product")}
+              </TableHead>
 
               <TableHead className="text-start font-semibold">
                 {tc("category")}
               </TableHead>
 
-              <TableHead className="text-start font-semibold">{tc("price")}</TableHead>
+              <TableHead className="text-start font-semibold">
+                {tc("price")}
+              </TableHead>
 
               <TableHead className="text-start font-semibold">
                 {tc("stock")}
               </TableHead>
 
-              <TableHead className="text-start font-semibold">{tc("status")}</TableHead>
+              <TableHead className="text-start font-semibold">
+                {tc("status")}
+              </TableHead>
 
-              <TableHead className="text-center font-semibold w-[80px]">
+              <TableHead className="sticky end-0 z-10 border-s border-border bg-[color-mix(in_oklab,var(--secondary)_20%,white)] text-center font-semibold w-[110px]">
                 {tc("actions")}
               </TableHead>
             </TableRow>
@@ -501,7 +504,8 @@ export default function SellerProductsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="align-middle text-start">
-                    {product.category?.name && categoryName(product.category, locale)}
+                    {product.category?.name &&
+                      categoryName(product.category, locale)}
                     {product.subCategory?.name && (
                       <span className="block text-xs text-muted-foreground">
                         {categoryName(product.subCategory, locale)}
@@ -573,7 +577,7 @@ export default function SellerProductsPage() {
                         : tc("statusDraft")}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-center align-middle">
+                  <TableCell className="sticky end-0 z-10 border-s border-border bg-white text-center align-middle">
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         aria-label={tc("actions")}
@@ -623,7 +627,9 @@ export default function SellerProductsPage() {
                           disabled={deleteMutation.isPending}
                         >
                           <Trash2 className="me-2 h-4 w-4" />
-                          {deleteMutation.isPending ? tc("deleting") : tc("delete")}
+                          {deleteMutation.isPending
+                            ? tc("deleting")
+                            : tc("delete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

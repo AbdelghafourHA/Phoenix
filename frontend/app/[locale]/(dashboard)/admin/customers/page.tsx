@@ -115,9 +115,7 @@ export default function AdminCustomersPage() {
       }),
     onSuccess: (_response, variables) => {
       refresh();
-      toast.success(
-        variables.isActive ? t("enabled") : t("disabled")
-      );
+      toast.success(variables.isActive ? t("enabled") : t("disabled"));
     },
     onError: (error: any) => toast.error(error.message || tc("error")),
   });
@@ -134,8 +132,7 @@ export default function AdminCustomersPage() {
       refresh();
       toast.success(localizeApiMessage(response.message) || t("deletedMany"));
     },
-    onError: (error: any) =>
-      toast.error(error.message || t("deleteManyError")),
+    onError: (error: any) => toast.error(error.message || t("deleteManyError")),
   });
 
   const handlePageChange = (newPage: number) => {
@@ -155,9 +152,7 @@ export default function AdminCustomersPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{tc("manageCustomers")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("subtitle")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
 
         <Button
@@ -254,7 +249,9 @@ export default function AdminCustomersPage() {
                   className="h-4 w-4 cursor-pointer accent-primary"
                 />
               </TableHead>
-              <TableHead className="text-start font-semibold">{tc("name")}</TableHead>
+              <TableHead className="text-start font-semibold">
+                {tc("name")}
+              </TableHead>
               <TableHead className="text-start font-semibold">
                 {tc("email")}
               </TableHead>
@@ -330,7 +327,7 @@ export default function AdminCustomersPage() {
                   >
                     {formatDate(customer.createdAt)}
                   </TableCell>
-                  <TableCell className="text-center align-middle">
+                  <TableCell className="sticky end-0 z-10 border-s border-border bg-white text-center align-middle">
                     <Button
                       variant="ghost"
                       size="icon"
@@ -373,14 +370,10 @@ export default function AdminCustomersPage() {
                   <div className="flex flex-col items-center justify-center text-muted-foreground">
                     <Users className="h-12 w-12 mb-4 text-secondary-foreground/50" />
                     <p className="text-lg font-medium text-foreground">
-                      {debouncedSearch
-                        ? t("noMatches")
-                        : t("empty")}
+                      {debouncedSearch ? t("noMatches") : t("empty")}
                     </p>
                     <p className="text-sm mt-1">
-                      {debouncedSearch
-                        ? t("tryOther")
-                        : t("emptyHint")}
+                      {debouncedSearch ? t("tryOther") : t("emptyHint")}
                     </p>
                   </div>
                 </TableCell>
@@ -467,7 +460,10 @@ export default function AdminCustomersPage() {
           <DialogHeader>
             <DialogTitle>{t("deleteAll")}</DialogTitle>
             <DialogDescription>
-              {t("deleteAllDescription", { total: totalCustomers, word: CONFIRM_WORD })}
+              {t("deleteAllDescription", {
+                total: totalCustomers,
+                word: CONFIRM_WORD,
+              })}
             </DialogDescription>
           </DialogHeader>
 
@@ -490,7 +486,8 @@ export default function AdminCustomersPage() {
             <Button
               variant="destructive"
               disabled={
-                typed.trim().toLowerCase() !== CONFIRM_WORD.toLowerCase() || bulkDeleteMutation.isPending
+                typed.trim().toLowerCase() !== CONFIRM_WORD.toLowerCase() ||
+                bulkDeleteMutation.isPending
               }
               onClick={() =>
                 bulkDeleteMutation.mutate(

@@ -145,8 +145,7 @@ export default function AdminProductsPage() {
       refreshProducts();
       toast.success(tc("productDeleted"));
     },
-    onError: (error: any) =>
-      toast.error(error.message || tc("deleteError")),
+    onError: (error: any) => toast.error(error.message || tc("deleteError")),
   });
 
   // Delete the SELECTED products
@@ -178,13 +177,10 @@ export default function AdminProductsPage() {
       setSelectedIds([]);
       refreshProducts();
       toast.success(
-        input.status === "active"
-          ? tc("published")
-          : tc("movedToDraft")
+        input.status === "active" ? tc("published") : tc("movedToDraft")
       );
     },
-    onError: (error: any) =>
-      toast.error(error.message || tc("statusError")),
+    onError: (error: any) => toast.error(error.message || tc("statusError")),
   });
 
   const toggleFeaturedMutation = useMutation({
@@ -231,9 +227,7 @@ export default function AdminProductsPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{tc("allProducts")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("subtitle")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -359,14 +353,22 @@ export default function AdminProductsPage() {
                   className="h-4 w-4 cursor-pointer accent-primary"
                 />
               </TableHead>
-              <TableHead className="text-start font-semibold">{tc("product")}</TableHead>
-              <TableHead className="text-start font-semibold">{tc("seller")}</TableHead>
+              <TableHead className="text-start font-semibold">
+                {tc("product")}
+              </TableHead>
+              <TableHead className="text-start font-semibold">
+                {tc("seller")}
+              </TableHead>
               <TableHead className="text-start font-semibold">
                 {tc("category")}
               </TableHead>
-              <TableHead className="text-start font-semibold">{tc("price")}</TableHead>
-              <TableHead className="text-start font-semibold">{tc("status")}</TableHead>
-              <TableHead className="text-center font-semibold w-[80px]">
+              <TableHead className="text-start font-semibold">
+                {tc("price")}
+              </TableHead>
+              <TableHead className="text-start font-semibold">
+                {tc("status")}
+              </TableHead>
+              <TableHead className="sticky end-0 z-10 border-s border-border bg-[color-mix(in_oklab,var(--secondary)_20%,white)] text-center font-semibold w-[80px]">
                 {tc("actions")}
               </TableHead>
             </TableRow>
@@ -445,7 +447,8 @@ export default function AdminProductsPage() {
                   </TableCell>
 
                   <TableCell className="align-middle text-start">
-                    {product.category?.name && categoryName(product.category, locale)}
+                    {product.category?.name &&
+                      categoryName(product.category, locale)}
                     {product.subCategory?.name && (
                       <span className="block text-xs text-muted-foreground">
                         {categoryName(product.subCategory, locale)}
@@ -517,9 +520,7 @@ export default function AdminProductsPage() {
                               product.isFeatured ? "fill-amber text-amber" : ""
                             }`}
                           />
-                          {product.isFeatured
-                            ? tc("unfeature")
-                            : t("feature")}
+                          {product.isFeatured ? tc("unfeature") : t("feature")}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"

@@ -284,9 +284,7 @@ export default function AdminCategoriesPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{tc("categories")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("subtitle")}
-          </p>
+          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
 
         <Button
@@ -302,15 +300,19 @@ export default function AdminCategoriesPage() {
         <Table>
           <TableHeader className="bg-secondary/20">
             <TableRow>
-              <TableHead className="text-start font-semibold">{tc("name")}</TableHead>
+              <TableHead className="text-start font-semibold">
+                {tc("name")}
+              </TableHead>
               <TableHead className="text-start font-semibold">
                 {t("slugHeader")}
               </TableHead>
               <TableHead className="text-start font-semibold">
                 {t("orderHeader")}
               </TableHead>
-              <TableHead className="text-start font-semibold">{tc("status")}</TableHead>
-              <TableHead className="text-center font-semibold w-[80px]">
+              <TableHead className="text-start font-semibold">
+                {tc("status")}
+              </TableHead>
+              <TableHead className="sticky end-0 z-10 border-s border-border bg-[color-mix(in_oklab,var(--secondary)_20%,white)] text-center font-semibold w-[80px]">
                 {tc("actions")}
               </TableHead>
             </TableRow>
@@ -377,7 +379,7 @@ export default function AdminCategoriesPage() {
                       <Badge variant="secondary">{t("hidden")}</Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-center align-middle">
+                  <TableCell className="sticky end-0 z-10 border-s border-border bg-white text-center align-middle">
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         aria-label={tc("actions")}
@@ -450,9 +452,7 @@ export default function AdminCategoriesPage() {
             <DialogTitle>
               {editing ? t("editCategory") : t("newCategory")}
             </DialogTitle>
-            <DialogDescription>
-              {t("formHint")}
-            </DialogDescription>
+            <DialogDescription>{t("formHint")}</DialogDescription>
           </DialogHeader>
 
           <Form {...form}>
@@ -464,7 +464,11 @@ export default function AdminCategoriesPage() {
                   <FormItem>
                     <FormLabel>{t("nameAr")}</FormLabel>
                     <FormControl>
-                      <Input placeholder={t("nameArPlaceholder")} dir="rtl" {...field} />
+                      <Input
+                        placeholder={t("nameArPlaceholder")}
+                        dir="rtl"
+                        {...field}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -545,9 +549,7 @@ export default function AdminCategoriesPage() {
                         <Input placeholder="home-garden" dir="ltr" {...field} />
                       </FormControl>
                       <p className="text-xs text-muted-foreground">
-                        {editing
-                          ? t("slugWarning")
-                          : t("slugAuto")}
+                        {editing ? t("slugWarning") : t("slugAuto")}
                       </p>
                       <FormMessage />
                     </FormItem>
@@ -619,7 +621,9 @@ export default function AdminCategoriesPage() {
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title={t("deleteTitle")}
-        description={t("deleteDescription", { name: deleteTarget ? categoryName(deleteTarget, locale) : "" })}
+        description={t("deleteDescription", {
+          name: deleteTarget ? categoryName(deleteTarget, locale) : "",
+        })}
         confirmText={tc("delete")}
         loading={deleteMutation.isPending}
         onConfirm={() =>
