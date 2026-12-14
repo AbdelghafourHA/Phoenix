@@ -258,7 +258,7 @@ export default function AdminCustomersPage() {
               <TableHead className="text-start font-semibold">
                 {t("registeredAt")}
               </TableHead>
-              <TableHead className="text-center font-semibold w-[110px]">
+              <TableHead className="sticky end-0 z-10 border-s border-border bg-[color-mix(in_oklab,var(--secondary)_20%,white)] text-center font-semibold w-[110px]">
                 {tc("actions")}
               </TableHead>
             </TableRow>

@@ -499,7 +499,7 @@ export default function AdminProductsPage() {
                     </Badge>
                   </TableCell>
 
-                  <TableCell className="text-center align-middle">
+                  <TableCell className="sticky end-0 z-10 border-s border-border bg-white text-center align-middle">
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         aria-label={tc("actions")}
