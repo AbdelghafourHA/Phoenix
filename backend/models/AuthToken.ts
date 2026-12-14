@@ -1,8 +1,9 @@
 import mongoose, { Schema, Types } from "mongoose";
 
-// One-time links sent by email: "verify your email" and "reset your password".
+// One-time secrets: the links sent by email ("verify your email", "reset your
+// password") and the short "second step" of a two-factor login.
 // Only the SHA-256 hash of the secret is stored.
-export type AuthTokenType = "verify_email" | "reset_password";
+export type AuthTokenType = "verify_email" | "reset_password" | "two_factor";
 
 export interface IAuthToken {
   tokenHash: string;
@@ -24,7 +25,7 @@ const authTokenSchema = new Schema<IAuthToken>(
     },
     type: {
       type: String,
-      enum: ["verify_email", "reset_password"],
+      enum: ["verify_email", "reset_password", "two_factor"],
       required: true,
     },
     email: { type: String, required: true },

@@ -30,6 +30,10 @@ const envSchema = z.object({
   SMTP_PASS: z.string().optional(),
   MAIL_FROM: z.string().optional(),
   BREVO_API_KEY: z.string().optional(),
+  // Secret used to lock the authenticator keys (two-factor login of the admin)
+  // inside the database. At least 32 random characters; see utils/twoFactor.ts.
+  // Checked when it is used (not here), so a mistake never stops the server.
+  TWO_FACTOR_KEY: z.string().optional(),
   CLIENT_URL: z.string().optional(),
   // lax (default): website and API on the same site. none: different sites (testing on vercel.app + onrender.com)
   COOKIE_SAMESITE: z.enum(["lax", "none"]).optional(),

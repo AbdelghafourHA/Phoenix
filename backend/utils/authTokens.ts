@@ -7,6 +7,8 @@ const HOUR = 60 * 60 * 1000;
 export const TOKEN_LIFETIME: Record<AuthTokenType, number> = {
   verify_email: 24 * HOUR,
   reset_password: 1 * HOUR,
+  // The time to type the 6-digit code after the password was accepted
+  two_factor: 5 * 60 * 1000,
 };
 
 // Creates a one-time secret for the user and returns it (only its hash is saved).

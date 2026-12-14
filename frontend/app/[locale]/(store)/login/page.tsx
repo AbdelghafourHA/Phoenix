@@ -8,10 +8,12 @@ import { makeLoginSchema, LoginValues } from "@/lib/validations/auth";
 import { Link } from "@/i18n/navigation";
 import { useAuthStore } from "@/store/authStore";
 import { useQueryClient } from "@tanstack/react-query";
-import { LogIn, Loader2 } from "lucide-react";
-import { apiClient } from "@/lib/api-client";
+import { LogIn, Loader2, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
+import { ApiError, apiClient } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Form,
   FormControl,
@@ -33,10 +35,16 @@ import { useRedirectParam } from "@/hooks/use-redirect-param";
 
 export default function LoginPage() {
   const t = useTranslations("Login");
+  const tf = useTranslations("TwoFactor");
   const redirect = useRedirectParam();
   const queryClient = useQueryClient();
   const setAuth = useAuthStore((state) => state.setAuth);
   const [error, setError] = useState<string | null>(null);
+  // Second step of the admin login: the server accepted the password and gave
+  // a short-lived "challenge"; the 6-digit code must come with it.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [verifying, setVerifying] = useState(false);
 
   const schema = useMemo(
     () =>
@@ -60,6 +68,13 @@ export default function LoginPage() {
         body: JSON.stringify(values),
       });
 
+      // The admin has two-step verification: no login yet, ask for the code
+      if (data.data?.twoFactorRequired && data.data.challenge) {
+        setCode("");
+        setChallenge(data.data.challenge);
+        return;
+      }
+
       // Start with an empty cache, then save the user.
       // GuestGuard sends each role to its own page.
       queryClient.clear();
@@ -69,9 +84,119 @@ export default function LoginPage() {
     }
   };
 
+  const onVerify = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!challenge || verifying) return;
+    if (code.trim().length < 6) {
+      setError(tf("codeRequired"));
+      return;
+    }
+
+    setError(null);
+    setVerifying(true);
+    try {
+      const data = await apiClient("/auth/login/2fa", {
+        method: "POST",
+        body: JSON.stringify({ challenge, code: code.trim() }),
+      });
+
+      queryClient.clear();
+      setAuth(data.data.user);
+      if (data.data.backupCodeUsed) {
+        toast.info(tf("backupUsed", { count: data.data.backupCodesLeft ?? 0 }));
+      }
+    } catch (err: any) {
+      setError(err.message || t("error"));
+      // The challenge is gone (too old, too many wrong codes...): start again
+      if (
+        err instanceof ApiError &&
+        (err.status === 429 ||
+          err.rawMessage === "Your sign-in expired, please sign in again")
+      ) {
+        setChallenge(null);
+        setCode("");
+      }
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const backToPassword = () => {
+    setChallenge(null);
+    setCode("");
+    setError(null);
+  };
+
   return (
     <GuestGuard>
       <div className="flex-1 flex items-center justify-center min-h-[80vh] px-4 py-12">
+        {challenge ? (
+        <Card className="anim-up w-full max-w-md shadow-lg border-border">
+          <CardHeader className="space-y-1 text-center">
+            <div className="flex justify-center mb-4">
+              <div className="p-3 bg-primary/10 rounded-full">
+                <ShieldCheck className="h-8 w-8 text-primary" />
+              </div>
+            </div>
+            <CardTitle className="text-2xl font-bold">
+              {tf("loginTitle")}
+            </CardTitle>
+            <CardDescription>{tf("loginSubtitle")}</CardDescription>
+          </CardHeader>
+
+          <CardContent>
+            <form onSubmit={onVerify} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="two-factor-code">{tf("codeLabel")}</Label>
+                <Input
+                  id="two-factor-code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder={tf("codePlaceholder")}
+                  autoComplete="one-time-code"
+                  autoFocus
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={20}
+                  dir="ltr"
+                  className="text-center text-lg tracking-widest"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {tf("codeHint")}
+                </p>
+              </div>
+
+              {error && (
+                <div className="p-3 text-sm text-white bg-destructive rounded-md text-center">
+                  {error}
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                className="w-full h-12 text-lg font-bold mt-2"
+                disabled={verifying}
+              >
+                {verifying ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  tf("verifyBtn")
+                )}
+              </Button>
+            </form>
+          </CardContent>
+
+          <CardFooter className="flex justify-center border-t border-border pt-6">
+            <button
+              type="button"
+              onClick={backToPassword}
+              className="text-sm font-medium text-primary hover:underline"
+            >
+              {tf("backToLogin")}
+            </button>
+          </CardFooter>
+        </Card>
+        ) : (
         <Card className="anim-up w-full max-w-md shadow-lg border-border">
           <CardHeader className="space-y-1 text-center">
             <div className="flex justify-center mb-4">
@@ -171,6 +296,7 @@ export default function LoginPage() {
             </div>
           </CardFooter>
         </Card>
+        )}
       </div>
     </GuestGuard>
   );

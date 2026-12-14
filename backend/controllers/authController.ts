@@ -13,7 +13,10 @@ import {
   deleteImagesFromCloudinary,
   isOwnUpload,
 } from "../utils/cloudinaryImages";
-import { createSession, revokeUserSessions } from "../utils/session";
+import { createSession, revokeUserSessions, sha256 } from "../utils/session";
+import { issueAuthToken } from "../utils/authTokens";
+import AuthToken from "../models/AuthToken";
+import { checkSecondFactor } from "../utils/twoFactorCheck";
 import {
   addHit,
   getCount,
@@ -166,6 +169,23 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     // Right password: the counter of this person on this machine starts again
     await clearHits("login-account-ip", `${email}|${ip}`);
 
+    // The admin with two-factor on: NO session yet. The password alone is not
+    // enough; he gets a short-lived challenge and must send the 6-digit code
+    // with it (login2fa below).
+    if (user.role === "super-admin" && user.twoFactor?.enabled === true) {
+      const challenge = await issueAuthToken(
+        String(user._id),
+        "two_factor",
+        user.email
+      );
+      res.status(200).json({
+        status: "success",
+        message: "Enter the code from your authenticator app",
+        data: { twoFactorRequired: true, challenge },
+      });
+      return;
+    }
+
     await createSession(req, res, user._id.toString());
     await rememberLocale(req, user);
 
@@ -173,6 +193,130 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       status: "success",
       message: "Logged in successfully",
       data: { user: publicUser(user) },
+    });
+  } catch (error) {
+    sendError(res, error);
+  }
+};
+
+// Wrong codes are counted per account and per IP (15 minutes). After too many
+// the challenge is destroyed: the password step must be done again.
+const TWO_FACTOR_WINDOW_MS = 15 * 60 * 1000;
+const TWO_FACTOR_USER_LIMIT = 5;
+const TWO_FACTOR_IP_LIMIT = 30;
+
+const CHALLENGE_EXPIRED = "Your sign-in expired, please sign in again";
+
+// POST /auth/login/2fa { challenge, code }: the second step of the admin login
+export const login2fa = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { challenge, code } = req.body;
+    const ip = String(req.ip ?? "unknown");
+
+    if ((await getCount("twofactor-ip", ip)) >= TWO_FACTOR_IP_LIMIT) {
+      sendTooMany(
+        res,
+        "Too many attempts, please try again in 15 minutes",
+        await secondsLeft("twofactor-ip", ip)
+      );
+      return;
+    }
+
+    const tokenHash = sha256(String(challenge));
+    const found = await AuthToken.findOne({
+      tokenHash,
+      type: "two_factor",
+      expiresAt: { $gt: new Date() },
+    }).lean();
+
+    if (!found) {
+      await addHit("twofactor-ip", ip, TWO_FACTOR_WINDOW_MS);
+      res.status(400).json({ status: "error", message: CHALLENGE_EXPIRED });
+      return;
+    }
+    const userId = String(found.user);
+
+    if (
+      (await getCount("twofactor-user", userId)) >= TWO_FACTOR_USER_LIMIT
+    ) {
+      await AuthToken.deleteOne({ tokenHash });
+      sendTooMany(
+        res,
+        "Too many attempts, please try again in 15 minutes",
+        await secondsLeft("twofactor-user", userId)
+      );
+      return;
+    }
+
+    const user = await User.findById(userId).select(
+      "name email role image emailVerified locale isActive twoFactor.enabled"
+    );
+    if (
+      !user ||
+      user.role !== "super-admin" ||
+      user.twoFactor?.enabled !== true
+    ) {
+      await AuthToken.deleteOne({ tokenHash });
+      res.status(400).json({ status: "error", message: CHALLENGE_EXPIRED });
+      return;
+    }
+    if (user.isActive === false) {
+      await AuthToken.deleteOne({ tokenHash });
+      res.status(403).json({
+        status: "error",
+        message: "This account has been disabled. Please contact support.",
+      });
+      return;
+    }
+
+    const result = await checkSecondFactor(userId, code);
+
+    if (result === "unavailable") {
+      // Not the person's fault: not counted. A backup code still works.
+      res.status(400).json({
+        status: "error",
+        message:
+          "The authenticator code cannot be checked right now, use a backup code",
+      });
+      return;
+    }
+    if (result === "wrong") {
+      await Promise.all([
+        addHit("twofactor-user", userId, TWO_FACTOR_WINDOW_MS),
+        addHit("twofactor-ip", ip, TWO_FACTOR_WINDOW_MS),
+      ]);
+      res.status(400).json({
+        status: "error",
+        message: "Invalid verification code",
+      });
+      return;
+    }
+
+    // The challenge is single-use: if another request used it first, stop
+    const used = await AuthToken.deleteOne({ tokenHash });
+    if (used.deletedCount !== 1) {
+      res.status(400).json({ status: "error", message: CHALLENGE_EXPIRED });
+      return;
+    }
+
+    await clearHits("twofactor-user", userId);
+    await createSession(req, res, userId);
+    await rememberLocale(req, user);
+
+    const withBackup = result === "ok-backup";
+    const left = withBackup
+      ? ((
+          await User.findById(userId).select("+twoFactor.backupCodes").lean()
+        )?.twoFactor?.backupCodes?.length ?? 0)
+      : undefined;
+
+    res.status(200).json({
+      status: "success",
+      message: "Logged in successfully",
+      data: {
+        user: publicUser(user),
+        ...(withBackup && { backupCodeUsed: true, backupCodesLeft: left }),
+      },
     });
   } catch (error) {
     sendError(res, error);

@@ -41,19 +41,29 @@ if (process.env.NODE_ENV === "production" && !process.env.CLIENT_URL) {
     "⚠️ CLIENT_URL is not set: the frontend will be blocked by CORS"
   );
 }
+// A trailing slash ("https://shop.dz/") would never match the Origin header
 const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:3000")
   .split(",")
-  .map((origin) => origin.trim());
+  .map((origin) => origin.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
 // credentials: true = the browser may send / receive the login cookie.
 // Only the websites in CLIENT_URL are accepted (never "*").
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use("/api", apiLimiter);
 // Requests that change data must come from our own website (CSRF protection)
 app.use("/api", originGuard);
-// The CSV import sends the whole file as text: this route accepts a bigger body
-// (it must come BEFORE the general parser, which would refuse it)
-app.use("/api/products/import", express.json({ limit: "3mb" }));
-app.use(express.json({ limit: "100kb" }));
+// Every route reads a small JSON body (100 KB). The CSV import is the only
+// exception: it sends the whole file as text, so its route reads a bigger body
+// (3 MB), but only AFTER the login and role checks (see routes/productRoutes.ts):
+// nobody who is not a logged-in seller can make the server read 3 MB.
+const smallJson = express.json({ limit: "100kb" });
+app.use((req, res, next) => {
+  if (req.method === "POST" && req.path === "/api/products/import") {
+    next();
+    return;
+  }
+  smallJson(req, res, next);
+});
 
 // Private answers (account, orders, cart, notifications...) must never be kept
 // by a browser cache or a proxy

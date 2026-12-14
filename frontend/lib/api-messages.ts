@@ -86,6 +86,16 @@ const fallbackFor = (status: number, lang: Lang): string => {
 // Dashboard (Arabic). The keys are the backend's English messages.
 const EXACT_AR: Record<string, string> = {
   // Accounts
+  // Two-step verification (admin)
+  "Invalid verification code": "رمز التحقق غير صحيح",
+  "Verification code is required": "أدخل رمز التحقق",
+  "Password is required": "أدخل كلمة المرور",
+  "Your sign-in expired, please sign in again": "انتهت صلاحية تسجيل الدخول، يرجى تسجيل الدخول من جديد",
+  "The authenticator code cannot be checked right now, use a backup code": "تعذّر التحقق من رمز التطبيق حالياً، استعمل رمز احتياط",
+  "Two-factor login is not set up on the server yet": "التحقق بخطوتين غير مُعدّ على الخادم بعد",
+  "Two-factor login is already turned on": "التحقق بخطوتين مفعّل بالفعل",
+  "Two-factor login is not turned on": "التحقق بخطوتين غير مفعّل",
+  "The setup expired, please start again": "انتهت صلاحية الإعداد، يرجى البدء من جديد",
   "Current password is incorrect": "كلمة المرور الحالية غير صحيحة",
   "Email already in use": "هذا البريد الإلكتروني مستخدم بالفعل",
   "Email is already registered": "هذا البريد الإلكتروني مسجّل مسبقاً",
@@ -231,6 +241,16 @@ const EXACT_AR: Record<string, string> = {
   "You can only update your own products": "يمكنك تعديل منتجاتك فقط",
   "minPrice and maxPrice must be numbers":
     "يجب أن يكون السعران الأدنى والأعلى رقمين",
+  "Price is too high": "السعر مرتفع جداً",
+  "Please confirm your email address before placing an order":
+    "يرجى تأكيد بريدك الإلكتروني قبل إتمام الطلب. اضغط «إعادة إرسال» في الشريط الأعلى إن لم تجد الرسالة.",
+  "You have too many orders waiting for confirmation. Please wait for the sellers to confirm them, or cancel one":
+    "لديك طلبات كثيرة بانتظار التأكيد. انتظر حتى يؤكدها البائعون أو ألغِ أحدها قبل تقديم طلب جديد.",
+  "Too many images uploaded. Please wait a while and try again":
+    "تم رفع عدد كبير من الصور. انتظر قليلاً ثم حاول مرة أخرى.",
+  "Too many images uploaded today. Please try again tomorrow":
+    "بلغت الحد اليومي لرفع الصور. حاول مرة أخرى غداً.",
+  "Stock is too high": "الكمية في المخزون كبيرة جداً",
   "The product changed while you were saving. Please try again.":
     "تغيّر المنتج أثناء الحفظ. حاول مرة أخرى.",
   "Stock updated successfully": "تم تحديث المخزون",
@@ -438,6 +458,12 @@ const EXACT_DASH_FR: Record<string, string> = {
     "Vous ne pouvez modifier que vos propres produits",
   "minPrice and maxPrice must be numbers":
     "Les prix minimum et maximum doivent être des nombres",
+  "Price is too high": "Le prix est trop élevé",
+  "Too many images uploaded. Please wait a while and try again":
+    "Trop d’images ont été envoyées. Patientez un moment puis réessayez.",
+  "Too many images uploaded today. Please try again tomorrow":
+    "Limite quotidienne d’envoi d’images atteinte. Réessayez demain.",
+  "Stock is too high": "Le stock est trop élevé",
   "The product changed while you were saving. Please try again.":
     "Le produit a changé pendant l’enregistrement. Réessayez.",
   "Stock updated successfully":
@@ -520,6 +546,50 @@ const PATTERNS_FR: [RegExp, (m: RegExpMatchArray) => string][] = [
 
 // Store (French and English). The Arabic store uses the dictionary above.
 const EXACT_STORE: Record<string, { fr: string; en: string }> = {
+  "Invalid verification code": {
+    fr: "Code de vérification incorrect",
+    en: "Invalid verification code.",
+  },
+  "Verification code is required": {
+    fr: "Saisissez le code de vérification",
+    en: "Enter the verification code.",
+  },
+  "Password is required": {
+    fr: "Saisissez votre mot de passe",
+    en: "Enter your password.",
+  },
+  "Your sign-in expired, please sign in again": {
+    fr: "Votre connexion a expiré, veuillez vous reconnecter",
+    en: "Your sign-in expired. Please sign in again.",
+  },
+  "The authenticator code cannot be checked right now, use a backup code": {
+    fr: "Le code de l’application ne peut pas être vérifié pour le moment, utilisez un code de secours",
+    en: "The app code cannot be checked right now. Please use a backup code.",
+  },
+  "Two-factor login is not set up on the server yet": {
+    fr: "La vérification en deux étapes n’est pas encore configurée sur le serveur",
+    en: "Two-step verification is not set up on the server yet.",
+  },
+  "Two-factor login is already turned on": {
+    fr: "La vérification en deux étapes est déjà activée",
+    en: "Two-step verification is already on.",
+  },
+  "Two-factor login is not turned on": {
+    fr: "La vérification en deux étapes n’est pas activée",
+    en: "Two-step verification is not on.",
+  },
+  "The setup expired, please start again": {
+    fr: "La configuration a expiré, veuillez recommencer",
+    en: "The setup expired. Please start again.",
+  },
+  "Please confirm your email address before placing an order": {
+    fr: "Veuillez confirmer votre adresse e-mail avant de passer commande. Cliquez sur « Renvoyer » dans le bandeau en haut si vous n’avez pas reçu le message.",
+    en: "Please confirm your email address before placing an order. Click “Resend” in the bar at the top if you did not get the message.",
+  },
+  "You have too many orders waiting for confirmation. Please wait for the sellers to confirm them, or cancel one": {
+    fr: "Vous avez trop de commandes en attente de confirmation. Attendez que les vendeurs les confirment ou annulez-en une avant d’en passer une nouvelle.",
+    en: "You have too many orders waiting for confirmation. Please wait for the sellers to confirm them, or cancel one before placing a new order.",
+  },
   "Invalid email or password": {
     fr: "E-mail ou mot de passe incorrect",
     en: "Invalid email or password",

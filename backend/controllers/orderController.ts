@@ -30,6 +30,15 @@ import { createHash } from "crypto";
 
 const currentUser = (req: Request) => (req as AuthRequest).user!;
 
+// Cash on delivery has no payment to stop a fake order, and every order holds
+// stock. So: the email must be confirmed, and a customer can only have this
+// many orders waiting for a seller's confirmation at the same time.
+const MAX_WAITING_ORDERS = 5;
+const EMAIL_NOT_CONFIRMED_MESSAGE =
+  "Please confirm your email address before placing an order";
+const TOO_MANY_WAITING_MESSAGE =
+  "You have too many orders waiting for confirmation. Please wait for the sellers to confirm them, or cancel one";
+
 const escapeRegex = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -81,9 +90,6 @@ const mergeLines = (items: OrderLine[]): OrderLine[] => {
 
   return [...lines.values()];
 };
-
-const groupSubtotal = (items: { lineTotal: number }[]) =>
-  items.reduce((sum, item) => sum + item.lineTotal, 0);
 
 const getOverallStatus = (groups: { status: OrderStatus }[]): OrderStatus => {
   if (groups.every((group) => group.status === "cancelled")) {
@@ -235,6 +241,22 @@ export const createOrder = async (
 
     if (lines.some((line) => line.quantity > MAX_LINE_QUANTITY)) {
       throw new AppError(`At most ${MAX_LINE_QUANTITY} units per item`, 400);
+    }
+
+    // Both checks come AFTER the "order already created" answer above, so a
+    // customer whose first request was lost can always get his order back.
+    // Only an explicit false means "not confirmed" (old accounts have no value).
+    const buyer = await User.findById(customerId).select("emailVerified").lean();
+    if (buyer?.emailVerified === false) {
+      throw new AppError(EMAIL_NOT_CONFIRMED_MESSAGE, 403);
+    }
+
+    const waitingOrders = await Order.countDocuments({
+      customer: customerId,
+      "sellerGroups.status": "pending",
+    });
+    if (waitingOrders >= MAX_WAITING_ORDERS) {
+      throw new AppError(TOO_MANY_WAITING_MESSAGE, 429);
     }
 
     let created: any;

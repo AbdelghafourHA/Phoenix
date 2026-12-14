@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   register,
   login,
+  login2fa,
   getMe,
   updateMyProfile,
   createSeller,
@@ -24,6 +25,13 @@ import {
   forgotPassword,
   resetPassword,
 } from "../controllers/accountController";
+import {
+  getTwoFactorStatus,
+  setupTwoFactor,
+  enableTwoFactor,
+  disableTwoFactor,
+  regenerateBackupCodes,
+} from "../controllers/twoFactorController";
 import { validate } from "../middlewares/validate";
 import {
   registerSchema,
@@ -34,6 +42,10 @@ import {
   forgotPasswordSchema,
   resetPasswordSchema,
   verifyEmailSchema,
+  twoFactorLoginSchema,
+  twoFactorSetupSchema,
+  twoFactorEnableSchema,
+  twoFactorManageSchema,
 } from "../validators/authValidator";
 import { protect, restrictTo } from "../middlewares/authMiddleware";
 import { validateObjectId } from "../middlewares/validateObjectId";
@@ -58,6 +70,8 @@ router.post(
   register
 );
 router.post("/login", validate(loginSchema), login);
+// Second step of the admin login (the wrong-code limits are inside it)
+router.post("/login/2fa", validate(twoFactorLoginSchema), login2fa);
 router.post("/logout", logout);
 router.post("/logout-all", protect, logoutAll);
 
@@ -106,6 +120,43 @@ router.post(
   }),
   validate(resetPasswordSchema),
   resetPassword
+);
+
+// Two-factor login of the admin (authenticator app). The wrong-password and
+// wrong-code limits are inside the controller.
+router.get(
+  "/2fa/status",
+  protect,
+  restrictTo("super-admin"),
+  getTwoFactorStatus
+);
+router.post(
+  "/2fa/setup",
+  protect,
+  restrictTo("super-admin"),
+  validate(twoFactorSetupSchema),
+  setupTwoFactor
+);
+router.post(
+  "/2fa/enable",
+  protect,
+  restrictTo("super-admin"),
+  validate(twoFactorEnableSchema),
+  enableTwoFactor
+);
+router.post(
+  "/2fa/disable",
+  protect,
+  restrictTo("super-admin"),
+  validate(twoFactorManageSchema),
+  disableTwoFactor
+);
+router.post(
+  "/2fa/backup-codes",
+  protect,
+  restrictTo("super-admin"),
+  validate(twoFactorManageSchema),
+  regenerateBackupCodes
 );
 
 router.get("/me", protect, getMe);

@@ -17,6 +17,16 @@ export interface IUser extends Document {
   // The language of the screen the person used last (sellers and admins):
   // their emails are written in it. Missing = Arabic.
   locale?: "ar" | "fr" | "en";
+  // Two-factor login (authenticator app). Only the admin can turn it on.
+  // Missing = off. Every secret field is hidden unless asked for with +path.
+  twoFactor?: {
+    enabled?: boolean;
+    secret?: string; // the authenticator key, locked with TWO_FACTOR_KEY
+    pendingSecret?: string; // the key shown during setup, not active yet
+    backupCodes?: string[]; // SHA-256 of the unused one-time backup codes
+    lastStep?: number; // last 30-second step accepted (a code works once)
+    enabledAt?: Date;
+  };
   comparePassword(candidatePassword: string): Promise<boolean>;
 }
 
@@ -60,6 +70,15 @@ const userSchema = new Schema<IUser>(
     emailVerified: { type: Boolean },
     emailVerifiedAt: { type: Date },
     locale: { type: String, enum: ["ar", "fr", "en"] },
+    twoFactor: {
+      enabled: { type: Boolean },
+      secret: { type: String, select: false },
+      pendingSecret: { type: String, select: false },
+      // default undefined: other accounts do not get an empty list stored
+      backupCodes: { type: [String], select: false, default: undefined },
+      lastStep: { type: Number, select: false },
+      enabledAt: { type: Date },
+    },
   },
   { timestamps: true }
 );

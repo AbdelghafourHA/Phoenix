@@ -23,7 +23,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useLocale } from "next-intl";
-import { formatPrice } from "@/lib/format";
 import {
   productDescription,
   type ProductDescription,

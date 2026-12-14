@@ -6,6 +6,9 @@ export const MAX_VARIANT_IMAGES = 5;
 export const MAX_OPTIONS = 3;
 export const MAX_OPTION_VALUES = 20;
 export const MAX_VARIANTS = 100;
+// Same limits as the CSV import (controllers/productImportController.ts)
+export const MAX_PRICE = 1_000_000_000;
+export const MAX_STOCK = 1_000_000;
 
 // "Red", "red " and "RED" are the same text
 const sameText = (value: string) => value.trim().toLowerCase();
@@ -21,13 +24,17 @@ const variantSchema = z.object({
     .max(64, "SKU must be at most 64 characters"),
   // Validates a key-value object like { color: "Red", size: "M" }
   attributes: z.record(z.string(), z.string().trim()),
-  price: z.number().positive("Price must be greater than 0"),
+  price: z
+    .number()
+    .positive("Price must be greater than 0")
+    .max(MAX_PRICE, "Price is too high"),
   stock: z
     .number()
     .int("Stock must be a whole number")
-    .min(0, "Stock cannot be negative"),
+    .min(0, "Stock cannot be negative")
+    .max(MAX_STOCK, "Stock is too high"),
   // Edit only: the stock the seller SAW when the edit page opened
-  stockBase: z.number().int().min(0).optional(),
+  stockBase: z.number().int().min(0).max(MAX_STOCK).optional(),
   images: z
     .array(imageUrlSchema)
     .max(
@@ -229,7 +236,10 @@ export const createProductSchema = z.object({
       audience: audienceSchema.nullable().optional(),
       brand: brandSchema.optional(),
       images: imagesSchema,
-      basePrice: z.number().positive("Base price must be greater than 0"),
+      basePrice: z
+        .number()
+        .positive("Base price must be greater than 0")
+        .max(MAX_PRICE, "Price is too high"),
       // "out_of_stock" is computed from the variants' stock, it cannot be chosen
       status: z.enum(["active", "draft"]).optional(),
       options: optionsSchema.optional(),
@@ -260,6 +270,7 @@ export const updateProductSchema = z.object({
       basePrice: z
         .number()
         .positive("Base price must be greater than 0")
+        .max(MAX_PRICE, "Price is too high")
         .optional(),
       options: optionsSchema.optional(),
       variants: variantsSchema.optional(),

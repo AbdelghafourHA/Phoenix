@@ -129,3 +129,40 @@ export const resetPasswordSchema = z.object({
 export const verifyEmailSchema = z.object({
   body: z.object({ token: linkToken }),
 });
+
+// ---------- Two-factor login (admin) ----------
+// The code is a 6-digit number from the app, or a backup code (ABCDE-12345).
+// Only the size is checked here; utils/twoFactorCheck.ts decides which it is.
+const secondFactorCode = z
+  .string()
+  .trim()
+  .min(6, "Verification code is required")
+  .max(20, "Invalid verification code");
+
+const reauthPassword = z
+  .string()
+  .min(1, "Password is required")
+  .max(200, "Password is too long");
+
+// Second step of the login: the challenge given after the right password
+export const twoFactorLoginSchema = z.object({
+  body: z.object({
+    challenge: z.string().min(20).max(200),
+    code: secondFactorCode,
+  }),
+});
+
+// Step 1 of turning it on: the password shows it is really the admin
+export const twoFactorSetupSchema = z.object({
+  body: z.object({ password: reauthPassword }),
+});
+
+// Step 2 of turning it on: the first code made by the app
+export const twoFactorEnableSchema = z.object({
+  body: z.object({ code: secondFactorCode }),
+});
+
+// Turning it off, or making new backup codes: password AND a code
+export const twoFactorManageSchema = z.object({
+  body: z.object({ password: reauthPassword, code: secondFactorCode }),
+});

@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 import AccountForms from "@/components/shared/AccountForms";
+import TwoFactorSettings from "@/components/dashboard/TwoFactorSettings";
 
 export default function AdminSettingsPage() {
   const t = useTranslations("Dashboard.adminSettings");
@@ -14,6 +15,8 @@ export default function AdminSettingsPage() {
       </div>
 
       <AccountForms />
+
+      <TwoFactorSettings />
     </div>
   );
 }

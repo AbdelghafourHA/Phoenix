@@ -1,4 +1,4 @@
-import { Router } from "express";
+import express, { Router } from "express";
 import {
   createProduct,
   getAllProducts,
@@ -65,6 +65,9 @@ router.post(
   protect,
   restrictTo("seller"),
   importLimiter,
+  // The file travels as text inside the JSON: a bigger body than elsewhere,
+  // read only now that we know it is a logged-in seller
+  express.json({ limit: "3mb" }),
   importProducts
 );
 router.get("/:id", validateObjectId(), optionalAuth, getSingleProduct);

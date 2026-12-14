@@ -57,6 +57,29 @@ export const importLimiter = rateLimit({
   message: tooMany("Too many imports. Please wait a few minutes and try again"),
 });
 
+// Image uploads: per SELLER. They fill the Cloudinary storage, so a seller (or a
+// stolen seller session) cannot upload without end. The hourly limit is higher
+// than one full CSV import with photos (600). Only successful uploads count.
+export const uploadHourlyLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: 800,
+  keyGenerator: perSeller,
+  skipFailedRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany("Too many images uploaded. Please wait a while and try again"),
+});
+
+export const uploadDailyLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000, // 1 day
+  limit: 3000,
+  keyGenerator: perSeller,
+  skipFailedRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany("Too many images uploaded today. Please try again tomorrow"),
+});
+
 export const aiHourlyLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   limit: 6,
