@@ -101,7 +101,7 @@ export default async function HomePage({
   };
 
   return (
-    <div className="flex flex-col gap-8 pb-10 md:gap-14 md:pb-16">
+    <div className="flex flex-col gap-10 pb-12 md:gap-20 md:pb-24">
       <script
         type="application/ld+json"
         // "<" is escaped so text can never close the script tag
@@ -119,8 +119,8 @@ export default async function HomePage({
 
       {deals.length > 0 && (
         <Reveal>
-          <section className="bg-secondary/60 py-6 md:py-10">
-            <div className="container mx-auto px-3 sm:px-4 md:px-6">
+          <section className="container mx-auto px-3 sm:px-4 md:px-6">
+            <div className="rounded-[28px] bg-peach p-4 sm:p-6 md:rounded-[40px] md:p-10">
               <ProductSection products={deals}>
                 <SectionHeader
                   icon={
@@ -178,7 +178,7 @@ export default async function HomePage({
                   variant: "outline",
                   size: "lg",
                   className:
-                    "h-12 w-full rounded-xl px-8 font-semibold sm:w-auto",
+                    "h-12 w-full rounded-full bg-white px-10 font-semibold shadow-card hover:bg-night hover:text-white sm:w-auto",
                 })}
               >
                 {t("browseAll")}
@@ -190,7 +190,7 @@ export default async function HomePage({
 
       {!hasProducts && (
         <section className="container mx-auto px-3 sm:px-4 md:px-6">
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-secondary/10 py-16 text-center">
+          <div className="flex flex-col items-center justify-center rounded-[28px] border border-dashed border-border bg-white py-16 text-center">
             <PackageX className="mb-4 h-12 w-12 text-muted-foreground" />
             <p className="text-lg font-medium text-muted-foreground">
               {t("noProducts")}

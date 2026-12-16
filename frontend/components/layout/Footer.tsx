@@ -6,100 +6,103 @@ import { Mail, Phone, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Reveal from "@/components/shared/Reveal";
 
+const linkClass =
+  "w-fit text-sm text-white/60 transition-colors hover:text-white focus-visible:outline-none focus-visible:text-white";
+
+const iconBubble =
+  "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-amber";
+
 export default function Footer() {
   const t = useTranslations("Footer");
   const currentYear = new Date().getFullYear();
 
   return (
     <Reveal variant="fade">
-      <footer className="bg-secondary/30 border-t border-border mt-16">
-        <div className="container mx-auto px-4 md:px-6 py-12 md:py-16">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-8">
+      <footer className="mt-10 rounded-t-[32px] bg-night text-white md:mt-16 md:rounded-t-[48px]">
+        <div className="container mx-auto px-5 py-12 md:px-6 md:py-20">
+          <div className="grid grid-cols-1 gap-10 md:grid-cols-12 md:gap-8">
             {/* Brand Column */}
-            <div className="flex flex-col gap-4">
-              <Link href="/" className="flex items-center">
+            <div className="flex flex-col gap-5 md:col-span-5">
+              <Link href="/" className="flex w-fit items-center gap-3">
                 <Image
-                  src="/phoenix.png"
+                  src="/phoenix_no_text.png"
                   alt="Phoenix Mall"
                   width={160}
                   height={50}
-                  className="h-16 md:h-20 w-auto object-contain"
+                  className="h-14 w-auto object-contain md:h-16"
                 />
+                <span className="text-2xl font-bold tracking-tight md:text-3xl">
+                  Phoenix Mall
+                </span>
               </Link>
-              <p className="text-muted-foreground text-sm leading-relaxed max-w-xs">
+              <p className="max-w-sm text-sm leading-relaxed text-white/60">
                 {t("about")}
               </p>
             </div>
 
             {/* Quick Links */}
-            <div className="flex flex-col gap-4">
-              <h3 className="font-bold text-lg text-foreground">
+            <div className="flex flex-col gap-4 md:col-span-3">
+              <h3 className="text-base font-semibold text-white">
                 {t("quickLinks")}
               </h3>
-              <nav className="flex flex-col gap-2">
-                <Link
-                  href="/"
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors w-fit"
-                >
+              <nav className="flex flex-col gap-3">
+                <Link href="/" className={linkClass}>
                   {t("home")}
                 </Link>
-                <Link
-                  href="/products"
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors w-fit"
-                >
+                <Link href="/products" className={linkClass}>
                   {t("products")}
                 </Link>
-                <Link
-                  href="/sellers"
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors w-fit"
-                >
+                <Link href="/sellers" className={linkClass}>
                   {t("sellers")}
                 </Link>
-                <Link
-                  href="/contact"
-                  className="text-sm text-muted-foreground hover:text-primary transition-colors w-fit"
-                >
+                <Link href="/contact" className={linkClass}>
                   {t("contact")}
                 </Link>
               </nav>
             </div>
 
             {/* Contact Info */}
-            <div className="flex flex-col gap-4">
-              <h3 className="font-bold text-lg text-foreground">
+            <div className="flex flex-col gap-4 md:col-span-4">
+              <h3 className="text-base font-semibold text-white">
                 {t("contactUs")}
               </h3>
-              <div className="flex flex-col gap-3 text-sm text-muted-foreground">
+              <div className="flex flex-col gap-3.5 text-sm text-white/70">
                 <div className="flex items-center gap-3">
-                  <Mail className="h-4 w-4 text-primary" />
+                  <span className={iconBubble}>
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span>{t("email")}</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-primary" />
+                  <span className={iconBubble}>
+                    <Phone className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span dir="ltr">{t("phone")}</span>
                 </div>
                 <div className="flex items-center gap-3">
-                  <MapPin className="h-4 w-4 text-primary" />
+                  <span className={iconBubble}>
+                    <MapPin className="h-4 w-4" aria-hidden="true" />
+                  </span>
                   <span>{t("address")}</span>
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="border-t border-border mt-10 pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p className="text-xs text-muted-foreground">
+          <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 md:flex-row">
+            <p className="text-xs text-white/50">
               © {currentYear} {t("rights")}
             </p>
             <nav
               aria-label={t("legal")}
-              className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground"
+              className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white/50"
             >
               {(["terms", "privacy", "returns", "delivery"] as const).map(
                 (page) => (
                   <Link
                     key={page}
                     href={`/${page}`}
-                    className="hover:text-primary transition-colors"
+                    className="transition-colors hover:text-white"
                   >
                     {t(page)}
                   </Link>

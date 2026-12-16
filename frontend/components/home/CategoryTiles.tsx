@@ -46,10 +46,14 @@ function Tile({
   return (
     <Link
       href={href}
-      className="group flex w-[76px] shrink-0 flex-col items-center gap-2 focus-visible:outline-none sm:w-24"
+      className="group flex w-[84px] shrink-0 flex-col items-center gap-2.5 focus-visible:outline-none sm:w-[104px]"
     >
-      <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-secondary text-primary ring-1 ring-border transition-colors group-hover:bg-primary group-hover:text-white group-focus-visible:ring-2 group-focus-visible:ring-primary sm:h-20 sm:w-20">
-        <Icon className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
+      <span className="flex h-[72px] w-[72px] items-center justify-center rounded-[26px] bg-white text-primary shadow-card ring-1 ring-black/5 transition-all duration-300 group-hover:-translate-y-1 group-hover:bg-primary group-hover:text-white group-hover:shadow-flame group-focus-visible:ring-2 group-focus-visible:ring-primary sm:h-[88px] sm:w-[88px] sm:rounded-[30px] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+        <Icon
+          className="h-7 w-7 sm:h-8 sm:w-8"
+          strokeWidth={1.6}
+          aria-hidden="true"
+        />
       </span>
       <span className="line-clamp-2 text-center text-xs font-medium leading-tight text-foreground sm:text-sm">
         {label}
@@ -83,7 +87,7 @@ export default function CategoryTiles({
         prevLabel={tProducts("sliderPrev")}
         nextLabel={tProducts("sliderNext")}
         fadeFrom="from-background"
-        innerClassName="gap-2 sm:gap-4 md:justify-center"
+        innerClassName="gap-1.5 py-3 sm:gap-3 md:justify-center"
       >
         <Tile href="/products" label={t("allCategories")} Icon={LayoutGrid} />
         {categories.map((category) => (

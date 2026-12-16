@@ -31,7 +31,7 @@ import { categoryName, type CategoryNode } from "@/lib/categories";
 function LinkSpinner({ children }: { children: React.ReactNode }) {
   const { pending } = useLinkStatus();
   return pending ? (
-    <Loader2 className="h-5 w-5 md:h-6 md:w-6 animate-spin text-primary" />
+    <Loader2 className="h-5 w-5 md:h-[22px] md:w-[22px] animate-spin text-primary" />
   ) : (
     <>{children}</>
   );
@@ -63,10 +63,14 @@ function ForwardChevron({ className = "" }: { className?: string }) {
 }
 
 const mobileLinkClass =
-  "flex items-center justify-between px-3 py-3.5 text-base font-medium text-foreground hover:bg-secondary/50 hover:text-primary rounded-lg transition-colors group";
+  "flex items-center justify-between px-3.5 py-3.5 text-base font-medium text-foreground hover:bg-peach hover:text-primary rounded-2xl transition-colors group";
 
 const barLinkClass =
-  "shrink-0 whitespace-nowrap hover:text-primary transition-colors h-12 flex items-center border-b-2 border-transparent hover:border-primary";
+  "shrink-0 whitespace-nowrap hover:text-foreground transition-colors h-11 flex items-center border-b-2 border-transparent hover:border-primary";
+
+// Round icon buttons of the top bar
+const iconButtonClass =
+  "relative flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary active:scale-95 md:h-11 md:w-11";
 
 export default function Navbar({
   categories = [],
@@ -131,24 +135,30 @@ export default function Navbar({
     : t("login");
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-white shadow-sm">
-      <div className="container mx-auto px-4 md:px-6 h-16 md:h-20 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center shrink-0 z-10">
+    <header className="sticky top-0 z-50 w-full border-b border-black/5 bg-white/90 backdrop-blur-xl">
+      <div className="container mx-auto px-4 md:px-6 h-16 md:h-[76px] flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-2.5 shrink-0 z-10">
           <Image
             src="/phoenix_no_text.png"
             alt="Phoenix Mall"
             width={180}
             height={60}
-            className="h-9 md:h-12 w-auto object-contain"
+            className="h-9 md:h-11 w-auto object-contain"
             priority
           />
+          <span
+            aria-hidden="true"
+            className="hidden text-lg font-bold tracking-tight text-night lg:block"
+          >
+            Phoenix Mall
+          </span>
         </Link>
 
         {/* Desktop search */}
         <form
           role="search"
           onSubmit={handleSearch}
-          className="hidden md:flex flex-1 max-w-2xl relative"
+          className="hidden md:flex flex-1 max-w-xl relative"
         >
           <Search
             aria-hidden="true"
@@ -160,24 +170,24 @@ export default function Navbar({
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("searchPlaceholder")}
             aria-label={t("searchPlaceholder")}
-            className="w-full ps-12 pe-4 h-11 bg-secondary/40 border-transparent focus-visible:ring-primary text-base rounded-full"
+            className="w-full ps-12 pe-4 h-11 bg-secondary/70 border-transparent text-base rounded-full transition-colors hover:bg-secondary focus-visible:bg-white focus-visible:border-primary/40 focus-visible:ring-primary/25"
           />
         </form>
 
-        <div className="flex items-center gap-2 md:gap-4 z-10">
+        <div className="flex items-center gap-1 md:gap-1.5 z-10">
           <LanguageSwitcher />
           <LoadingLink
             href={accountHref}
-            className="flex items-center justify-center p-2 rounded-full hover:bg-secondary transition-colors text-foreground hover:text-primary"
+            className={iconButtonClass}
           >
-            <User className="h-5 w-5 md:h-6 md:w-6" strokeWidth={1.5} />
+            <User className="h-5 w-5 md:h-[22px] md:w-[22px]" strokeWidth={1.75} />
             <span className="sr-only">{t("account")}</span>
           </LoadingLink>
           <LoadingLink
             href="/cart"
-            className="flex items-center justify-center p-2 rounded-full hover:bg-secondary transition-colors text-foreground hover:text-primary relative"
+            className={iconButtonClass}
           >
-            <ShoppingCart className="h-5 w-5 md:h-6 md:w-6" strokeWidth={1.5} />
+            <ShoppingCart className="h-5 w-5 md:h-[22px] md:w-[22px]" strokeWidth={1.75} />
             <span className="sr-only">
               {t("cart")}
               {cartCount > 0 && ` (${cartCount})`}
@@ -185,7 +195,7 @@ export default function Navbar({
             {cartCount > 0 && (
               <span
                 aria-hidden="true"
-                className="absolute top-0 end-0 h-4 min-w-4 px-1 md:h-5 md:min-w-5 rounded-full bg-accent text-[11px] font-bold tabular-nums text-white flex items-center justify-center shadow-sm"
+                className="absolute top-0.5 end-0 h-4 min-w-4 px-1 md:h-[18px] md:min-w-[18px] rounded-full bg-primary text-[10px] font-bold tabular-nums text-white flex items-center justify-center ring-2 ring-white"
               >
                 {cartCount > 99 ? "99+" : cartCount}
               </span>
@@ -197,10 +207,10 @@ export default function Navbar({
           {user && (
             <button
               onClick={handleLogout}
-              className="hidden cursor-pointer md:flex items-center justify-center p-2 rounded-full hover:bg-secondary transition-colors text-foreground hover:text-destructive"
+              className={`${iconButtonClass} hidden cursor-pointer md:flex hover:text-destructive`}
               aria-label={t("logout")}
             >
-              <LogOut className="h-5 w-5 md:h-6 md:w-6" strokeWidth={1.5} />
+              <LogOut className="h-5 w-5 md:h-[22px] md:w-[22px]" strokeWidth={1.75} />
             </button>
           )}
 
@@ -208,9 +218,9 @@ export default function Navbar({
             <button
               onClick={() => setIsOpen(true)}
               aria-label={t("menu")}
-              className="flex items-center justify-center h-10 w-10 text-foreground bg-transparent hover:bg-secondary rounded-md transition-colors"
+              className={iconButtonClass}
             >
-              <Menu className="h-6 w-6 md:h-7 md:w-7" strokeWidth={1.5} />
+              <Menu className="h-6 w-6" strokeWidth={1.75} />
             </button>
           </div>
         </div>
@@ -220,9 +230,9 @@ export default function Navbar({
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
         <SheetContent
           side="right"
-          className="w-[90vw] sm:w-[380px] p-0 flex flex-col bg-white"
+          className="w-[90vw] sm:w-[380px] p-0 flex flex-col bg-white rounded-l-3xl"
         >
-          <div className="p-5 border-b border-border bg-white flex items-center justify-center">
+          <div className="p-5 border-b border-border bg-white flex items-center justify-center gap-2.5">
             <Image
               src="/phoenix_no_text.png"
               alt="Phoenix Mall"
@@ -230,6 +240,9 @@ export default function Navbar({
               height={40}
               className="h-10 w-auto object-contain"
             />
+            <span className="text-lg font-bold tracking-tight text-night">
+              Phoenix Mall
+            </span>
           </div>
           <SheetTitle className="sr-only">{t("menu")}</SheetTitle>
 
@@ -249,12 +262,12 @@ export default function Navbar({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t("searchPlaceholder")}
                 aria-label={t("searchPlaceholder")}
-                className="w-full ps-10 pe-4 h-12 bg-secondary/40 border-transparent focus-visible:ring-primary text-base rounded-xl"
+                className="w-full ps-10 pe-4 h-12 bg-secondary/70 border-transparent focus-visible:ring-primary/25 text-base rounded-full"
               />
             </form>
 
             <nav className="flex flex-col gap-1">
-              <span className="px-2 py-2 text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+              <span className="px-2 py-2 text-sm font-semibold text-muted-foreground">
                 {t("categories.shopping")}
               </span>
 
@@ -295,7 +308,7 @@ export default function Navbar({
                           key={child._id}
                           href={`/products?category=${child.slug}`}
                           onClick={() => setIsOpen(false)}
-                          className="px-3 py-2.5 text-sm text-muted-foreground hover:text-primary hover:bg-secondary/50 rounded-lg transition-colors"
+                          className="px-3 py-2.5 text-sm text-muted-foreground hover:text-primary hover:bg-peach rounded-xl transition-colors"
                         >
                           {categoryName(child, locale)}
                         </Link>
@@ -307,16 +320,16 @@ export default function Navbar({
 
               <div className="my-4 border-t border-border" />
 
-              <span className="px-2 py-2 text-sm font-semibold text-muted-foreground uppercase tracking-wider">
+              <span className="px-2 py-2 text-sm font-semibold text-muted-foreground">
                 {t("sellers.title")}
               </span>
               <Link
                 href="/sellers"
                 onClick={() => setIsOpen(false)}
-                className="flex items-center justify-between px-3 py-3.5 text-base font-bold text-accent hover:bg-accent/5 rounded-lg transition-colors"
+                className="flex items-center justify-between px-3.5 py-3.5 text-base font-bold text-primary bg-peach hover:bg-peach/70 rounded-2xl transition-colors"
               >
                 <span>{t("sellers.our")}</span>
-                <ForwardChevron className="text-accent" />
+                <ForwardChevron className="text-primary" />
               </Link>
             </nav>
           </div>
@@ -327,7 +340,7 @@ export default function Navbar({
               onClick={() => setIsOpen(false)}
               className={buttonVariants({
                 className:
-                  "w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 text-white rounded-xl",
+                  "w-full h-12 text-base font-bold bg-primary hover:bg-primary/90 text-white rounded-full shadow-flame",
               })}
             >
               {accountLabel}
@@ -336,7 +349,7 @@ export default function Navbar({
               <Button
                 variant="outline"
                 onClick={handleLogout}
-                className="w-full cursor-pointer h-12 text-base font-bold rounded-xl"
+                className="w-full cursor-pointer h-12 text-base font-bold rounded-full"
               >
                 <LogOut className="h-5 w-5" />
                 {t("logout")}
@@ -347,13 +360,13 @@ export default function Navbar({
       </Sheet>
 
       {/* Desktop category bar: scrolls (with arrows and fades) when it is too long */}
-      <div className="hidden md:block border-t border-border bg-white">
+      <div className="hidden md:block border-t border-black/5">
         <div className="container mx-auto px-6">
           <CategorySlider
             label={t("categories.shopping")}
             prevLabel={tProducts("sliderPrev")}
             nextLabel={tProducts("sliderNext")}
-            innerClassName="justify-center gap-8 text-sm font-medium text-muted-foreground"
+            innerClassName="justify-center gap-7 text-[13px] font-medium text-muted-foreground"
           >
             <Link href="/products" className={barLinkClass}>
               {t("categories.allProducts")}
@@ -369,7 +382,7 @@ export default function Navbar({
             ))}
             <Link
               href="/sellers"
-              className="shrink-0 whitespace-nowrap hover:text-accent transition-colors h-12 flex items-center font-bold"
+              className="shrink-0 whitespace-nowrap rounded-full bg-peach px-4 h-8 flex items-center font-bold text-primary transition-colors hover:bg-primary hover:text-white"
             >
               {t("sellers.our")}
             </Link>

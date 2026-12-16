@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Cairo } from "next/font/google";
+import { Readex_Pro } from "next/font/google";
 import "../globals.css";
 import Providers from "../providers";
 import { NextIntlClientProvider } from "next-intl";
@@ -13,12 +13,12 @@ import { notFound } from "next/navigation";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SITE_URL, SITE_NAME } from "@/lib/seo";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-
-// Geist has no Arabic glyphs: Cairo covers Arabic (and Latin as a fallback)
-const cairo = Cairo({
-  variable: "--font-cairo",
+// ONE modern family for the three languages: Arabic, French and English share
+// the same weights and proportions, so the site looks the same in each.
+const readex = Readex_Pro({
+  variable: "--font-readex",
   subsets: ["arabic", "latin"],
+  display: "swap",
 });
 
 export async function generateMetadata({
@@ -51,7 +51,7 @@ export async function generateMetadata({
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#E8731A",
+  themeColor: "#E25E0E",
   colorScheme: "light",
 };
 
@@ -81,9 +81,9 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       dir={dir}
-      className={`${geistSans.variable} ${cairo.variable} h-full antialiased`}
+      className={`${readex.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground font-sans text-base md:text-lg">
+      <body className="min-h-full flex flex-col bg-background text-foreground font-sans text-base">
         <NextIntlClientProvider messages={messages}>
           <TooltipProvider>
             <Providers>{children}</Providers>

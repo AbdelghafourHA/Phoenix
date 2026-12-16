@@ -71,9 +71,9 @@ export default function ProductCard({ product }: { product: Product }) {
     : null;
 
   return (
-    <div className="group relative flex h-full flex-col overflow-hidden rounded-xl sm:rounded-2xl border border-border bg-card transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <div className="group relative flex h-full flex-col overflow-hidden rounded-[22px] bg-card p-1.5 shadow-card ring-1 ring-black/[0.04] transition-all duration-300 hover:-translate-y-1 hover:shadow-lift sm:rounded-3xl sm:p-2 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       {/* Image area */}
-      <div className="relative aspect-square overflow-hidden bg-secondary">
+      <div className="relative aspect-square overflow-hidden rounded-[17px] bg-secondary sm:rounded-[22px]">
         {/* Decorative link: the title link below is the one screen readers use */}
         <Link
           href={productPath(product)}
@@ -87,7 +87,7 @@ export default function ProductCard({ product }: { product: Product }) {
               alt=""
               fill
               className={cn(
-                "object-cover transition-transform duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100",
+                "object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100",
                 soldOut && "opacity-60"
               )}
               sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
@@ -101,7 +101,7 @@ export default function ProductCard({ product }: { product: Product }) {
 
         {soldOut && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-            <span className="rounded-full bg-foreground/85 px-4 py-1.5 text-xs font-bold text-background shadow-md">
+            <span className="rounded-full bg-night/85 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
               {t("soldOut")}
             </span>
           </div>
@@ -110,7 +110,7 @@ export default function ProductCard({ product }: { product: Product }) {
         {/* Discount: a tag glued to the corner. dir="ltr" only on the text,
             so the corner and its rounded edge still follow the page direction */}
         {percent > 0 && (
-          <span className="absolute start-0 top-0 rounded-ee-xl bg-accent px-2 py-1 text-[11px] font-extrabold leading-none text-white shadow-sm sm:px-3 sm:py-1.5 sm:text-sm">
+          <span className="absolute start-1.5 top-1.5 rounded-full bg-accent px-2 py-1 text-[11px] font-bold leading-none text-white sm:start-2.5 sm:top-2.5 sm:px-2.5 sm:py-1.5 sm:text-xs">
             <span dir="ltr" aria-hidden="true" className="block tabular-nums">
               -{percent}%
             </span>
@@ -122,10 +122,10 @@ export default function ProductCard({ product }: { product: Product }) {
         {highlight && (
           <span
             className={cn(
-              "absolute end-1.5 top-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold leading-none shadow-sm sm:end-2 sm:top-2 sm:px-2.5 sm:py-1 sm:text-[11px]",
+              "absolute end-1.5 top-1.5 rounded-full px-2 py-1 text-[10px] font-semibold leading-none sm:end-2.5 sm:top-2.5 sm:px-2.5 sm:py-1.5 sm:text-[11px]",
               highlight === "featured"
-                ? "bg-amber text-foreground"
-                : "bg-foreground text-background"
+                ? "bg-amber text-night"
+                : "bg-night text-white"
             )}
           >
             {highlight === "featured" ? t("featured") : t("new")}
@@ -134,14 +134,14 @@ export default function ProductCard({ product }: { product: Product }) {
 
         {/* Audience */}
         {product.audience && (
-          <span className="absolute bottom-2 start-2 hidden rounded-full bg-white/90 px-2.5 py-1 sm:inline-block text-[11px] font-semibold leading-none text-foreground shadow-sm backdrop-blur-sm">
+          <span className="absolute bottom-2.5 start-2.5 hidden rounded-full bg-white/85 px-2.5 py-1.5 sm:inline-block text-[11px] font-medium leading-none text-foreground backdrop-blur-md">
             {tAudience(product.audience)}
           </span>
         )}
 
         {/* Add to Cart: a SIBLING of the link, not inside it */}
         {!soldOut && (
-          <div className="absolute bottom-1.5 end-1.5 sm:bottom-2 sm:end-2 translate-y-0 opacity-100 transition-all duration-300 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
+          <div className="absolute bottom-1.5 end-1.5 sm:bottom-2.5 sm:end-2.5 translate-y-0 opacity-100 transition-all duration-300 md:translate-y-2 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100 md:group-focus-within:translate-y-0 md:group-focus-within:opacity-100">
             {quickAdd ? (
               <Button
                 type="button"
@@ -155,9 +155,9 @@ export default function ProductCard({ product }: { product: Product }) {
                     stock: quickAdd.stock,
                   })
                 }
-                className="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-primary text-white shadow-md hover:bg-primary/90"
+                className="h-9 w-9 rounded-full bg-white text-night shadow-card transition-colors hover:bg-primary hover:text-white active:scale-90 sm:h-10 sm:w-10"
               >
-                <ShoppingCart className="h-4 w-4 sm:h-5 sm:w-5" />
+                <ShoppingCart className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
               </Button>
             ) : (
               // A product with options: the buyer chooses the variant on its page
@@ -167,10 +167,10 @@ export default function ProductCard({ product }: { product: Product }) {
                 title={t("chooseOptions")}
                 className={cn(
                   buttonVariants({ size: "icon" }),
-                  "h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-primary text-white shadow-md hover:bg-primary/90"
+                  "h-9 w-9 rounded-full bg-white text-night shadow-card transition-colors hover:bg-primary hover:text-white active:scale-90 sm:h-10 sm:w-10"
                 )}
               >
-                <SlidersHorizontal className="h-4 w-4 sm:h-5 sm:w-5" />
+                <SlidersHorizontal className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
               </Link>
             )}
           </div>
@@ -178,7 +178,7 @@ export default function ProductCard({ product }: { product: Product }) {
       </div>
 
       {/* Details */}
-      <div className="flex flex-1 flex-col gap-1 p-2.5 sm:gap-1.5 sm:p-4">
+      <div className="flex flex-1 flex-col gap-1 px-2 pb-2 pt-2.5 sm:gap-1.5 sm:px-3 sm:pb-3 sm:pt-3.5">
         <div className="flex items-center justify-between gap-2">
           <span className="truncate text-[11px] sm:text-xs text-muted-foreground">
             {product.brand || sellerName}
@@ -206,7 +206,7 @@ export default function ProductCard({ product }: { product: Product }) {
         </div>
 
         <Link href={productPath(product)}>
-          <h3 className="line-clamp-2 min-h-[2.3rem] text-[13px] sm:min-h-[2.5rem] sm:text-base font-semibold leading-snug text-foreground transition-colors hover:text-primary">
+          <h3 className="line-clamp-2 min-h-[2.3rem] text-[13px] font-medium leading-snug text-foreground transition-colors hover:text-primary sm:min-h-[2.6rem] sm:text-[15px]">
             {productName(product, locale)}
           </h3>
         </Link>

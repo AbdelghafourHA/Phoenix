@@ -96,13 +96,13 @@ export default function NotificationBell({
         aria-label={text.unread(unread)}
         aria-expanded={open}
         aria-haspopup="true"
-        className="relative flex cursor-pointer items-center justify-center rounded-full p-2 text-foreground transition-colors hover:bg-secondary hover:text-primary"
+        className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary active:scale-95 md:h-11 md:w-11"
       >
-        <Bell className="h-5 w-5 md:h-6 md:w-6" strokeWidth={1.5} />
+        <Bell className="h-5 w-5 md:h-[22px] md:w-[22px]" strokeWidth={1.75} />
         {unread > 0 && (
           <span
             aria-hidden="true"
-            className="absolute end-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold tabular-nums text-white shadow-sm md:h-5 md:min-w-5"
+            className="absolute end-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold tabular-nums text-white ring-2 ring-white md:h-[18px] md:min-w-[18px]"
           >
             {unread > 99 ? "99+" : unread}
           </span>
@@ -111,7 +111,7 @@ export default function NotificationBell({
 
       {open && (
         <div
-          className="fixed inset-x-3 top-[4.5rem] z-50 overflow-hidden rounded-xl border border-border bg-white shadow-lg sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:mt-2 sm:w-96"
+          className="fixed inset-x-3 top-[4.5rem] z-50 overflow-hidden rounded-2xl border border-border bg-white shadow-lift sm:absolute sm:inset-x-auto sm:end-0 sm:top-full sm:mt-2 sm:w-96"
           role="region"
           aria-label={text.title}
         >

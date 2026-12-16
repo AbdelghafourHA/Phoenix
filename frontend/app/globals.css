@@ -11,8 +11,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans), var(--font-cairo), ui-sans-serif,
-    system-ui, sans-serif;
+  /* One family for Arabic, French and English (see app/[locale]/layout.tsx) */
+  --font-sans: var(--font-readex), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-heading: var(--font-sans);
 
@@ -22,6 +22,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-amber: var(--amber);
+  --color-night: var(--night);
+  --color-peach: var(--peach);
+  --color-gold: var(--gold);
 
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -52,79 +55,105 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
+
+  /* Soft, layered shadows (never a flat grey box shadow) */
+  --shadow-card: 0 1px 2px rgb(22 20 31 / 0.04),
+    0 10px 28px -12px rgb(22 20 31 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(22 20 31 / 0.05),
+    0 22px 44px -16px rgb(22 20 31 / 0.28);
+  --shadow-flame: 0 10px 24px -8px rgb(226 94 14 / 0.55);
 }
 
 :root {
-  /* Phoenix Palette (Light Mode) */
-  --background: #ffffff; /* White */
-  --foreground: #2f2f2f; /* Charcoal */
+  /* Phoenix palette: night sky, flame and ember gold (taken from the logo) */
+  --background: #f7f7f5;
+  --foreground: #1b1a24;
   --card: #ffffff;
-  --card-foreground: #2f2f2f;
+  --card-foreground: #1b1a24;
   --popover: #ffffff;
-  --popover-foreground: #2f2f2f;
-  --primary: #e8731a; /* Primary Orange */
+  --popover-foreground: #1b1a24;
+  --primary: #e25e0e; /* Flame */
   --primary-foreground: #ffffff;
-  --secondary: #f4f0ea; /* Warm Gray */
-  --secondary-foreground: #2f2f2f;
-  --muted: #f4f0ea; /* Warm Gray */
-  --muted-foreground: #6b6b6b;
-  --accent: #d63a1f; /* Flame Red */
+  --secondary: #efedea;
+  --secondary-foreground: #1b1a24;
+  --muted: #efedea;
+  --muted-foreground: #6a6874;
+  --accent: #d63a1f; /* Ember red: discounts and alerts */
   --accent-foreground: #ffffff;
   --destructive: #d63a1f;
-  --border: #e5e5e5;
-  --input: #e5e5e5;
-  --ring: #e8731a;
-  --amber: #f7b13e; /* Golden Amber */
-  --radius: 0.5rem;
+  --border: #e7e4e0;
+  --input: #dcd8d2;
+  --ring: #e25e0e;
+  --amber: #f7b13e; /* Ember gold */
+  --night: #16141f; /* Footer and dark panels */
+  --peach: #fff0e4; /* Soft flame tint for hover and highlights */
+  --gold: #c79a3b;
+  --radius: 0.875rem;
 
   /* Sidebar Light Mode */
-  --sidebar: #f4f0ea;
-  --sidebar-foreground: #2f2f2f;
-  --sidebar-primary: #e8731a;
+  --sidebar: #f4f2ef;
+  --sidebar-foreground: #1b1a24;
+  --sidebar-primary: #e25e0e;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e5e5e5;
-  --sidebar-accent-foreground: #2f2f2f;
-  --sidebar-border: #e5e5e5;
-  --sidebar-ring: #e8731a;
+  --sidebar-accent: #e7e4e0;
+  --sidebar-accent-foreground: #1b1a24;
+  --sidebar-border: #e7e4e0;
+  --sidebar-ring: #e25e0e;
 }
 
 .dark {
   /* Dark Mode */
-  --background: #1a1a1a;
-  --foreground: #f4f0ea;
-  --card: #2f2f2f;
-  --card-foreground: #f4f0ea;
-  --popover: #2f2f2f;
-  --popover-foreground: #f4f0ea;
-  --primary: #e8731a;
+  --background: #16141f;
+  --foreground: #f4f2ef;
+  --card: #201d2b;
+  --card-foreground: #f4f2ef;
+  --popover: #201d2b;
+  --popover-foreground: #f4f2ef;
+  --primary: #e25e0e;
   --primary-foreground: #ffffff;
-  --secondary: #2f2f2f;
-  --secondary-foreground: #f4f0ea;
-  --muted: #2f2f2f;
-  --muted-foreground: #a1a1a1;
+  --secondary: #201d2b;
+  --secondary-foreground: #f4f2ef;
+  --muted: #201d2b;
+  --muted-foreground: #a3a0ad;
   --accent: #d63a1f;
   --accent-foreground: #ffffff;
   --destructive: #d63a1f;
-  --border: #444444;
-  --input: #444444;
-  --ring: #e8731a;
+  --border: #38344a;
+  --input: #38344a;
+  --ring: #e25e0e;
   --amber: #f7b13e;
+  --night: #0f0d16;
+  --peach: #2a2234;
+  --gold: #c79a3b;
 
   /* Sidebar Dark Mode */
-  --sidebar: #2f2f2f;
-  --sidebar-foreground: #f4f0ea;
-  --sidebar-primary: #e8731a;
+  --sidebar: #201d2b;
+  --sidebar-foreground: #f4f2ef;
+  --sidebar-primary: #e25e0e;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #444444;
-  --sidebar-accent-foreground: #f4f0ea;
-  --sidebar-border: #444444;
-  --sidebar-ring: #e8731a;
+  --sidebar-accent: #38344a;
+  --sidebar-accent-foreground: #f4f2ef;
+  --sidebar-border: #38344a;
+  --sidebar-ring: #e25e0e;
 }
 
 @layer base {
   html {
-    /* Increase base font size globally (makes everything bigger) */
     font-size: 16px;
+  }
+
+  /* Headlines: tight and confident in French and English. Arabic letters
+     join each other, so they are never spaced or squeezed. */
+  html:not([lang="ar"]) :is(h1, h2, h3) {
+    letter-spacing: -0.02em;
+  }
+  :is(h1, h2, h3) {
+    text-wrap: balance;
+  }
+
+  /* Text selection in the brand colour */
+  ::selection {
+    background: color-mix(in oklab, var(--primary) 25%, transparent);
   }
 
   /* Make the container wider on large screens */
@@ -148,19 +177,13 @@
 @keyframes fade-up {
   from {
     opacity: 0;
-    transform: translate3d(0, 24px, 0);
-    -webkit-transform: translate3d(0, 24px, 0);
-    -moz-transform: translate3d(0, 24px, 0);
-    -ms-transform: translate3d(0, 24px, 0);
-    -o-transform: translate3d(0, 24px, 0);
+    transform: translate3d(0, 18px, 0);
+    -webkit-transform: translate3d(0, 18px, 0);
   }
   to {
     opacity: 1;
     transform: none;
     -webkit-transform: none;
-    -moz-transform: none;
-    -ms-transform: none;
-    -o-transform: none;
   }
 }
 
@@ -172,57 +195,56 @@
   -webkit-animation: fade-up 0.8s var(--ease-out) backwards;
 }
 
-/* Page entrance for headers, toolbars, cards (plays on load, works before JS) */
-.anim-up {
-  animation: fade-up 0.9s var(--ease-out) backwards;
-  animation-delay: var(--delay, 0ms);
-  -webkit-animation: fade-up 0.9s var(--ease-out) backwards;
+/* The hero photo settles slowly while its slide is on screen */
+@keyframes hero-drift {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.hero-slide[data-active="true"] .hero-photo {
+  animation: hero-drift 6s var(--ease-out) both;
 }
 
-/* Section reveal (used by <Reveal>) */
+/* Page entrance for headers, toolbars, cards (plays on load, works before JS) */
+.anim-up {
+  animation: fade-up 0.7s var(--ease-out) backwards;
+  animation-delay: var(--delay, 0ms);
+  -webkit-animation: fade-up 0.7s var(--ease-out) backwards;
+}
+
+/* Section reveal (used by <Reveal>): short and quick, never a long wait */
 [data-reveal] {
-  transition: opacity 1.1s var(--ease-out), transform 1.1s var(--ease-out);
+  transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out);
   transition-delay: var(--delay, 0ms);
-  -webkit-transition: opacity 1.1s var(--ease-out),
-    transform 1.1s var(--ease-out);
-  -moz-transition: opacity 1.1s var(--ease-out), transform 1.1s var(--ease-out);
-  -ms-transition: opacity 1.1s var(--ease-out), transform 1.1s var(--ease-out);
-  -o-transition: opacity 1.1s var(--ease-out), transform 1.1s var(--ease-out);
+  -webkit-transition: opacity 0.7s var(--ease-out),
+    transform 0.7s var(--ease-out);
 }
 [data-reveal="hidden"] {
   opacity: 0;
-  transform: translate3d(0, 36px, 0);
-  -webkit-transform: translate3d(0, 36px, 0);
-  -moz-transform: translate3d(0, 36px, 0);
-  -ms-transform: translate3d(0, 36px, 0);
-  -o-transform: translate3d(0, 36px, 0);
+  transform: translate3d(0, 20px, 0);
+  -webkit-transform: translate3d(0, 20px, 0);
 }
 [data-reveal="hidden"][data-variant="fade"] {
   transform: none;
   -webkit-transform: none;
-  -moz-transform: none;
-  -ms-transform: none;
-  -o-transform: none;
 }
 [data-reveal="hidden"][data-variant="scale"] {
-  transform: scale(0.96);
-  -webkit-transform: scale(0.96);
-  -moz-transform: scale(0.96);
-  -ms-transform: scale(0.96);
-  -o-transform: scale(0.96);
+  transform: scale(0.97);
+  -webkit-transform: scale(0.97);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-slide .hero-anim {
+  .hero-slide .hero-anim,
+  .hero-slide .hero-photo {
     animation: none;
     -webkit-animation: none;
   }
   [data-reveal] {
     transition: none;
     -webkit-transition: none;
-    -moz-transition: none;
-    -ms-transition: none;
-    -o-transition: none;
   }
   .anim-up {
     animation: none;

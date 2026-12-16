@@ -12,7 +12,13 @@ interface PriceTagProps {
   className?: string;
 }
 
+// A normal price is plain ink; only a SALE price is flame coloured
 const MAIN = {
+  sm: "text-base sm:text-lg font-bold tabular-nums text-foreground",
+  lg: "text-3xl sm:text-4xl font-bold tabular-nums text-foreground",
+};
+
+const SALE = {
   sm: "text-base sm:text-lg font-bold tabular-nums text-primary",
   lg: "text-3xl sm:text-4xl font-bold tabular-nums text-primary",
 };
@@ -52,7 +58,7 @@ export default function PriceTag({
         className
       )}
     >
-      <span className={MAIN[size]}>{formatPrice(salePrice, locale)}</span>
+      <span className={SALE[size]}>{formatPrice(salePrice, locale)}</span>
       <del className={OLD[size]}>{formatPrice(price, locale)}</del>
       {!hideBadge && (
         // dir="ltr" keeps the minus sign on the left in Arabic

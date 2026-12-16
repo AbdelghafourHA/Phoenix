@@ -37,8 +37,8 @@ export default function LanguageSwitcher() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex items-center justify-center p-2 rounded-full hover:bg-secondary transition-colors text-foreground hover:text-primary cursor-pointer outline-none">
-        <Globe className="h-5 w-5 md:h-6 md:w-6" strokeWidth={1.5} />
+      <DropdownMenuTrigger className="flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary active:scale-95 cursor-pointer outline-none md:h-11 md:w-11">
+        <Globe className="h-5 w-5 md:h-[22px] md:w-[22px]" strokeWidth={1.75} />
         <span className="sr-only">
           {LANGUAGE_LABELS[locale] ?? LANGUAGE_LABELS.en}
         </span>
