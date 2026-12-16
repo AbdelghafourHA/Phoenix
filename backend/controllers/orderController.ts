@@ -301,8 +301,24 @@ export const createOrder = async (
           replayed = true;
           return committedRetry;
         }
-
         replayed = false;
+
+        // Two checkouts of the same customer at the same moment must not both
+        // pass the limit. This write makes them queue (the second transaction
+        // is retried by Mongoose), so each one counts AFTER the other committed.
+        await User.updateOne(
+          { _id: customerId },
+          { $set: { updatedAt: new Date() } },
+          { session }
+        );
+
+        const waitingNow = await Order.countDocuments({
+          customer: customerId,
+          "sellerGroups.status": "pending",
+        }).session(session);
+        if (waitingNow >= MAX_WAITING_ORDERS) {
+          throw new AppError(TOO_MANY_WAITING_MESSAGE, 429);
+        }
 
         const productIds = [...new Set(lines.map((line) => line.productId))];
 
