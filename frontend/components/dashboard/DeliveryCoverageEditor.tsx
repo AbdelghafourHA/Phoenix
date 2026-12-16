@@ -128,11 +128,7 @@ const toDraft = (config: Coverage, wilayas: ActiveWilaya[]): Draft => {
 
 // ---- what the page edits -> what the API wants --------------------------------
 // Rules equal to the default are not sent (the body stays small).
-const toPayload = (
-  draft: Draft,
-  wilayas: ActiveWilaya[],
-  config: Coverage
-) => {
+const toPayload = (draft: Draft, wilayas: ActiveWilaya[], config: Coverage) => {
   const activeCodes = new Set(wilayas.map((wilaya) => wilaya.wilayaCode));
 
   // Wilayas the platform switched off keep their saved rules, untouched, so
@@ -151,7 +147,9 @@ const toPayload = (
     if (item.mode !== "none") {
       for (const [id, commune] of Object.entries(item.communes)) {
         const price =
-          commune.enabled && commune.price !== "" ? Number(commune.price) : null;
+          commune.enabled && commune.price !== ""
+            ? Number(commune.price)
+            : null;
         if (commune.enabled !== wilayaEnabled || price !== null) {
           communes.push({
             communeId: Number(id),
@@ -166,7 +164,8 @@ const toPayload = (
     const price =
       item.mode !== "none" && item.price !== "" ? Number(item.price) : null;
 
-    const enabled = wilayaEnabled === draft.defaultEnabled ? null : wilayaEnabled;
+    const enabled =
+      wilayaEnabled === draft.defaultEnabled ? null : wilayaEnabled;
 
     if (enabled === null && price === null && communes.length === 0) continue;
 
@@ -249,7 +248,9 @@ export default function DeliveryCoverageEditor({
     return Object.values(draft.wilayas).some(
       (item) =>
         !isPriceValid(item.price) ||
-        Object.values(item.communes).some((commune) => !isPriceValid(commune.price))
+        Object.values(item.communes).some(
+          (commune) => !isPriceValid(commune.price)
+        )
     );
   }, [draft]);
 
@@ -848,7 +849,15 @@ function PriceField({
         value={value}
         placeholder={placeholder}
         onChange={(event) =>
-          onChange(event.target.value.replace(/\D/g, "").slice(0, 7))
+          onChange(
+            event.target.value
+              // Arabic-Indic digits (٠-٩) count as the same numbers
+              .replace(/[٠-٩]/g, (digit) =>
+                String(digit.charCodeAt(0) - 0x0660)
+              )
+              .replace(/\D/g, "")
+              .slice(0, 7)
+          )
         }
         className={`h-9 w-28 text-end tabular-nums ${
           invalid ? "border-destructive" : ""

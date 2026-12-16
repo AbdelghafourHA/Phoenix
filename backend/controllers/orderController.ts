@@ -1109,6 +1109,7 @@ const listOrders =
                     customer: 0,
                     subtotal: 0,
                     deliveryFee: 0,
+                    platformDeliveryFee: 0,
                     total: 0,
                     checkoutKey: 0,
                     checkoutFingerprint: 0,
