@@ -203,7 +203,10 @@ export default function ProductDetailsContent({
   if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-[60vh]">
-        <Loader2 className="h-10 w-10 sm:h-12 sm:w-12 animate-spin text-primary" strokeWidth={1.8} />
+        <Loader2
+          className="h-10 w-10 sm:h-12 sm:w-12 animate-spin text-primary"
+          strokeWidth={1.8}
+        />
       </div>
     );
   }
@@ -266,7 +269,7 @@ export default function ProductDetailsContent({
                   aria-current={activeImage === index}
                   className={`relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-white transition-all active:scale-95 ${
                     activeImage === index
-                      ? "border-primary shadow-flame"
+                      ? "border-primary ring-2 ring-primary/25"
                       : "border-transparent opacity-70 ring-1 ring-black/[0.06] hover:opacity-100"
                   }`}
                 >
@@ -307,7 +310,10 @@ export default function ProductDetailsContent({
                   </Link>
                 </li>
                 <li aria-hidden="true">/</li>
-                <li aria-current="page" className="max-w-[16rem] truncate text-foreground">
+                <li
+                  aria-current="page"
+                  className="max-w-[16rem] truncate text-foreground"
+                >
                   {displayName}
                 </li>
               </ol>
@@ -434,7 +440,10 @@ export default function ProductDetailsContent({
           {/* Stock Status */}
           <div>
             {isOutOfStock ? (
-              <Badge variant="destructive" className="h-7 rounded-full text-sm px-3.5">
+              <Badge
+                variant="destructive"
+                className="h-7 rounded-full text-sm px-3.5"
+              >
                 {t("outOfStock")}
               </Badge>
             ) : (
