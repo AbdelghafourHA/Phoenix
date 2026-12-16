@@ -812,8 +812,16 @@ export const updateOrderStatus = async (
           throw new AppError("Customers can only cancel orders", 400);
         }
 
+        // A part a seller already cancelled is finished and has its stock
+        // back, so only the parts still alive decide whether the customer
+        // can cancel.
+        const liveGroups = (order.sellerGroups as any[]).filter(
+          (group) => group.status !== "cancelled"
+        );
+
         if (
-          order.sellerGroups.some((group: any) => group.status !== "pending")
+          liveGroups.length === 0 ||
+          liveGroups.some((group) => group.status !== "pending")
         ) {
           throw new AppError(
             "This order can no longer be cancelled by the customer",
@@ -821,7 +829,7 @@ export const updateOrderStatus = async (
           );
         }
 
-        for (const group of order.sellerGroups as any[]) {
+        for (const group of liveGroups) {
           await restoreStock(group.items, session);
 
           group.status = "cancelled";
