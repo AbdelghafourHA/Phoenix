@@ -1025,7 +1025,9 @@ function CheckoutContent() {
                     label={t("officeDelivery")}
                     price={
                       hasCommune && officeQuoteQuery.data
-                        ? formatDeliveryPrice(officeQuoteQuery.data.totalFee)
+                        ? blockedFor(officeQuoteQuery.data).length > 0
+                          ? "—"
+                          : formatDeliveryPrice(officeQuoteQuery.data.totalFee)
                         : selectedWilaya
                         ? formatDeliveryPrice(selectedWilaya.officePrice)
                         : "—"
@@ -1046,7 +1048,9 @@ function CheckoutContent() {
                     label={t("homeDelivery")}
                     price={
                       hasCommune && homeQuoteQuery.data
-                        ? formatDeliveryPrice(homeQuoteQuery.data.totalFee)
+                        ? blockedFor(homeQuoteQuery.data).length > 0
+                          ? "—"
+                          : formatDeliveryPrice(homeQuoteQuery.data.totalFee)
                         : selectedWilaya
                         ? formatDeliveryPrice(selectedWilaya.homePrice)
                         : "—"
@@ -1285,7 +1289,9 @@ function CheckoutContent() {
                       {t("deliveryFee")}
                     </span>
                     <span className="font-medium">
-                      {formatDeliveryPrice(deliveryFee)}
+                      {blockedItems.length > 0
+                        ? "—"
+                        : formatDeliveryPrice(deliveryFee)}
                     </span>
                   </div>
                 </div>
@@ -1295,7 +1301,9 @@ function CheckoutContent() {
                     {t("deliveryFee")}
                   </span>
                   <span className="font-medium">
-                    {selectedWilaya && (!hasCommune || quote)
+                    {blockedItems.length > 0
+                      ? "—"
+                      : selectedWilaya && (!hasCommune || quote)
                       ? formatDeliveryPrice(deliveryFee)
                       : selectedWilaya && hasCommune
                       ? "…"
@@ -1306,7 +1314,11 @@ function CheckoutContent() {
 
               <div className="mt-4 flex justify-between border-t border-border pt-4 text-base font-bold">
                 <span>{t("total")}</span>
-                <span>{formatPrice(estimatedTotal, locale)}</span>
+                <span>
+                  {blockedItems.length > 0
+                    ? "—"
+                    : formatPrice(estimatedTotal, locale)}
+                </span>
               </div>
             </div>
 
