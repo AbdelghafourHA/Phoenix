@@ -61,12 +61,12 @@ function getPageList(current: number, total: number): (number | "dots")[] {
 // Placeholder card shown while the first page loads
 function ProductSkeleton() {
   return (
-    <div className="rounded-2xl border border-border bg-white overflow-hidden animate-pulse">
-      <div className="aspect-[4/5] bg-secondary/40" />
-      <div className="p-3 sm:p-4 space-y-2">
-        <div className="h-3 w-1/3 rounded bg-secondary/40" />
-        <div className="h-4 w-4/5 rounded bg-secondary/40" />
-        <div className="h-4 w-1/2 rounded bg-secondary/40" />
+    <div className="rounded-[22px] sm:rounded-3xl bg-white p-1.5 sm:p-2 shadow-card ring-1 ring-black/[0.04] animate-pulse">
+      <div className="aspect-[4/5] rounded-2xl bg-secondary/60" />
+      <div className="p-2.5 sm:p-3 space-y-2">
+        <div className="h-3 w-1/3 rounded-full bg-secondary/60" />
+        <div className="h-4 w-4/5 rounded-full bg-secondary/60" />
+        <div className="h-4 w-1/2 rounded-full bg-secondary/60" />
       </div>
     </div>
   );
@@ -309,11 +309,11 @@ export default function ProductsContent({
     >
       {/* Header (the store page shows its own) */}
       {!hideHeader && (
-        <div className="anim-up flex flex-col gap-1.5 mb-6 md:mb-8">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground">
+        <div className="anim-up flex flex-col gap-2 mb-6 md:mb-8">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground">
             {t("title")}
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground">
+          <p className="max-w-xl text-sm sm:text-base text-muted-foreground">
             {t("subtitle")}
           </p>
         </div>
@@ -322,7 +322,7 @@ export default function ProductsContent({
       {/* Toolbar card: search + sort on top, categories below */}
       <div
         style={{ "--delay": "80ms" } as React.CSSProperties}
-        className="anim-up mb-6 md:mb-10 rounded-2xl border border-border bg-white shadow-sm p-3 sm:p-4 flex flex-col gap-3 sm:gap-4"
+        className="anim-up mb-6 md:mb-10 rounded-[26px] md:rounded-[32px] bg-white shadow-card ring-1 ring-black/[0.04] p-3 sm:p-5 flex flex-col gap-3 sm:gap-4"
       >
         {/* Row 1: Search + Sort */}
         <div className="flex items-center gap-2 sm:gap-3">
@@ -337,7 +337,7 @@ export default function ProductsContent({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchPlaceholder")}
-              className="h-11 sm:h-12 w-full ps-11 pe-10 rounded-full bg-secondary/30 border-transparent text-sm sm:text-base focus-visible:bg-white focus-visible:border-primary focus-visible:ring-primary [&::-webkit-search-cancel-button]:hidden"
+              className="h-11 sm:h-12 w-full ps-11 pe-10 rounded-full bg-secondary border-transparent text-sm sm:text-base transition-all focus-visible:bg-white focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 [&::-webkit-search-cancel-button]:hidden"
             />
             {searchInput && (
               <button
@@ -463,7 +463,7 @@ export default function ProductsContent({
               type="button"
               onClick={() => handleBrandChange(ALL_BRANDS)}
               aria-label={t("brand.remove")}
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs sm:text-sm font-medium text-primary transition-colors hover:bg-primary/15"
+              className="inline-flex items-center gap-1.5 rounded-full bg-peach px-3 py-1 text-xs sm:text-sm font-medium text-primary transition-colors hover:bg-primary/15"
             >
               <Tag className="h-3.5 w-3.5" aria-hidden="true" />
               {t("brand.title")}: {activeBrand}
@@ -473,7 +473,7 @@ export default function ProductsContent({
         )}
 
         {/* Divider */}
-        <div className="h-px bg-border" />
+        <div className="h-px bg-border/70" />
 
         {/* Row 2: main categories (scrolls horizontally on small screens) */}
         <CategorySlider
@@ -491,10 +491,10 @@ export default function ProductsContent({
                 variant={active ? "default" : "outline"}
                 onClick={() => handleCategoryChange(cat.id)}
                 aria-pressed={active}
-                className={`h-9 sm:h-10 shrink-0 rounded-full px-4 sm:px-6 text-sm transition-colors ${
+                className={`h-9 sm:h-10 shrink-0 rounded-full px-4 sm:px-6 text-sm font-medium transition-all active:scale-95 ${
                   active
-                    ? "bg-primary text-white hover:bg-primary/90 shadow-sm"
-                    : "bg-white hover:bg-secondary/50 border-border"
+                    ? "bg-primary text-white hover:bg-primary/90 shadow-flame border-transparent"
+                    : "bg-secondary border-transparent text-foreground/80 hover:bg-peach hover:text-primary"
                 }`}
               >
                 {cat.label}
@@ -520,10 +520,10 @@ export default function ProductsContent({
                   variant={active ? "secondary" : "ghost"}
                   onClick={() => handleCategoryChange(cat.id)}
                   aria-pressed={active}
-                  className={`h-8 shrink-0 rounded-full px-3 sm:px-4 text-xs sm:text-sm transition-colors ${
+                  className={`h-8 shrink-0 rounded-full px-3 sm:px-4 text-xs sm:text-sm transition-all active:scale-95 ${
                     active
-                      ? "bg-primary/10 text-primary font-semibold hover:bg-primary/15"
-                      : "text-muted-foreground hover:bg-secondary/50"
+                      ? "bg-peach text-primary font-semibold hover:bg-peach"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                   }`}
                 >
                   {cat.label}
@@ -542,7 +542,7 @@ export default function ProductsContent({
           ))}
         </div>
       ) : isError ? (
-        <div className="flex flex-col items-center justify-center py-16 sm:py-24 px-4 text-center bg-destructive/5 rounded-2xl border border-dashed border-destructive/20">
+        <div className="flex flex-col items-center justify-center py-16 sm:py-24 px-4 text-center bg-destructive/5 rounded-[28px] border border-dashed border-destructive/20">
           <PackageX className="h-12 w-12 text-destructive mb-4" />
           <p className="text-base sm:text-lg font-medium text-destructive">
             {t("errorLoading")}
@@ -573,7 +573,7 @@ export default function ProductsContent({
                 aria-label={t("previousPage")}
                 onClick={() => handlePageChange(currentPage - 1)}
                 disabled={currentPage === 1}
-                className="h-10 w-10 rounded-full"
+                className="h-10 w-10 rounded-full bg-white shadow-card"
               >
                 <ChevronRight className="h-5 w-5 ltr:rotate-180" />
               </Button>
@@ -600,7 +600,7 @@ export default function ProductsContent({
                       aria-current={currentPage === page ? "page" : undefined}
                       onClick={() => handlePageChange(page)}
                       className={`h-10 w-10 rounded-full font-semibold ${
-                        currentPage === page ? "bg-primary text-white" : ""
+                        currentPage === page ? "bg-primary text-white shadow-flame hover:bg-primary/90" : "hover:bg-peach hover:text-primary"
                       }`}
                     >
                       {page}
@@ -615,7 +615,7 @@ export default function ProductsContent({
                 aria-label={t("nextPage")}
                 onClick={() => handlePageChange(currentPage + 1)}
                 disabled={currentPage === pagination.totalPages}
-                className="h-10 w-10 rounded-full"
+                className="h-10 w-10 rounded-full bg-white shadow-card"
               >
                 <ChevronLeft className="h-5 w-5 ltr:rotate-180" />
               </Button>
@@ -623,8 +623,10 @@ export default function ProductsContent({
           )}
         </>
       ) : (
-        <div className="flex flex-col items-center justify-center py-16 sm:py-24 px-4 bg-secondary/10 rounded-2xl border border-dashed border-border text-center">
-          <PackageX className="h-14 w-14 sm:h-16 sm:w-16 text-muted-foreground mb-4" />
+        <div className="flex flex-col items-center justify-center py-16 sm:py-24 px-4 bg-white rounded-[28px] shadow-card ring-1 ring-black/[0.04] text-center">
+          <span className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-peach text-primary">
+            <PackageX className="h-9 w-9" strokeWidth={1.6} />
+          </span>
           <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2">
             {t("noProducts")}
           </h3>

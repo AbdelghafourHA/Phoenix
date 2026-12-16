@@ -33,10 +33,10 @@ import Reveal from "@/components/shared/Reveal";
 // Placeholder card shown while the first page loads
 function SellerSkeleton() {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-border bg-white p-6 animate-pulse">
-      <div className="mb-4 h-20 w-20 rounded-full bg-secondary/40" />
-      <div className="mb-3 h-5 w-2/3 rounded bg-secondary/40" />
-      <div className="h-4 w-1/2 rounded bg-secondary/40" />
+    <div className="flex flex-col items-center rounded-[22px] sm:rounded-3xl bg-white p-6 shadow-card ring-1 ring-black/[0.04] animate-pulse">
+      <div className="mb-4 h-20 w-20 rounded-full bg-secondary/60" />
+      <div className="mb-3 h-5 w-2/3 rounded-full bg-secondary/60" />
+      <div className="h-4 w-1/2 rounded-full bg-secondary/60" />
     </div>
   );
 }
@@ -183,13 +183,11 @@ export default function SellersContent({
   return (
     <div className="container mx-auto px-4 md:px-6 py-6 md:py-12 min-h-[60vh]">
       {/* Header */}
-      {/* Header */}
-
-      <div className="anim-up flex flex-col gap-1.5 mb-6 md:mb-8">
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold text-foreground">
+      <div className="anim-up flex flex-col gap-2 mb-6 md:mb-8">
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground">
           {t("title")}
         </h1>
-        <p className="text-sm sm:text-base text-muted-foreground">
+        <p className="max-w-xl text-sm sm:text-base text-muted-foreground">
           {t("subtitle")}
         </p>
       </div>
@@ -198,7 +196,7 @@ export default function SellersContent({
 
       <div
         style={{ "--delay": "80ms" } as React.CSSProperties}
-        className="anim-up mb-6 md:mb-8 rounded-2xl border border-border bg-white shadow-sm p-3 sm:p-4 flex flex-col gap-3"
+        className="anim-up mb-6 md:mb-8 rounded-[26px] md:rounded-[32px] bg-white shadow-card ring-1 ring-black/[0.04] p-3 sm:p-5 flex flex-col gap-3"
       >
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="relative flex-1">
@@ -212,7 +210,7 @@ export default function SellersContent({
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t("searchPlaceholder")}
               aria-label={t("searchPlaceholder")}
-              className="h-11 sm:h-12 w-full ps-11 pe-10 rounded-full bg-secondary/30 border-transparent text-sm sm:text-base focus-visible:bg-white focus-visible:border-primary focus-visible:ring-primary [&::-webkit-search-cancel-button]:hidden"
+              className="h-11 sm:h-12 w-full ps-11 pe-10 rounded-full bg-secondary border-transparent text-sm sm:text-base transition-all focus-visible:bg-white focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15 [&::-webkit-search-cancel-button]:hidden"
             />
             {searchInput && (
               <button
@@ -316,7 +314,7 @@ export default function SellersContent({
               type="button"
               onClick={() => handleCategoryChange("all")}
               aria-label={t("category.remove")}
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs sm:text-sm font-medium text-primary transition-colors hover:bg-primary/15"
+              className="inline-flex items-center gap-1.5 rounded-full bg-peach px-3 py-1 text-xs sm:text-sm font-medium text-primary transition-colors hover:bg-primary/15"
             >
               <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
               {t("category.title")}: {activeCategoryName}
@@ -334,7 +332,7 @@ export default function SellersContent({
           ))}
         </div>
       ) : isError ? (
-        <div className="flex flex-col items-center justify-center py-16 sm:py-24 px-4 text-center bg-destructive/5 rounded-2xl border border-dashed border-destructive/20">
+        <div className="flex flex-col items-center justify-center py-16 sm:py-24 px-4 text-center bg-destructive/5 rounded-[28px] border border-dashed border-destructive/20">
           <Store className="h-12 w-12 text-destructive mb-4" />
           <p className="text-base sm:text-lg font-medium text-destructive">
             {t("errorLoading")}
@@ -377,8 +375,10 @@ export default function SellersContent({
           )}
         </>
       ) : (
-        <div className="flex flex-col items-center justify-center py-16 sm:py-24 px-4 bg-secondary/10 rounded-2xl border border-dashed border-border text-center">
-          <Store className="h-14 w-14 sm:h-16 sm:w-16 text-muted-foreground mb-4" />
+        <div className="flex flex-col items-center justify-center py-16 sm:py-24 px-4 bg-white rounded-[28px] shadow-card ring-1 ring-black/[0.04] text-center">
+          <span className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-peach text-primary">
+            <Store className="h-9 w-9" strokeWidth={1.6} />
+          </span>
           <h3 className="text-lg sm:text-xl font-bold text-foreground mb-2">
             {t("noSellers")}
           </h3>

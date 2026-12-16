@@ -137,9 +137,14 @@ export default async function SellerPage({ params, searchParams }: Props) {
           {t("backToStores")}
         </Link>
 
-        <div className="flex flex-col items-center gap-5 rounded-2xl border border-border bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:gap-8 sm:p-8">
+        <div className="relative flex flex-col items-center gap-5 overflow-hidden rounded-[28px] bg-night p-6 text-white shadow-lift sm:flex-row sm:items-center sm:gap-8 sm:rounded-[36px] sm:p-10">
+          {/* soft flame glow behind the logo */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -start-16 -top-24 h-64 w-64 rounded-full bg-primary/35 blur-3xl"
+          />
           {/* Logo (first letter when there is no picture) */}
-          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full border-2 border-secondary sm:h-28 sm:w-28">
+          <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-full bg-night ring-4 ring-gold/70 sm:h-28 sm:w-28">
             {seller.image ? (
               <Image
                 src={seller.image}
@@ -152,27 +157,27 @@ export default async function SellerPage({ params, searchParams }: Props) {
             ) : (
               <div
                 aria-hidden="true"
-                className="flex h-full w-full items-center justify-center bg-primary/10 text-4xl font-bold text-primary"
+                className="flex h-full w-full items-center justify-center bg-peach text-4xl font-bold text-primary"
               >
                 {seller.name.charAt(0).toUpperCase()}
               </div>
             )}
           </div>
 
-          <div className="flex min-w-0 flex-col items-center gap-3 text-center sm:items-start sm:text-start">
+          <div className="relative flex min-w-0 flex-col items-center gap-3 text-center sm:items-start sm:text-start">
             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-              <h1 className="text-2xl font-bold text-foreground sm:text-3xl">
+              <h1 className="text-3xl font-bold text-white sm:text-4xl">
                 {seller.name}
               </h1>
               {seller.isFeatured && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-amber/10 px-2.5 py-1 text-xs font-bold text-amber">
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber/15 px-2.5 py-1 text-xs font-bold text-amber">
                   <Star className="h-3.5 w-3.5 fill-amber" aria-hidden="true" />
                   {tc("featured")}
                 </span>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-muted-foreground sm:justify-start">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-white/70 sm:justify-start">
               <span className="inline-flex items-center gap-1.5">
                 <Store className="h-4 w-4" aria-hidden="true" />
                 {tc("products", { count: seller.productCount })}
@@ -180,7 +185,7 @@ export default async function SellerPage({ params, searchParams }: Props) {
 
               {seller.rating !== null ? (
                 <span
-                  className="inline-flex items-center gap-1 font-semibold text-foreground"
+                  className="inline-flex items-center gap-1 font-semibold text-white"
                   aria-label={tc("ratingLabel", {
                     rating: seller.rating.toFixed(1),
                     count: seller.reviewCount,
@@ -191,7 +196,7 @@ export default async function SellerPage({ params, searchParams }: Props) {
                     aria-hidden="true"
                   />
                   {seller.rating.toFixed(1)}
-                  <span className="font-normal text-muted-foreground">
+                  <span className="font-normal text-white/70">
                     ({t("reviews", { count: seller.reviewCount })})
                   </span>
                 </span>

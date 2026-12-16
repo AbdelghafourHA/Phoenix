@@ -41,19 +41,21 @@ export default async function ContactPage({
 
   return (
     <div className="container mx-auto max-w-2xl px-4 py-10 md:px-6 md:py-16">
-      <h1 className="text-2xl font-bold text-foreground md:text-3xl">
-        {t("contact")}
-      </h1>
-      <p className="mt-3 text-sm leading-relaxed text-muted-foreground md:text-base">
-        {t("about")}
-      </p>
+      <div className="anim-up rounded-[28px] bg-peach p-6 md:rounded-[36px] md:p-10">
+        <h1 className="text-3xl font-bold text-foreground md:text-5xl">
+          {t("contact")}
+        </h1>
+        <p className="mt-3 max-w-prose text-sm leading-relaxed text-foreground/70 md:text-base">
+          {t("about")}
+        </p>
+      </div>
 
-      <ul className="mt-8 flex flex-col gap-3">
+      <ul className="mt-6 flex flex-col gap-3">
         {items.map(({ icon: Icon, label, href, ltr }) => {
           const content = (
             <>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-peach transition-colors group-hover:bg-primary">
+                <Icon className="h-5 w-5 text-primary transition-colors group-hover:text-white" aria-hidden="true" strokeWidth={1.8} />
               </span>
               <span dir={ltr ? "ltr" : undefined} className="font-medium">
                 {label}
@@ -66,12 +68,12 @@ export default async function ContactPage({
               {href ? (
                 <a
                   href={href}
-                  className="flex items-center gap-4 rounded-2xl border border-border bg-white p-4 transition-colors hover:border-primary/40 hover:bg-primary/5"
+                  className="group flex items-center gap-4 rounded-[22px] bg-white p-4 shadow-card ring-1 ring-black/[0.04] transition-all hover:-translate-y-0.5 hover:shadow-lift"
                 >
                   {content}
                 </a>
               ) : (
-                <div className="flex items-center gap-4 rounded-2xl border border-border bg-white p-4">
+                <div className="group flex items-center gap-4 rounded-[22px] bg-white p-4 shadow-card ring-1 ring-black/[0.04]">
                   {content}
                 </div>
               )}

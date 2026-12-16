@@ -42,7 +42,7 @@ export default function Pagination({
         aria-label={labels.previous}
         onClick={() => onPageChange(page - 1)}
         disabled={page === 1}
-        className="h-10 w-10 rounded-full"
+        className="h-10 w-10 rounded-full bg-white shadow-card"
       >
         <ChevronRight className="h-5 w-5 ltr:rotate-180" />
       </Button>
@@ -66,7 +66,9 @@ export default function Pagination({
               aria-current={page === item ? "page" : undefined}
               onClick={() => onPageChange(item)}
               className={`h-10 w-10 rounded-full font-semibold ${
-                page === item ? "bg-primary text-white" : ""
+                page === item
+                  ? "bg-primary text-white shadow-flame hover:bg-primary/90"
+                  : "hover:bg-peach hover:text-primary"
               }`}
             >
               {item}
@@ -81,7 +83,7 @@ export default function Pagination({
         aria-label={labels.next}
         onClick={() => onPageChange(page + 1)}
         disabled={page === totalPages}
-        className="h-10 w-10 rounded-full"
+        className="h-10 w-10 rounded-full bg-white shadow-card"
       >
         <ChevronLeft className="h-5 w-5 ltr:rotate-180" />
       </Button>

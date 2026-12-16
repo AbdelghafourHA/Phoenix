@@ -234,7 +234,7 @@ function OrdersContent() {
     return (
       <div className="container mx-auto max-w-xl px-4 py-16 text-center">
         <p>{t("loadError")}</p>
-        <Button onClick={() => refetch()} className="mt-5">
+        <Button onClick={() => refetch()} className="mt-5 rounded-full shadow-flame">
           {t("retry")}
         </Button>
       </div>
@@ -263,14 +263,16 @@ function OrdersContent() {
       />
 
       <div className="anim-up mb-8">
-        <h1 className="text-2xl font-bold sm:text-3xl">{t("title")}</h1>
+        <h1 className="text-3xl font-bold sm:text-4xl">{t("title")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">{t("subtitle")}</p>
       </div>
 
       {orders.length === 0 ? (
         <Reveal delay={80}>
           <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-            <ShoppingBag className="mb-4 h-14 w-14 text-muted-foreground" />
+            <span className="mb-5 flex h-24 w-24 items-center justify-center rounded-full bg-peach text-primary">
+              <ShoppingBag className="h-11 w-11" strokeWidth={1.6} />
+            </span>
 
             <h2 className="text-xl font-bold">{t("emptyTitle")}</h2>
 
@@ -280,7 +282,7 @@ function OrdersContent() {
 
             <Link
               href="/products"
-              className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground"
+              className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-flame active:scale-95"
             >
               {t("shopNow")}
             </Link>
@@ -295,7 +297,7 @@ function OrdersContent() {
               return (
                 <div
                   key={order._id}
-                  className="overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-primary/50"
+                  className="overflow-hidden rounded-[26px] bg-white shadow-card ring-1 ring-black/[0.04] transition-shadow hover:shadow-lift"
                 >
                   {/* Order summary */}
                   <div className="p-5 sm:p-6">
@@ -326,7 +328,7 @@ function OrdersContent() {
                       {order.sellerGroups.map((group, index) => (
                         <div
                           key={`${group.sellerName}-${index}`}
-                          className="flex items-center gap-2 rounded-lg bg-muted/50 px-3 py-2"
+                          className="flex items-center gap-2 rounded-xl bg-secondary px-3 py-2"
                         >
                           <Package className="h-4 w-4 text-muted-foreground" />
 
@@ -409,7 +411,7 @@ function OrdersContent() {
 
                   {/* Expandable order details */}
                   {isExpanded && (
-                    <div className="border-t border-border bg-muted/20 p-5 sm:p-6">
+                    <div className="border-t border-border/60 bg-secondary/60 p-5 sm:p-6">
                       {isOrderLoading ? (
                         <div className="flex items-center justify-center py-8">
                           <Loader2 className="h-6 w-6 animate-spin text-primary" />
@@ -442,7 +444,7 @@ function OrdersContent() {
                                 (group, groupIndex) => (
                                   <div
                                     key={`${group.sellerName}-${groupIndex}`}
-                                    className="rounded-xl border border-border bg-card p-4"
+                                    className="rounded-2xl border border-border bg-white p-4"
                                   >
                                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                                       <h4 className="font-medium">
@@ -470,10 +472,10 @@ function OrdersContent() {
                                               alt={orderItemName(item, locale)}
                                               width={64}
                                               height={64}
-                                              className="h-16 w-16 rounded-lg border border-border object-cover"
+                                              className="h-16 w-16 rounded-xl border border-border object-cover"
                                             />
                                           ) : (
-                                            <div className="flex h-16 w-16 items-center justify-center rounded-lg bg-muted">
+                                            <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-muted">
                                               <Package className="h-6 w-6 text-muted-foreground" />
                                             </div>
                                           )}
@@ -540,7 +542,7 @@ function OrdersContent() {
                                 {t("deliveryInfo")}
                               </h3>
 
-                              <div className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm">
+                              <div className="space-y-2 rounded-2xl border border-border bg-white p-4 text-sm">
                                 <p className="flex items-center gap-2">
                                   <User className="h-4 w-4 text-muted-foreground" />
                                   {detailedOrder.delivery.fullName}
@@ -591,7 +593,7 @@ function OrdersContent() {
                           )}
 
                           {/* Checkout totals */}
-                          <div className="rounded-xl border border-border bg-card p-4">
+                          <div className="rounded-2xl border border-border bg-white p-4">
                             {detailedOrder.status === "cancelled" ? (
                               // The API zeroes every total of a fully cancelled order
                               <div className="flex justify-between text-sm font-bold">

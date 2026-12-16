@@ -52,7 +52,7 @@ export default function VerifyEmailBanner() {
   return (
     <div
       role="status"
-      className="border-b border-amber-200 bg-amber-50 text-amber-900"
+      className="border-b border-amber-200/70 bg-linear-to-r from-amber-50 via-peach to-amber-50 text-amber-900"
     >
       <div className="container mx-auto flex flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-2.5 text-sm md:px-6">
         <span className="flex items-center gap-2">

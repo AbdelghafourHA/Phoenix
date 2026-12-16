@@ -34,21 +34,21 @@ function ProfileContent() {
   return (
     <div className="anim-up container mx-auto max-w-2xl space-y-6 px-4 py-10 md:py-14">
       <div className="flex items-center gap-4">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xl font-bold text-primary">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-peach text-2xl font-bold text-primary ring-4 ring-white shadow-card">
           {user?.name?.charAt(0).toUpperCase()}
         </div>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
+          <h1 className="text-3xl font-bold text-foreground">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
         </div>
       </div>
 
       <Link
         href="/profile/orders"
-        className="flex items-center justify-between rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50"
+        className="group flex items-center justify-between rounded-[22px] bg-white p-4 shadow-card ring-1 ring-black/[0.04] transition-all hover:-translate-y-0.5 hover:shadow-lift"
       >
         <div className="flex items-center gap-3">
-          <ShoppingBag className="h-5 w-5 text-primary" />
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-peach"><ShoppingBag className="h-5 w-5 text-primary" strokeWidth={1.8} /></span>
           <span className="font-medium">{t("myOrders")}</span>
         </div>
         <span className="text-primary">→</span>

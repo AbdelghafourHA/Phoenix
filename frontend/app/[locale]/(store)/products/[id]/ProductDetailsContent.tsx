@@ -203,7 +203,7 @@ export default function ProductDetailsContent({
   if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-[60vh]">
-        <Loader2 className="h-10 w-10 sm:h-12 sm:w-12 animate-spin text-primary" />
+        <Loader2 className="h-10 w-10 sm:h-12 sm:w-12 animate-spin text-primary" strokeWidth={1.8} />
       </div>
     );
   }
@@ -211,7 +211,9 @@ export default function ProductDetailsContent({
   if (isError || !product) {
     return (
       <div className="container mx-auto px-4 py-16 sm:py-24 flex flex-col items-center justify-center text-center">
-        <PackageX className="h-16 w-16 sm:h-20 sm:w-20 text-muted-foreground mb-6" />
+        <span className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-peach text-primary">
+          <PackageX className="h-11 w-11" strokeWidth={1.6} />
+        </span>
         <h1 className="text-2xl sm:text-3xl font-bold mb-2">{t("notFound")}</h1>
         <p className="text-sm sm:text-base text-muted-foreground mb-8 max-w-md">
           {t("notFoundDesc")}
@@ -220,7 +222,7 @@ export default function ProductDetailsContent({
           href="/products"
           className={buttonVariants({
             className:
-              "h-11 px-6 rounded-full bg-primary hover:bg-primary/90 text-white",
+              "h-11 px-6 rounded-full bg-primary hover:bg-primary/90 text-white shadow-flame",
           })}
         >
           <ArrowRight className="me-2 h-4 w-4 rtl:rotate-0 ltr:rotate-180" />
@@ -232,11 +234,11 @@ export default function ProductDetailsContent({
 
   return (
     <div className="container mx-auto px-4 md:px-6 py-6 md:py-12">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 lg:gap-16 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 lg:gap-14 items-start">
         {/* === IMAGES === */}
         <div className="anim-up flex flex-col gap-3 sm:gap-4 md:sticky md:top-24">
           {/* Main Image */}
-          <div className="relative aspect-square w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-border bg-white shadow-sm">
+          <div className="relative aspect-square w-full overflow-hidden rounded-[26px] sm:rounded-[32px] bg-white shadow-lift ring-1 ring-black/[0.04]">
             {currentImages?.[activeImage] ? (
               <Image
                 src={currentImages[activeImage]}
@@ -262,10 +264,10 @@ export default function ProductDetailsContent({
                   onClick={() => setActiveImage(index)}
                   aria-label={t("viewImage", { number: index + 1 })}
                   aria-current={activeImage === index}
-                  className={`relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-white transition-all ${
+                  className={`relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-white transition-all active:scale-95 ${
                     activeImage === index
-                      ? "border-primary ring-2 ring-primary/20"
-                      : "border-border opacity-70 hover:opacity-100 hover:border-primary/40"
+                      ? "border-primary shadow-flame"
+                      : "border-transparent opacity-70 ring-1 ring-black/[0.06] hover:opacity-100"
                   }`}
                 >
                   <Image
@@ -288,8 +290,31 @@ export default function ProductDetailsContent({
         >
           {/* Seller + Title + Rating */}
           <div className="flex flex-col gap-3">
+            <nav
+              aria-label="Breadcrumb"
+              className="text-xs sm:text-sm text-muted-foreground"
+            >
+              <ol className="flex flex-wrap items-center gap-2">
+                <li>
+                  <Link href="/" className="hover:text-primary">
+                    {tFooter("home")}
+                  </Link>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li>
+                  <Link href="/products" className="hover:text-primary">
+                    {tFooter("products")}
+                  </Link>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li aria-current="page" className="max-w-[16rem] truncate text-foreground">
+                  {displayName}
+                </li>
+              </ol>
+            </nav>
+
             <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex w-fit items-center gap-2 rounded-full bg-secondary/40 px-3 py-1.5 text-xs sm:text-sm text-muted-foreground">
+              <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs sm:text-sm text-muted-foreground shadow-card ring-1 ring-black/[0.04]">
                 <Store className="h-4 w-4" />
                 <span>{t("seller")}:</span>
                 {product.sellerId ? (
@@ -307,7 +332,7 @@ export default function ProductDetailsContent({
 
               {/* Brand: links to the store filtered by this brand */}
               {product.brand && (
-                <div className="inline-flex w-fit items-center gap-2 rounded-full bg-secondary/40 px-3 py-1.5 text-xs sm:text-sm text-muted-foreground">
+                <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs sm:text-sm text-muted-foreground shadow-card ring-1 ring-black/[0.04]">
                   <Tag className="h-4 w-4" />
                   <span>{t("brand")}:</span>
                   <Link
@@ -322,30 +347,7 @@ export default function ProductDetailsContent({
               )}
             </div>
 
-            <nav
-              aria-label="Breadcrumb"
-              className="text-sm text-muted-foreground mb-3"
-            >
-              <ol className="flex flex-wrap items-center gap-2">
-                <li>
-                  <Link href="/" className="hover:text-primary">
-                    {tFooter("home")}
-                  </Link>
-                </li>
-                <li aria-hidden="true">/</li>
-                <li>
-                  <Link href="/products" className="hover:text-primary">
-                    {tFooter("products")}
-                  </Link>
-                </li>
-                <li aria-hidden="true">/</li>
-                <li aria-current="page" className="text-foreground">
-                  {displayName}
-                </li>
-              </ol>
-            </nav>
-
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight text-foreground">
+            <h1 className="text-2xl sm:text-3xl lg:text-5xl font-bold leading-tight text-foreground">
               {displayName}
             </h1>
 
@@ -366,7 +368,7 @@ export default function ProductDetailsContent({
           </div>
 
           {/* Price */}
-          <div className="rounded-2xl bg-primary/5 border border-primary/10 px-4 py-3 sm:px-5 sm:py-4">
+          <div className="rounded-3xl bg-peach px-5 py-4 sm:px-6 sm:py-5">
             <PriceTag
               price={currentPrice}
               salePrice={currentSalePrice}
@@ -409,14 +411,14 @@ export default function ProductDetailsContent({
                               ? t("unavailableCombo")
                               : undefined
                           }
-                          className={`h-10 min-w-[3rem] rounded-full px-4 sm:px-5 text-sm transition-all ${
+                          className={`h-10 min-w-[3rem] rounded-full px-4 sm:px-5 text-sm font-medium transition-all active:scale-95 ${
                             isSelected
-                              ? "bg-primary text-white shadow-md"
+                              ? "bg-night text-white shadow-lift hover:bg-night"
                               : !inStockSomewhere
                               ? "bg-secondary/50 text-muted-foreground border-dashed opacity-40 line-through cursor-not-allowed"
                               : !fitsCurrentChoice
                               ? "bg-white text-muted-foreground border-dashed opacity-60 line-through hover:opacity-100"
-                              : "bg-white hover:bg-secondary/50 border-border"
+                              : "bg-white hover:border-primary hover:text-primary border-border"
                           }`}
                         >
                           {value}
@@ -432,11 +434,11 @@ export default function ProductDetailsContent({
           {/* Stock Status */}
           <div>
             {isOutOfStock ? (
-              <Badge variant="destructive" className="text-sm px-3 py-1">
+              <Badge variant="destructive" className="h-7 rounded-full text-sm px-3.5">
                 {t("outOfStock")}
               </Badge>
             ) : (
-              <Badge className="bg-green-100 text-green-800 hover:bg-green-200 text-sm px-3 py-1">
+              <Badge className="h-7 rounded-full bg-green-100 text-green-800 hover:bg-green-200 text-sm px-3.5">
                 {t("inStock")} ({currentStock})
               </Badge>
             )}
@@ -445,12 +447,12 @@ export default function ProductDetailsContent({
           {/* Add to Cart Section */}
           <div className="flex items-stretch gap-3">
             {/* Quantity */}
-            <div className="flex h-12 sm:h-14 w-32 sm:w-36 shrink-0 items-center overflow-hidden rounded-xl border border-border bg-white">
+            <div className="flex h-12 sm:h-14 w-32 sm:w-36 shrink-0 items-center overflow-hidden rounded-full bg-white shadow-card ring-1 ring-black/[0.06]">
               <button
                 onClick={decreaseQuantity}
                 aria-label={t("decreaseQty")}
                 disabled={quantity <= 1 || isOutOfStock}
-                className="flex h-full flex-1 items-center justify-center text-foreground transition-colors hover:bg-secondary/50 disabled:opacity-40 disabled:hover:bg-transparent"
+                className="flex h-full flex-1 items-center justify-center text-foreground transition-colors hover:bg-peach hover:text-primary active:bg-peach disabled:opacity-40 disabled:hover:bg-transparent"
               >
                 <Minus className="h-4 w-4" />
               </button>
@@ -461,7 +463,7 @@ export default function ProductDetailsContent({
                 onClick={increaseQuantity}
                 aria-label={t("increaseQty")}
                 disabled={quantity >= currentStock || isOutOfStock}
-                className="flex h-full flex-1 items-center justify-center text-foreground transition-colors hover:bg-secondary/50 disabled:opacity-40 disabled:hover:bg-transparent"
+                className="flex h-full flex-1 items-center justify-center text-foreground transition-colors hover:bg-peach hover:text-primary active:bg-peach disabled:opacity-40 disabled:hover:bg-transparent"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -472,7 +474,7 @@ export default function ProductDetailsContent({
               type="button"
               onClick={handleAddToCart}
               disabled={isOutOfStock || !currentVariant}
-              className="h-12 sm:h-14 min-w-0 flex-1 whitespace-normal leading-tight rounded-xl bg-primary text-base sm:text-lg font-bold text-white shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5 hover:bg-primary/90"
+              className="h-12 sm:h-14 min-w-0 flex-1 whitespace-normal leading-tight rounded-full bg-primary text-base sm:text-lg font-bold text-white shadow-flame transition-all hover:-translate-y-0.5 hover:bg-primary/90 active:scale-[0.98] disabled:shadow-none"
             >
               <ShoppingCart className="me-2 h-5 w-5" />
               {isOutOfStock ? t("outOfStock") : t("addToCart")}
@@ -480,7 +482,7 @@ export default function ProductDetailsContent({
           </div>
 
           {/* Description */}
-          <div className="border-t border-border pt-5 sm:pt-6">
+          <div className="rounded-3xl bg-white p-5 sm:p-6 shadow-card ring-1 ring-black/[0.04]">
             <h2 className="mb-2 text-base sm:text-lg font-semibold text-foreground">
               {t("description")}
             </h2>

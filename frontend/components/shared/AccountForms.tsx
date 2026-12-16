@@ -140,10 +140,10 @@ export default function AccountForms() {
   return (
     <>
       <section
-        className="anim-up rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6"
+        className="anim-up rounded-[26px] bg-white p-5 shadow-card ring-1 ring-black/[0.04] sm:p-7 [&_[data-slot=input]]:h-11 [&_[data-slot=input]]:rounded-xl [&_[data-slot=input]]:border-transparent [&_[data-slot=input]]:bg-secondary [&_[data-slot=input]]:px-4 [&_[data-slot=input]:focus-visible]:border-primary [&_[data-slot=input]:focus-visible]:bg-white [&_[data-slot=input]:focus-visible]:ring-4 [&_[data-slot=input]:focus-visible]:ring-primary/15"
         style={{ "--delay": "100ms" } as React.CSSProperties}
       >
-        <h2 className="mb-4 text-lg font-bold">{t("infoTitle")}</h2>
+        <h2 className="mb-4 text-xl font-bold">{t("infoTitle")}</h2>
         <Form {...profileForm}>
           <form
             onSubmit={profileForm.handleSubmit((v) =>
@@ -174,7 +174,7 @@ export default function AccountForms() {
             <Button
               type="submit"
               disabled={profileMutation.isPending}
-              className="rounded-full px-6"
+              className="rounded-full px-6 shadow-flame active:scale-95"
             >
               {profileMutation.isPending && (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -186,10 +186,10 @@ export default function AccountForms() {
       </section>
 
       <section
-        className="anim-up rounded-2xl border border-border bg-white p-5 shadow-sm sm:p-6"
+        className="anim-up rounded-[26px] bg-white p-5 shadow-card ring-1 ring-black/[0.04] sm:p-7 [&_[data-slot=input]]:h-11 [&_[data-slot=input]]:rounded-xl [&_[data-slot=input]]:border-transparent [&_[data-slot=input]]:bg-secondary [&_[data-slot=input]]:px-4 [&_[data-slot=input]:focus-visible]:border-primary [&_[data-slot=input]:focus-visible]:bg-white [&_[data-slot=input]:focus-visible]:ring-4 [&_[data-slot=input]:focus-visible]:ring-primary/15"
         style={{ "--delay": "200ms" } as React.CSSProperties}
       >
-        <h2 className="mb-4 text-lg font-bold">{t("securityTitle")}</h2>
+        <h2 className="mb-4 text-xl font-bold">{t("securityTitle")}</h2>
         <Form {...passwordForm}>
           <form
             onSubmit={passwordForm.handleSubmit((v) =>
@@ -253,7 +253,7 @@ export default function AccountForms() {
               type="submit"
               variant="outline"
               disabled={passwordMutation.isPending}
-              className="rounded-full px-6"
+              className="rounded-full px-6 shadow-flame active:scale-95"
             >
               {passwordMutation.isPending && (
                 <Loader2 className="h-4 w-4 animate-spin" />

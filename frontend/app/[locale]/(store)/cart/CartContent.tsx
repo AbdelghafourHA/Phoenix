@@ -46,9 +46,9 @@ function RowSkeleton() {
   return (
     <li
       aria-hidden="true"
-      className="flex gap-3 rounded-2xl border border-border bg-card p-3 sm:gap-4 sm:p-4"
+      className="flex gap-3 rounded-[22px] bg-white p-3 shadow-card ring-1 ring-black/[0.04] sm:gap-4 sm:p-4"
     >
-      <Skeleton className="h-24 w-24 shrink-0 rounded-xl sm:h-28 sm:w-28" />
+      <Skeleton className="h-24 w-24 shrink-0 rounded-2xl sm:h-28 sm:w-28" />
       <div className="flex flex-1 flex-col gap-3">
         <Skeleton className="h-5 w-3/4" />
         <Skeleton className="h-4 w-1/3" />
@@ -76,10 +76,9 @@ function EmptyCart() {
 
   return (
     <div className="anim-up container mx-auto flex flex-col items-center justify-center px-4 py-16 text-center sm:py-24">
-      <ShoppingCart
-        aria-hidden="true"
-        className="mb-6 h-16 w-16 text-muted-foreground sm:h-20 sm:w-20"
-      />
+      <span className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-peach text-primary sm:h-28 sm:w-28">
+        <ShoppingCart aria-hidden="true" className="h-11 w-11 sm:h-12 sm:w-12" strokeWidth={1.6} />
+      </span>
       <h1 className="mb-2 text-2xl font-bold sm:text-3xl">{t("emptyTitle")}</h1>
       <p className="mb-8 max-w-md text-sm text-muted-foreground sm:text-base">
         {t("emptyDescription")}
@@ -88,7 +87,7 @@ function EmptyCart() {
         href="/products"
         className={buttonVariants({
           className:
-            "h-11 rounded-full bg-primary px-6 text-white hover:bg-primary/90",
+            "h-11 rounded-full bg-primary px-6 text-white shadow-flame hover:bg-primary/90 active:scale-95",
         })}
       >
         {t("continueShopping")}
@@ -133,8 +132,8 @@ function CartRow({
   // The product (or this variant) does not exist anymore
   if (line.status === "removed") {
     return (
-      <li className="flex items-center gap-3 rounded-2xl border border-dashed border-border bg-secondary/30 p-3 sm:gap-4 sm:p-4">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-secondary sm:h-20 sm:w-20">
+      <li className="flex items-center gap-3 rounded-[22px] border border-dashed border-border bg-secondary/60 p-3 sm:gap-4 sm:p-4">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-secondary sm:h-20 sm:w-20">
           <PackageX
             aria-hidden="true"
             className="h-7 w-7 text-muted-foreground"
@@ -167,15 +166,15 @@ function CartRow({
   return (
     <li
       className={cn(
-        "flex gap-3 rounded-2xl border border-border bg-card p-3 sm:gap-4 sm:p-4",
-        soldOut && "bg-secondary/30"
+        "flex gap-3 rounded-[22px] bg-white p-3 shadow-card ring-1 ring-black/[0.04] sm:gap-4 sm:p-4",
+        soldOut && "bg-secondary/60 shadow-none"
       )}
     >
       <Link
         href={href}
         tabIndex={-1}
         aria-hidden="true"
-        className="relative block h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-secondary sm:h-28 sm:w-28"
+        className="relative block h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-secondary sm:h-28 sm:w-28"
       >
         {line.image ? (
           <Image
@@ -228,7 +227,7 @@ function CartRow({
         ) : (
           <div className="mt-auto flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pt-1">
             <div className="flex flex-col gap-1.5">
-              <div className="flex h-9 w-28 items-center overflow-hidden rounded-lg border border-border bg-white">
+              <div className="flex h-9 w-28 items-center overflow-hidden rounded-full bg-secondary">
                 <button
                   type="button"
                   onClick={() =>
@@ -236,7 +235,7 @@ function CartRow({
                   }
                   disabled={quantity <= 1}
                   aria-label={t("decreaseQty")}
-                  className="flex h-full flex-1 items-center justify-center transition-colors hover:bg-secondary/50 disabled:opacity-40 disabled:hover:bg-transparent"
+                  className="flex h-full flex-1 items-center justify-center transition-colors hover:bg-peach hover:text-primary disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   <Minus className="h-4 w-4" />
                 </button>
@@ -253,7 +252,7 @@ function CartRow({
                   }
                   disabled={quantity >= maxQuantity}
                   aria-label={t("increaseQty")}
-                  className="flex h-full flex-1 items-center justify-center transition-colors hover:bg-secondary/50 disabled:opacity-40 disabled:hover:bg-transparent"
+                  className="flex h-full flex-1 items-center justify-center transition-colors hover:bg-peach hover:text-primary disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   <Plus className="h-4 w-4" />
                 </button>
@@ -383,10 +382,9 @@ function CartLines({ items }: { items: CartItem[] }) {
     return (
       <Reveal>
         <div className="container mx-auto flex flex-col items-center justify-center px-4 py-16 text-center sm:py-24">
-          <AlertTriangle
-            aria-hidden="true"
-            className="mb-6 h-16 w-16 text-destructive sm:h-20 sm:w-20"
-          />
+          <span className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <AlertTriangle aria-hidden="true" className="h-11 w-11" strokeWidth={1.6} />
+          </span>
           <h1 className="mb-2 text-2xl font-bold sm:text-3xl">
             {t("loadErrorTitle")}
           </h1>
@@ -397,7 +395,7 @@ function CartLines({ items }: { items: CartItem[] }) {
             type="button"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="h-11 rounded-full bg-primary px-6 text-white hover:bg-primary/90"
+            className="h-11 rounded-full bg-primary px-6 text-white shadow-flame hover:bg-primary/90"
           >
             {isFetching && <Loader2 className="h-4 w-4 animate-spin" />}
             {t("retry")}
@@ -410,12 +408,12 @@ function CartLines({ items }: { items: CartItem[] }) {
   return (
     <div className={CONTAINER}>
       <div className="anim-up mb-6 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold sm:text-3xl">{t("title")}</h1>
+        <h1 className="text-3xl font-bold sm:text-4xl">{t("title")}</h1>
         <Button
           type="button"
           variant="ghost"
           onClick={() => setConfirmClear(true)}
-          className="h-9 text-muted-foreground hover:text-destructive"
+          className="h-9 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
         >
           <Trash2 className="h-4 w-4" />
           {t("clear")}
@@ -428,7 +426,7 @@ function CartLines({ items }: { items: CartItem[] }) {
             {unavailable.length > 0 && (
               <div
                 role="status"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber/50 bg-amber/10 px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-[22px] bg-amber/15 px-4 py-3 ring-1 ring-amber/40"
               >
                 <p className="flex items-center gap-2 text-sm font-medium text-foreground">
                   <AlertTriangle
@@ -460,9 +458,9 @@ function CartLines({ items }: { items: CartItem[] }) {
             </ul>
           </div>
 
-          <aside className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-6 lg:sticky lg:top-28">
+          <aside className="flex flex-col gap-4 rounded-[26px] bg-white p-5 shadow-lift ring-1 ring-black/[0.04] sm:p-6 lg:sticky lg:top-28">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-bold">{t("summary")}</h2>
+              <h2 className="text-xl font-bold">{t("summary")}</h2>
               {isFetching && (
                 <Loader2
                   aria-label={t("updating")}
@@ -489,7 +487,7 @@ function CartLines({ items }: { items: CartItem[] }) {
             {isError && (
               <div
                 role="alert"
-                className="flex flex-col items-start gap-2 rounded-xl bg-destructive/10 p-3 text-sm text-destructive"
+                className="flex flex-col items-start gap-2 rounded-2xl bg-destructive/10 p-3 text-sm text-destructive"
               >
                 <p>{t("refreshError")}</p>
                 <Button
@@ -513,7 +511,7 @@ function CartLines({ items }: { items: CartItem[] }) {
               }
               className={buttonVariants({
                 className:
-                  "h-12 w-full rounded-xl bg-primary text-base font-bold text-white hover:bg-primary/90",
+                  "h-12 w-full rounded-full bg-primary text-base font-bold text-white shadow-flame hover:bg-primary/90 active:scale-[0.98]",
               })}
               onClick={(event) => {
                 if (isFetching || units === 0 || unavailable.length > 0) {

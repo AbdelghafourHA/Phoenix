@@ -56,12 +56,12 @@ export default function VerifyEmailPage() {
 
   return (
     <div className="flex-1 flex items-center justify-center min-h-[80vh] px-4 py-12">
-      <Card className="anim-up w-full max-w-md shadow-lg border-border">
+      <Card className="anim-up w-full max-w-md rounded-[28px] border-0 bg-white py-3 shadow-lift ring-1 ring-black/[0.04] sm:rounded-[32px] [&_[data-slot=input]]:h-12 [&_[data-slot=input]]:rounded-xl [&_[data-slot=input]]:border-transparent [&_[data-slot=input]]:bg-secondary [&_[data-slot=input]]:px-4 [&_[data-slot=input]]:text-base [&_[data-slot=input]:focus-visible]:border-primary [&_[data-slot=input]:focus-visible]:bg-white [&_[data-slot=input]:focus-visible]:ring-4 [&_[data-slot=input]:focus-visible]:ring-primary/15">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
             <div
-              className={`p-3 rounded-full ${
-                stage === "failed" ? "bg-destructive/10" : "bg-primary/10"
+              className={`p-4 rounded-full ${
+                stage === "failed" ? "bg-destructive/10" : "bg-peach"
               }`}
             >
               {stage === "working" && (
@@ -75,7 +75,7 @@ export default function VerifyEmailPage() {
               )}
             </div>
           </div>
-          <CardTitle className="text-2xl font-bold">
+          <CardTitle className="text-2xl font-bold sm:text-3xl">
             {stage === "working" && t("verifyWorking")}
             {stage === "done" && t("verifyDoneTitle")}
             {stage === "failed" && t("verifyFailedTitle")}
@@ -90,7 +90,7 @@ export default function VerifyEmailPage() {
           <CardFooter className="flex justify-center pb-6">
             <Link
               href={stage === "done" ? "/" : "/login"}
-              className={buttonVariants({ className: "h-12 px-8 font-bold" })}
+              className={buttonVariants({ className: "h-12 rounded-full px-8 font-bold shadow-flame active:scale-95" })}
             >
               {stage === "done" ? t("goHome") : t("goLogin")}
             </Link>

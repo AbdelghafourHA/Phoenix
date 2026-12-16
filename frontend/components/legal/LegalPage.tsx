@@ -34,7 +34,7 @@ export default async function LegalPage({
 
   return (
     <div className="container mx-auto max-w-3xl px-4 py-10 md:px-6 md:py-16">
-      <h1 className="text-2xl font-bold text-foreground md:text-3xl">
+      <h1 className="text-3xl font-bold text-foreground md:text-5xl">
         {doc.title}
       </h1>
       <p className="mt-2 text-xs text-muted-foreground">
@@ -46,7 +46,7 @@ export default async function LegalPage({
 
       <nav
         aria-label={tocLabel}
-        className="mt-8 rounded-2xl border border-border bg-secondary/30 p-4 md:p-5"
+        className="mt-8 rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/[0.04] md:p-6"
       >
         <p className="mb-3 text-sm font-semibold text-foreground">{tocLabel}</p>
         <ol className="list-decimal space-y-1.5 ps-5 text-sm">
@@ -63,10 +63,10 @@ export default async function LegalPage({
         </ol>
       </nav>
 
-      <div className="mt-10 flex flex-col gap-8">
+      <div className="mt-10 flex flex-col gap-10">
         {doc.sections.map((section, i) => (
           <section key={i} id={`section-${i + 1}`} className="scroll-mt-24">
-            <h2 className="text-lg font-bold text-foreground md:text-xl">
+            <h2 className="text-lg font-bold text-foreground md:text-2xl">
               {i + 1}. {section.title}
             </h2>
             <div className="mt-3 flex flex-col gap-3 text-sm leading-relaxed text-foreground/80 md:text-base">

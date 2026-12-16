@@ -95,7 +95,7 @@ export default function ResetPasswordPage() {
     const ok = stage === "done";
     return (
       <div className="flex-1 flex items-center justify-center min-h-[80vh] px-4 py-12">
-        <Card className="anim-up w-full max-w-md shadow-lg border-border">
+        <Card className="anim-up w-full max-w-md rounded-[28px] border-0 bg-white py-3 shadow-lift ring-1 ring-black/[0.04] sm:rounded-[32px] [&_[data-slot=input]]:h-12 [&_[data-slot=input]]:rounded-xl [&_[data-slot=input]]:border-transparent [&_[data-slot=input]]:bg-secondary [&_[data-slot=input]]:px-4 [&_[data-slot=input]]:text-base [&_[data-slot=input]:focus-visible]:border-primary [&_[data-slot=input]:focus-visible]:bg-white [&_[data-slot=input]:focus-visible]:ring-4 [&_[data-slot=input]:focus-visible]:ring-primary/15">
           <CardHeader className="space-y-1 text-center">
             <div className="flex justify-center mb-4">
               <div
@@ -110,7 +110,7 @@ export default function ResetPasswordPage() {
                 )}
               </div>
             </div>
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-2xl font-bold sm:text-3xl">
               {ok ? t("resetDoneTitle") : t("resetInvalidTitle")}
             </CardTitle>
             <CardDescription>
@@ -132,14 +132,14 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="flex-1 flex items-center justify-center min-h-[80vh] px-4 py-12">
-      <Card className="anim-up w-full max-w-md shadow-lg border-border">
+      <Card className="anim-up w-full max-w-md rounded-[28px] border-0 bg-white py-3 shadow-lift ring-1 ring-black/[0.04] sm:rounded-[32px] [&_[data-slot=input]]:h-12 [&_[data-slot=input]]:rounded-xl [&_[data-slot=input]]:border-transparent [&_[data-slot=input]]:bg-secondary [&_[data-slot=input]]:px-4 [&_[data-slot=input]]:text-base [&_[data-slot=input]:focus-visible]:border-primary [&_[data-slot=input]:focus-visible]:bg-white [&_[data-slot=input]:focus-visible]:ring-4 [&_[data-slot=input]:focus-visible]:ring-primary/15">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
-            <div className="p-3 bg-primary/10 rounded-full">
+            <div className="p-4 bg-peach rounded-full">
               <KeyRound className="h-8 w-8 text-primary" />
             </div>
           </div>
-          <CardTitle className="text-2xl font-bold">
+          <CardTitle className="text-2xl font-bold sm:text-3xl">
             {t("resetTitle")}
           </CardTitle>
           <CardDescription>{t("resetSubtitle")}</CardDescription>
@@ -187,14 +187,14 @@ export default function ResetPasswordPage() {
               />
 
               {error && (
-                <div className="p-3 text-sm text-white bg-destructive rounded-md text-center">
+                <div className="p-3 text-sm text-white bg-destructive rounded-2xl text-center">
                   {error}
                 </div>
               )}
 
               <Button
                 type="submit"
-                className="w-full h-12 text-lg font-bold"
+                className="w-full h-12 rounded-full text-base font-bold shadow-flame active:scale-[0.98]"
                 disabled={form.formState.isSubmitting}
               >
                 {form.formState.isSubmitting ? (

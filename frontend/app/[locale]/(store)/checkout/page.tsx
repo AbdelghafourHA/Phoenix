@@ -116,9 +116,10 @@ function DeliveryOption({
   onSelect: () => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-4 transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
+    <label className="flex cursor-pointer items-center gap-3 rounded-2xl border border-border bg-white p-4 transition-all has-[:checked]:border-primary has-[:checked]:bg-peach has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring">
       <input
         type="radio"
+        className="h-4 w-4 accent-primary"
         name="deliveryType"
         value={value}
         checked={checked}
@@ -734,7 +735,7 @@ function CheckoutContent() {
     return (
       <Reveal>
         <div className="container mx-auto flex min-h-[65vh] max-w-xl flex-col items-center justify-center px-4 py-12 text-center">
-          <div className="mb-5 rounded-full bg-green-500/10 p-5 text-green-600">
+          <div className="mb-5 rounded-full bg-green-500/10 p-5 text-green-600 ring-8 ring-green-500/5">
             <PackageCheck className="h-14 w-14" />
           </div>
 
@@ -746,7 +747,7 @@ function CheckoutContent() {
             {t("successDescription")}
           </p>
 
-          <div className="mt-6 w-full rounded-xl border border-border bg-card p-5">
+          <div className="mt-6 w-full rounded-[26px] bg-white p-6 shadow-lift ring-1 ring-black/[0.04]">
             <p className="text-sm text-muted-foreground">{t("orderNumber")}</p>
             <p className="mt-1 text-xl font-bold tracking-wide">
               {orderNumber}
@@ -760,12 +761,12 @@ function CheckoutContent() {
           </div>
 
           <div className="mt-6 flex w-full flex-col gap-3 sm:flex-row">
-            <Button className="flex-1" onClick={() => router.push("/")}>
+            <Button className="h-11 flex-1 rounded-full shadow-flame active:scale-95" onClick={() => router.push("/")}>
               {t("continueShopping")}
             </Button>
             <Button
               variant="outline"
-              className="flex-1"
+              className="h-11 flex-1 rounded-full bg-white"
               onClick={() => router.push(`/profile/orders`)}
             >
               {t("viewOrder")}
@@ -785,7 +786,7 @@ function CheckoutContent() {
           <p className="mt-2 text-muted-foreground">{t("emptyCart")}</p>
           <Link
             href="/products"
-            className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-primary px-6 text-sm font-medium text-primary-foreground shadow-flame hover:bg-primary/90 active:scale-95"
           >
             {t("continueShopping")}
           </Link>
@@ -836,7 +837,7 @@ function CheckoutContent() {
 
   return (
     <div className="container mx-auto px-4 py-8 md:px-6 md:py-12">
-      <h1 className="anim-up mb-8 text-2xl font-bold sm:text-3xl">
+      <h1 className="anim-up mb-8 text-3xl font-bold sm:text-4xl">
         {t("title")}
       </h1>
 
@@ -844,7 +845,7 @@ function CheckoutContent() {
         <Reveal>
           <div
             role="alert"
-            className="mb-6 rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+            className="mb-6 rounded-2xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
           >
             {t("unavailable")}
           </div>
@@ -855,11 +856,11 @@ function CheckoutContent() {
         <form
           noValidate
           onSubmit={submitOrder}
-          className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]"
+          className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] [&_[data-slot=input]]:h-11 [&_[data-slot=input]]:rounded-xl [&_[data-slot=input]]:border-transparent [&_[data-slot=input]]:bg-secondary [&_[data-slot=input]]:px-4 [&_[data-slot=input]:focus-visible]:border-primary [&_[data-slot=input]:focus-visible]:bg-white [&_[data-slot=input]:focus-visible]:ring-4 [&_[data-slot=input]:focus-visible]:ring-primary/15"
         >
           <div className="space-y-6">
-            <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <h2 className="mb-5 text-lg font-bold">
+            <section className="rounded-[26px] bg-white p-5 shadow-card ring-1 ring-black/[0.04] sm:p-7">
+              <h2 className="mb-5 text-xl font-bold">
                 {t("customerInformation")}
               </h2>
 
@@ -923,8 +924,8 @@ function CheckoutContent() {
               </div>
             </section>
 
-            <section className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <h2 className="mb-5 text-lg font-bold">
+            <section className="rounded-[26px] bg-white p-5 shadow-card ring-1 ring-black/[0.04] sm:p-7">
+              <h2 className="mb-5 text-xl font-bold">
                 {t("deliveryInformation")}
               </h2>
 
@@ -950,8 +951,8 @@ function CheckoutContent() {
                       clearError("wilayaCode");
                       clearError("communeId");
                     }}
-                    className={`h-10 w-full rounded-lg border bg-background px-3 text-sm ${
-                      errors.wilayaCode ? "border-destructive" : "border-input"
+                    className={`h-11 w-full rounded-xl border bg-secondary px-4 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-primary/15 ${
+                      errors.wilayaCode ? "border-destructive" : "border-transparent"
                     }`}
                   >
                     <option value="">{t("selectWilaya")}</option>
@@ -979,8 +980,8 @@ function CheckoutContent() {
                     disabled={!values.wilayaCode || communesQuery.isLoading}
                     value={values.communeId}
                     onChange={(e) => update("communeId", e.target.value)}
-                    className={`h-10 w-full rounded-lg border bg-background px-3 text-sm disabled:opacity-50 ${
-                      errors.communeId ? "border-destructive" : "border-input"
+                    className={`h-11 w-full rounded-xl border bg-secondary px-4 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-50 ${
+                      errors.communeId ? "border-destructive" : "border-transparent"
                     }`}
                   >
                     <option value="">
@@ -1082,7 +1083,7 @@ function CheckoutContent() {
                 {quote && !quote.zoneActive && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+                    className="rounded-2xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
                   >
                     {t("zoneInactive")}
                   </div>
@@ -1091,7 +1092,7 @@ function CheckoutContent() {
                 {quote && blockedItems.length > 0 && (
                   <div
                     role="alert"
-                    className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
+                    className="rounded-2xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
                   >
                     <p className="font-semibold text-destructive">
                       {t("notDeliverableTitle", {
@@ -1205,14 +1206,14 @@ function CheckoutContent() {
                     onChange={(e) => update("note", e.target.value)}
                     placeholder={t("notePlaceholder")}
                     rows={3}
-                    className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="w-full rounded-xl border border-transparent bg-secondary px-4 py-3 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-primary/15"
                   />
                 </label>
               </div>
             </section>
           </div>
 
-          <aside className="space-y-4 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-28">
+          <aside className="space-y-4 rounded-[26px] bg-white p-5 shadow-lift ring-1 ring-black/[0.04] sm:p-6 lg:sticky lg:top-28">
             <h2 className="text-lg font-bold">{t("summary")}</h2>
 
             <p className="text-xs text-muted-foreground">
@@ -1327,7 +1328,7 @@ function CheckoutContent() {
             <Button
               type="submit"
               disabled={busy}
-              className="h-12 w-full text-base font-bold"
+              className="h-12 w-full rounded-full text-base font-bold shadow-flame active:scale-[0.98] disabled:shadow-none"
             >
               {submitting ? (
                 <Loader2 className="h-5 w-5 animate-spin" />

@@ -51,7 +51,7 @@ export default function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="rounded-3xl p-5 sm:max-w-md sm:p-6 [&_[data-slot=dialog-footer]]:-mx-5 [&_[data-slot=dialog-footer]]:-mb-5 [&_[data-slot=dialog-footer]]:rounded-b-3xl [&_[data-slot=dialog-footer]]:p-5 sm:[&_[data-slot=dialog-footer]]:-mx-6 sm:[&_[data-slot=dialog-footer]]:-mb-6 sm:[&_[data-slot=dialog-footer]]:p-6">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
@@ -75,6 +75,7 @@ export default function ConfirmDialog({
         <DialogFooter className="gap-2 sm:gap-0">
           <Button
             variant="outline"
+            className="rounded-full"
             onClick={() => onOpenChange(false)}
             disabled={loading}
           >
@@ -82,6 +83,7 @@ export default function ConfirmDialog({
           </Button>
           <Button
             variant="destructive"
+            className="rounded-full"
             onClick={onConfirm}
             disabled={loading || !canConfirm}
           >
