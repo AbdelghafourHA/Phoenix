@@ -26,7 +26,7 @@ export const checkCart = async (req: Request, res: Response): Promise<void> => {
 
       status: { $in: ["active", "out_of_stock"] },
     })
-      .select("name images discount sellerId variants")
+      .select("name nameTranslations images discount sellerId variants")
       .populate("sellerId", "name isActive")
       .lean();
 
@@ -54,6 +54,11 @@ export const checkCart = async (req: Request, res: Response): Promise<void> => {
         sku,
         status: variant.stock > 0 ? ("ok" as const) : ("out_of_stock" as const),
         name: product.name,
+        // The French / English names (the page shows the visitor's language)
+        nameTranslations: {
+          fr: product.nameTranslations?.fr ?? "",
+          en: product.nameTranslations?.en ?? "",
+        },
         // The variant's own photo first, like the product page does
         image: variant.images?.[0] ?? product.images[0] ?? null,
         attributes: variant.attributes,

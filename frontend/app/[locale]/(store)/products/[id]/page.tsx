@@ -3,6 +3,7 @@ import ProductDetailsContent from "./ProductDetailsContent";
 import { getProduct } from "@/lib/server-api";
 import { localeAlternates, SITE_URL, SITE_NAME } from "@/lib/seo";
 import { productDescription } from "@/lib/product-text";
+import { productName } from "@/lib/product-name";
 import {
   extractProductId,
   productPath,
@@ -34,13 +35,14 @@ export async function generateMetadata({ params }: Props) {
     160
   );
   const image = product.images?.[0];
+  const title = productName(product, locale);
 
   return {
-    title: product.name,
+    title,
     description,
     alternates: localeAlternates(locale, path),
     openGraph: {
-      title: product.name,
+      title,
       description,
       type: "website",
       siteName: SITE_NAME,
@@ -50,7 +52,7 @@ export async function generateMetadata({ params }: Props) {
     },
     twitter: {
       card: "summary_large_image",
-      title: product.name,
+      title,
       description,
       images: image ? [image] : [],
     },
@@ -82,7 +84,7 @@ export default async function ProductDetailsPage({ params }: Props) {
   const jsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: product.name,
+    name: productName(product, locale),
     description: productDescription(product.description, locale),
     image: product.images,
     category: product.category?.name?.en,

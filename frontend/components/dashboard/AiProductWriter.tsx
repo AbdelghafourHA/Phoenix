@@ -22,6 +22,8 @@ import {
 
 interface AiResult {
   name: string;
+  // The name in each language (older answers may not have it)
+  names?: { ar: string; fr: string; en: string };
   description: { ar: string; fr: string; en: string };
   category?: {
     categoryId: string;
@@ -29,10 +31,12 @@ interface AiResult {
     label: string;
   } | null;
 }
-type FieldKey = "name" | "ar" | "fr" | "en";
+type FieldKey = "name" | "nameFr" | "nameEn" | "ar" | "fr" | "en";
 
 const FIELDS: { key: FieldKey; dir: "rtl" | "ltr" | "auto" }[] = [
   { key: "name", dir: "auto" },
+  { key: "nameFr", dir: "ltr" },
+  { key: "nameEn", dir: "ltr" },
   { key: "ar", dir: "rtl" },
   { key: "fr", dir: "ltr" },
   { key: "en", dir: "ltr" },
@@ -40,6 +44,8 @@ const FIELDS: { key: FieldKey; dir: "rtl" | "ltr" | "auto" }[] = [
 
 const ALL_SELECTED: Record<FieldKey, boolean> = {
   name: true,
+  nameFr: true,
+  nameEn: true,
   ar: true,
   fr: true,
   en: true,
@@ -57,6 +63,39 @@ const errorMessage = (
     return error.message;
   }
   return t("errNetwork");
+};
+
+const HAS_ARABIC = /[\u0600-\u06FF]/;
+
+// The text the AI suggests for a field ("" = nothing to suggest).
+// The main name is Arabic when the seller wrote it in another language.
+const suggestionFor = (result: AiResult, key: FieldKey): string => {
+  switch (key) {
+    case "name":
+      return !HAS_ARABIC.test(result.name) && result.names?.ar
+        ? result.names.ar
+        : result.name;
+    case "nameFr":
+      return result.names?.fr ?? "";
+    case "nameEn":
+      return result.names?.en ?? "";
+    default:
+      return result.description[key];
+  }
+};
+
+// What the form has now in that field
+const currentFor = (values: ProductValues, key: FieldKey): string => {
+  switch (key) {
+    case "name":
+      return values.name;
+    case "nameFr":
+      return values.nameTranslations?.fr ?? "";
+    case "nameEn":
+      return values.nameTranslations?.en ?? "";
+    default:
+      return values.description[key];
+  }
 };
 
 // What the form already knows about the product (the more, the better the result)
@@ -96,6 +135,8 @@ export default function AiProductWriter({
   const tc = useTranslations("Dashboard.common");
   const fieldLabels: Record<FieldKey, string> = {
     name: tc("productName"),
+    nameFr: t("nameFr"),
+    nameEn: t("nameEn"),
     ar: t("descName"),
     fr: t("descFr"),
     en: t("descEn"),
@@ -144,7 +185,20 @@ export default function AiProductWriter({
   const handleApply = () => {
     if (!result) return;
     const options = { shouldDirty: true, shouldValidate: true } as const;
-    if (selected.name) form.setValue("name", result.name, options);
+    if (selected.name && suggestionFor(result, "name"))
+      form.setValue("name", suggestionFor(result, "name"), options);
+    if (selected.nameFr && suggestionFor(result, "nameFr"))
+      form.setValue(
+        "nameTranslations.fr",
+        suggestionFor(result, "nameFr"),
+        options
+      );
+    if (selected.nameEn && suggestionFor(result, "nameEn"))
+      form.setValue(
+        "nameTranslations.en",
+        suggestionFor(result, "nameEn"),
+        options
+      );
     if (selected.ar)
       form.setValue("description.ar", result.description.ar, options);
     if (selected.fr)
@@ -163,9 +217,7 @@ export default function AiProductWriter({
   const selectedCount =
     (useCategory && result?.category ? 1 : 0) +
     FIELDS.filter(
-      ({ key }) =>
-        selected[key] &&
-        (key === "name" ? result?.name : result?.description[key])
+      ({ key }) => selected[key] && result && suggestionFor(result, key)
     ).length;
 
   return (
@@ -233,12 +285,9 @@ export default function AiProductWriter({
             {result &&
               !mutation.isPending &&
               FIELDS.map(({ key, dir }) => {
-                const suggested =
-                  key === "name" ? result.name : result.description[key];
+                const suggested = suggestionFor(result, key);
                 if (!suggested) return null;
-                const existing = (
-                  key === "name" ? current.name : current.description[key]
-                ).trim();
+                const existing = currentFor(current, key).trim();
                 const replaces = existing !== "" && existing !== suggested;
 
                 return (

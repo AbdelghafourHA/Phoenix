@@ -23,6 +23,14 @@ export const productTextSchema = z.object({
 // What we require from Gemini's answer (we never trust it blindly)
 export const productTextAnswerSchema = z.object({
   name: z.string().trim().min(3),
+  // The name in each language (optional: an answer without it is still good)
+  names: z
+    .object({
+      ar: z.string().trim().max(300),
+      fr: z.string().trim().max(300),
+      en: z.string().trim().max(300),
+    })
+    .optional(),
   description: z.object({
     ar: z.string().trim().min(10).max(5000),
     fr: z.string().trim().max(5000),

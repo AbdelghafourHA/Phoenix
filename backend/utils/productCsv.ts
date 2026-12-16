@@ -7,6 +7,8 @@ export const CSV_COLUMNS = [
   "product_id", // empty = new product, filled = update this product
   "product_ref", // any word that groups the rows of ONE new product
   "name",
+  "name_fr", // optional: the French name
+  "name_en", // optional: the English name
   "description_ar",
   "description_fr",
   "description_en",

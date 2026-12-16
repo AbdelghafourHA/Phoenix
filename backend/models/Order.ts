@@ -12,6 +12,9 @@ export interface IOrderItem {
   product: Types.ObjectId;
   sku: string;
   name: string;
+  // The French / English names at the time of the order (empty = none)
+  nameFr?: string;
+  nameEn?: string;
   image: string | null;
   attributes: Record<string, string>;
   originalPrice: number;
@@ -45,6 +48,10 @@ export interface ISellerOrderGroup {
   sellerName: string;
   items: IOrderItem[];
   subtotal: number;
+  // true = this seller delivers HIMSELF and asks his own price (deliveryFee);
+  // false = he uses the platform delivery, whose fee is shared (see the order)
+  ownDelivery: boolean;
+  deliveryFee: number;
   status: OrderStatus;
   statusHistory: IStatusChange[];
 }
@@ -56,7 +63,12 @@ export interface IOrder extends Document {
   delivery: IOrderDelivery;
   paymentMethod: "cod";
   subtotal: number;
+  // What the customer pays for delivery NOW: the shared platform fee (only while
+  // a seller who uses it is still active) + the fees of the own-delivery sellers
   deliveryFee: number;
+  // The shared platform fee quoted at checkout. Missing on old orders: then
+  // their `deliveryFee` was that fee.
+  platformDeliveryFee?: number;
   total: number;
   createdAt: Date;
   updatedAt: Date;
@@ -73,6 +85,8 @@ const orderItemSchema = new Schema<IOrderItem>(
     product: { type: Schema.Types.ObjectId, ref: "Product", required: true },
     sku: { type: String, required: true },
     name: { type: String, required: true },
+    nameFr: { type: String, default: "" },
+    nameEn: { type: String, default: "" },
     image: { type: String, default: null },
     attributes: { type: Schema.Types.Mixed, default: {} },
     originalPrice: { type: Number, required: true, min: 0 },
@@ -108,6 +122,8 @@ const sellerOrderGroupSchema = new Schema<ISellerOrderGroup>(
       ],
     },
     subtotal: { type: Number, required: true, min: 0 },
+    ownDelivery: { type: Boolean, default: false },
+    deliveryFee: { type: Number, default: 0, min: 0 },
     status: {
       type: String,
       enum: ORDER_STATUSES,
@@ -171,6 +187,7 @@ const orderSchema = new Schema<IOrder>(
 
     subtotal: { type: Number, required: true, min: 0 },
     deliveryFee: { type: Number, required: true, min: 0 },
+    platformDeliveryFee: { type: Number, min: 0 },
     total: { type: Number, required: true, min: 0 },
   },
   { timestamps: true }

@@ -31,11 +31,15 @@ import { Button } from "@/components/ui/button";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import Reveal from "@/components/shared/Reveal";
+import { orderItemName } from "@/lib/product-name";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 
 type OrderItem = {
   sku: string;
   name: string;
+  // The French / English names at the time of the order
+  nameFr?: string;
+  nameEn?: string;
   image: string | null;
   attributes: Record<string, string>;
   originalPrice: number;
@@ -49,6 +53,9 @@ type SellerGroup = {
   sellerName: string;
   status: string;
   subtotal: number;
+  // true = this seller delivers himself and charged his own price (deliveryFee)
+  ownDelivery?: boolean;
+  deliveryFee?: number;
   itemsCount?: number;
   image?: string | null;
   items?: OrderItem[];
@@ -460,7 +467,7 @@ function OrdersContent() {
                                           {item.image ? (
                                             <Image
                                               src={item.image}
-                                              alt={item.name}
+                                              alt={orderItemName(item, locale)}
                                               width={64}
                                               height={64}
                                               className="h-16 w-16 rounded-lg border border-border object-cover"
@@ -473,7 +480,7 @@ function OrdersContent() {
 
                                           <div className="min-w-0 flex-1">
                                             <p className="text-sm font-medium">
-                                              {item.name}
+                                              {orderItemName(item, locale)}
                                             </p>
 
                                             {Object.entries(
@@ -510,6 +517,16 @@ function OrdersContent() {
                                       {t("sellerSubtotal")}:{" "}
                                       {formatPrice(group.subtotal, locale)}
                                     </div>
+                                    {group.ownDelivery &&
+                                      group.status !== "cancelled" && (
+                                        <div className="mt-1 text-right text-xs text-muted-foreground">
+                                          {t("deliveredBySeller")}:{" "}
+                                          {formatPrice(
+                                            group.deliveryFee ?? 0,
+                                            locale
+                                          )}
+                                        </div>
+                                      )}
                                   </div>
                                 )
                               )}

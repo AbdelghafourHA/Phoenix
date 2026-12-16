@@ -221,6 +221,20 @@ const descriptionSchema = z.object({
   en: z.string().trim().max(5000).optional(),
 });
 
+// The name in French and English (both optional, like the descriptions)
+const nameTranslationsSchema = z.object({
+  fr: z
+    .string()
+    .trim()
+    .max(150, "Name must be at most 150 characters")
+    .optional(),
+  en: z
+    .string()
+    .trim()
+    .max(150, "Name must be at most 150 characters")
+    .optional(),
+});
+
 // Main Product Creation Schema
 export const createProductSchema = z.object({
   body: z
@@ -230,6 +244,7 @@ export const createProductSchema = z.object({
         .trim()
         .min(3, "Name must be at least 3 characters")
         .max(150, "Name must be at most 150 characters"),
+      nameTranslations: nameTranslationsSchema.optional(),
       description: descriptionSchema,
       category: objectIdSchema,
       subCategory: objectIdSchema.nullable().optional(),
@@ -261,6 +276,7 @@ export const updateProductSchema = z.object({
         .min(3, "Name must be at least 3 characters")
         .max(150, "Name must be at most 150 characters")
         .optional(),
+      nameTranslations: nameTranslationsSchema.optional(),
       description: descriptionSchema.partial().optional(),
       category: objectIdSchema.optional(),
       subCategory: objectIdSchema.nullable().optional(),

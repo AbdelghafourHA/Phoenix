@@ -353,7 +353,13 @@ export default function AdminWilayasPage() {
                             {row.wilayaCode}
                           </span>
                           <div className="min-w-0">
-                            <p className="font-semibold">{row.nameAr}</p>
+                            <p
+                              className="font-semibold"
+                              lang="ar"
+                              translate="no"
+                            >
+                              {row.nameAr}
+                            </p>
                             <p className="text-xs text-muted-foreground">
                               {row.nameFr}
                             </p>

@@ -338,6 +338,7 @@ const effectivePriceStage = (now: Date): PipelineStage => ({
 // The fields a product list sends (never searchKey)
 const LIST_FIELDS = {
   name: 1,
+  nameTranslations: 1,
   brand: 1,
   images: 1,
   basePrice: 1,
@@ -797,6 +798,15 @@ export const updateProduct = async (
       updates.brand = await canonicalBrand(updates.brand, String(id));
     }
 
+    // Same for the translated names: sending only the English name must not
+    // erase the French one
+    if (updates.nameTranslations) {
+      for (const [lang, text] of Object.entries(updates.nameTranslations)) {
+        updates[`nameTranslations.${lang}`] = text;
+      }
+      delete updates.nameTranslations;
+    }
+
     // Update ONE language at a time: sending only the English description
     // must not erase the Arabic and French ones
     if (updates.description) {
@@ -810,10 +820,17 @@ export const updateProduct = async (
     if (
       updates.name !== undefined ||
       updates.brand !== undefined ||
-      Object.keys(updates).some((key) => key.startsWith("description."))
+      Object.keys(updates).some(
+        (key) =>
+          key.startsWith("description.") || key.startsWith("nameTranslations.")
+      )
     ) {
       updates.searchKey = buildSearchKey({
         name: updates.name ?? product.name,
+        nameTranslations: {
+          fr: updates["nameTranslations.fr"] ?? product.nameTranslations?.fr,
+          en: updates["nameTranslations.en"] ?? product.nameTranslations?.en,
+        },
         brand: updates.brand ?? product.brand,
         description: {
           ar: updates["description.ar"] ?? product.description?.ar,

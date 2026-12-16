@@ -51,6 +51,9 @@ type Group = {
   sellerName: string;
   items: Item[];
   subtotal: number;
+  // true = this seller delivers himself and charged his own price (deliveryFee)
+  ownDelivery?: boolean;
+  deliveryFee?: number;
   status: Status;
   statusHistory?: {
     status: Status;
@@ -627,10 +630,31 @@ export default function OrdersDashboard({ scope }: Props) {
 
                         {/* Seller subtotal and actions */}
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-                          <p className="text-sm">
-                            {t("sellerTotal")}{" "}
-                            <b>{formatPrice(group.subtotal, locale)}</b>
-                          </p>
+                          <div className="space-y-1 text-sm">
+                            <p>
+                              {t("sellerTotal")}{" "}
+                              <b>{formatPrice(group.subtotal, locale)}</b>
+                            </p>
+                            {group.ownDelivery && group.status !== "cancelled" && (
+                              <>
+                                <p>
+                                  {t("ownDeliveryFee")}{" "}
+                                  <b>
+                                    {formatPrice(group.deliveryFee ?? 0, locale)}
+                                  </b>
+                                </p>
+                                <p className="text-muted-foreground">
+                                  {t("toCollect")}{" "}
+                                  <b className="text-foreground">
+                                    {formatPrice(
+                                      group.subtotal + (group.deliveryFee ?? 0),
+                                      locale
+                                    )}
+                                  </b>
+                                </p>
+                              </>
+                            )}
+                          </div>
 
                           <div className="flex flex-wrap gap-2">
                             {transitions[group.status].map((next) => (
@@ -736,12 +760,36 @@ export default function OrdersDashboard({ scope }: Props) {
                             </span>
                           </div>
 
-                          <div className="flex justify-between">
-                            <span>{t("deliveryOnce")}</span>
-                            <span>
-                              {formatPrice(order.deliveryFee ?? 0, locale)}
-                            </span>
-                          </div>
+                          {(() => {
+                            // Fees of the sellers who deliver themselves (still active)
+                            const ownFees = order.sellerGroups.reduce(
+                              (sum, g) =>
+                                sum +
+                                (g.ownDelivery && g.status !== "cancelled"
+                                  ? g.deliveryFee ?? 0
+                                  : 0),
+                              0
+                            );
+                            return (
+                              <>
+                                <div className="flex justify-between">
+                                  <span>{t("deliveryOnce")}</span>
+                                  <span>
+                                    {formatPrice(
+                                      (order.deliveryFee ?? 0) - ownFees,
+                                      locale
+                                    )}
+                                  </span>
+                                </div>
+                                {ownFees > 0 && (
+                                  <div className="flex justify-between">
+                                    <span>{t("deliveryBySellers")}</span>
+                                    <span>{formatPrice(ownFees, locale)}</span>
+                                  </div>
+                                )}
+                              </>
+                            );
+                          })()}
 
                           <div className="flex justify-between border-t pt-2 font-bold">
                             <span>{t("total")}</span>

@@ -27,15 +27,19 @@ export const normalizeSearchText = (text: string): string =>
 // Descriptions can be long: only the first part is indexed, to keep documents small
 const MAX_DESCRIPTION_CHARS = 2000;
 
-// The text a product can be found by (name + brand + the 3 descriptions)
+// The text a product can be found by (names + brand + the 3 descriptions)
 export const buildSearchKey = (parts: {
   name?: string | null;
+  // The French and English names are searchable too
+  nameTranslations?: { fr?: string | null; en?: string | null } | null;
   brand?: string | null;
   description?: { ar?: string; fr?: string; en?: string } | null;
 }): string =>
   normalizeSearchText(
     [
       parts.name,
+      parts.nameTranslations?.fr,
+      parts.nameTranslations?.en,
       parts.brand,
       parts.description?.ar?.slice(0, MAX_DESCRIPTION_CHARS),
       parts.description?.fr?.slice(0, MAX_DESCRIPTION_CHARS),

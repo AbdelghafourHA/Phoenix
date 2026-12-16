@@ -421,7 +421,21 @@
     "fullNameInvalid": "Enter your full name (at least 3 characters).",
     "phoneInvalid": "Enter a valid Algerian phone number, for example 0550 12 34 56.",
     "wilayaRequired": "Select your wilaya.",
-    "communeRequired": "Select your commune."
+    "communeRequired": "Select your commune.",
+    "quoteError": "We could not check delivery for your cart. Please try again.",
+    "zoneInactive": "Delivery is not available in this wilaya right now.",
+    "notDeliverableToast": "Some sellers do not deliver to your commune. Review the items marked below.",
+    "notDeliverableTitle": "Not deliverable to {place}",
+    "notForAllItems": "Not available for some of your items",
+    "reasonNotCovered": "does not deliver to this commune",
+    "reasonNoOffice": "does not offer delivery to the office",
+    "switchToHome": "Switch to home delivery",
+    "switchToOffice": "Switch to office delivery",
+    "removeUnavailable": "Remove these items from my cart",
+    "removedUnavailable": "Items removed from your cart",
+    "mixedDelivery": "Some sellers deliver themselves: their delivery is charged separately.",
+    "platformDelivery": "Platform delivery",
+    "deliveryBy": "Delivery by {seller}"
   },
   "Orders": {
     "title": "My Orders",
@@ -464,7 +478,8 @@
     "cancelError": "Could not cancel this order.",
     "codPending": "Cash on delivery — payment not collected yet",
     "codPaid": "Cash payment collected",
-    "nothingToPay": "Nothing to pay"
+    "nothingToPay": "Nothing to pay",
+    "deliveredBySeller": "Delivery by this seller"
   },
   "Auth": {
     "genericError": "Something went wrong. Please try again.",
@@ -583,7 +598,8 @@
       "save": "Save",
       "clearLabel": "Clear {label}",
       "imageType": "{name}: only JPG, PNG and WEBP files are allowed",
-      "imageSize": "{name}: the image is larger than 5MB"
+      "imageSize": "{name}: the image is larger than 5MB",
+      "delivery": "Delivery"
     },
     "shell": {
       "storeManagement": "Store management",
@@ -849,7 +865,10 @@
       "notCollected": "Payment not collected yet",
       "confirmCollection": "Confirm payment collection",
       "collectedAt": "Collected on:",
-      "collectedBy": "Collected by:"
+      "collectedBy": "Collected by:",
+      "ownDeliveryFee": "Delivery by the seller:",
+      "toCollect": "Total to collect:",
+      "deliveryBySellers": "Delivery by sellers"
     },
     "overview": {
       "days7": "7 days",
@@ -916,7 +935,12 @@
       "uploadLabel": "Upload product images",
       "french": "French",
       "english": "English",
-      "descriptionOptional": "Detailed description (optional)"
+      "descriptionOptional": "Detailed description (optional)",
+      "nameFr": "Name in French (optional)",
+      "nameFrPlaceholder": "e.g. T-shirt en coton pour homme",
+      "nameEn": "Name in English (optional)",
+      "nameEnPlaceholder": "e.g. Men’s cotton T-shirt",
+      "nameTranslationsHint": "Customers browsing in French or English see these names. If you leave one empty, they see the main name above."
     },
     "variants": {
       "tooManyVariants": "These options make {total} variants, the maximum is {max}",
@@ -991,7 +1015,9 @@
       "extraPlaceholder": "e.g. soft fabric, good for summer, available in several colors",
       "rewrite": "Rewrite",
       "tryAgain": "Try again",
-      "applySelected": "Apply selected ({count})"
+      "applySelected": "Apply selected ({count})",
+      "nameFr": "Name in French",
+      "nameEn": "Name in English"
     },
     "filters": {
       "allStock": "All stock",
@@ -1032,7 +1058,8 @@
       "optionName": "The option name is required",
       "variantsMin": "At least one variant is required",
       "variantsMax": "Maximum {max} variants per product",
-      "variantPrice": "Each variant’s price must be greater than 0"
+      "variantPrice": "Each variant’s price must be greater than 0",
+      "nameTranslation": "The translated name must be at most 150 characters"
     },
     "csvImport": {
       "title": "Import products from a CSV file",
@@ -1163,6 +1190,54 @@
         "photoFailed": "The photo “{name}” could not be uploaded, so the product was saved as a draft. Open it, add the photo, then publish it.",
         "nameExists": "You already have a product with this name. An additional new product will be created."
       }
+    },
+    "delivery": {
+      "title": "Delivery",
+      "subtitle": "Choose where you deliver and how much it costs. Customers can only order your products in the areas you enable.",
+      "howTitle": "How prices work",
+      "howPlatform": "No price entered: the platform delivers at the usual price of the wilaya (the grey number). If the customer also buys from other sellers, they share one delivery fee.",
+      "howOwn": "Price entered: you deliver the order yourself and the customer pays your price, separately from the other sellers.",
+      "modeTitle": "Where do you deliver?",
+      "modeAll": "Everywhere the platform delivers",
+      "modeAllHint": "Then switch off the areas you cannot reach.",
+      "modeSelected": "Only the areas I choose",
+      "modeSelectedHint": "Customers elsewhere cannot order your products.",
+      "officeTitle": "Office delivery",
+      "officeLabel": "I offer delivery to the carrier's office",
+      "officeHint": "Switch it off if you only deliver to the customer's door (restaurants, local shops).",
+      "nowhere": "You do not deliver anywhere right now: customers cannot order your products.",
+      "unsaved": "You have unsaved changes.",
+      "searchWilaya": "Search a wilaya…",
+      "allWilayas": "Deliver to all",
+      "noWilayas": "Deliver to none",
+      "noActiveWilayas": "The platform has not enabled any wilaya yet.",
+      "noMatches": "No results.",
+      "summaryAll": "All communes",
+      "summarySome": "{count, plural, one {# commune} other {# communes}}",
+      "summaryNone": "No delivery",
+      "areaLabel": "Delivery area in {name}",
+      "areaAll": "All communes",
+      "areaSome": "Some communes",
+      "areaNone": "No delivery",
+      "platformPrice": "{price}",
+      "wilayaPriceLabel": "Home price for the whole wilaya {name}",
+      "communes": "Communes",
+      "someHint": "Tick the communes you deliver to.",
+      "allHint": "Untick the communes you cannot reach. Enter a price only where you deliver yourself.",
+      "searchCommune": "Search a commune…",
+      "selectAll": "Select all",
+      "clearAll": "Clear all",
+      "communePriceLabel": "Home price in {name}",
+      "invalidPrice": "Prices must be whole numbers between 0 and 1,000,000.",
+      "discard": "Discard changes",
+      "saved": "Delivery settings saved",
+      "saveError": "Could not save your delivery settings.",
+      "loading": "Loading…",
+      "loadError": "Could not load the delivery settings.",
+      "footnote": "Only the wilayas the platform delivers to are listed. Orders already placed are never affected by a later change.",
+      "adminTitle": "Delivery of {name}",
+      "adminSubtitle": "Choose where this seller delivers and at what price.",
+      "backToSellers": "Back to sellers"
     }
   }
 }

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { DELIVERY_TYPES } from "../models/Order";
+import { MAX_ORDER_LINES } from "./orderValidator";
 
 // Prices are whole dinars
 const priceSchema = z
@@ -32,5 +34,74 @@ export const updateWilayasSchema = z.object({
           new Set(rows.map((row) => row.wilayaCode)).size === rows.length,
         { message: "Duplicate wilaya codes are not allowed" }
       ),
+  }),
+});
+
+// ---------------------------------------------------------------------------
+// PUT /shipping/seller  (and PUT /shipping/admin/sellers/:id)
+// The WHOLE coverage of one seller, replaced in one request. The body is kept
+// small on purpose (the API reads at most 100 KB): rules equal to the default
+// are not sent, and an empty price is simply left out.
+// ---------------------------------------------------------------------------
+const optionalPrice = priceSchema.nullish().transform((value) => value ?? null);
+
+const communeRuleSchema = z.object({
+  communeId: z.number().int().min(0),
+  enabled: z.boolean(),
+  homePrice: optionalPrice,
+});
+
+const wilayaRuleSchema = z.object({
+  wilayaCode: z.number().int().min(1).max(99),
+  enabled: z.boolean().nullish().transform((value) => value ?? null),
+  homePrice: optionalPrice,
+  communes: z
+    .array(communeRuleSchema)
+    .max(1000, "Too many communes")
+    .default([])
+    .refine(
+      (rows) =>
+        new Set(rows.map((row) => row.communeId)).size === rows.length,
+      { message: "Duplicate communes are not allowed" }
+    ),
+});
+
+export const updateSellerDeliverySchema = z.object({
+  body: z.object({
+    defaultEnabled: z.boolean(),
+    officeEnabled: z.boolean(),
+    coverage: z
+      .array(wilayaRuleSchema)
+      .max(99, "Too many wilayas")
+      .default([])
+      .refine(
+        (rows) =>
+          new Set(rows.map((row) => row.wilayaCode)).size === rows.length,
+        { message: "Duplicate wilaya codes are not allowed" }
+      ),
+  }),
+});
+
+// ---------------------------------------------------------------------------
+// POST /shipping/quote
+// "Can the sellers of these cart lines deliver HERE, and for how much?"
+// ---------------------------------------------------------------------------
+export const quoteDeliverySchema = z.object({
+  body: z.object({
+    items: z
+      .array(
+        z.object({
+          productId: z
+            .string()
+            .regex(/^[a-f\d]{24}$/i, "Invalid ID")
+            .transform((value) => value.toLowerCase()),
+          sku: z.string().trim().min(1).max(64),
+        })
+      )
+      .min(1, "The cart is empty")
+      .max(MAX_ORDER_LINES, `At most ${MAX_ORDER_LINES} items`),
+    wilayaCode: z.number().int().min(1).max(99),
+    communeId: z.number().int().min(0),
+    type: z.enum(DELIVERY_TYPES),
   }),
 });

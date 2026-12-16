@@ -2,6 +2,7 @@ import Product from "../models/Product";
 import type { OrderActor, OrderStatus } from "./orderStatus";
 import { isLang, type Lang, type MailItem } from "./emailTemplates";
 import { notifyMany, type NotifyInput } from "./notify";
+import { pickProductName } from "./productName";
 
 // A seller is warned when a product's total stock falls to this number or less
 export const LOW_STOCK_THRESHOLD = 5;
@@ -30,10 +31,16 @@ export const notifyOrderPlaced = async (order: any): Promise<void> => {
   const items: MailItem[] = groups.flatMap((group) =>
     (group.items ?? []).map((item: any) => {
       const options = Object.values(item.attributes ?? {}).filter(Boolean);
+      // The product name in the customer's language
+      const itemName = pickProductName(
+        item.name,
+        { fr: item.nameFr, en: item.nameEn },
+        lang
+      );
       return {
         name: options.length
-          ? `${item.name} (${options.join(" / ")})`
-          : item.name,
+          ? `${itemName} (${options.join(" / ")})`
+          : itemName,
         quantity: item.quantity,
         lineTotal: item.lineTotal,
       };

@@ -421,7 +421,21 @@
     "fullNameInvalid": "Saisissez votre nom complet (3 caractères minimum).",
     "phoneInvalid": "Saisissez un numéro algérien valide, par exemple 0550 12 34 56.",
     "wilayaRequired": "Choisissez votre wilaya.",
-    "communeRequired": "Choisissez votre commune."
+    "communeRequired": "Choisissez votre commune.",
+    "quoteError": "Impossible de vérifier la livraison pour votre panier. Veuillez réessayer.",
+    "zoneInactive": "La livraison n'est pas disponible dans cette wilaya pour le moment.",
+    "notDeliverableToast": "Certains vendeurs ne livrent pas dans votre commune. Vérifiez les articles signalés ci-dessous.",
+    "notDeliverableTitle": "Livraison impossible vers {place}",
+    "notForAllItems": "Indisponible pour certains de vos articles",
+    "reasonNotCovered": "ne livre pas dans cette commune",
+    "reasonNoOffice": "ne propose pas la livraison au bureau",
+    "switchToHome": "Passer à la livraison à domicile",
+    "switchToOffice": "Passer à la livraison au bureau",
+    "removeUnavailable": "Retirer ces articles de mon panier",
+    "removedUnavailable": "Articles retirés de votre panier",
+    "mixedDelivery": "Certains vendeurs livrent eux-mêmes : leur livraison est facturée séparément.",
+    "platformDelivery": "Livraison plateforme",
+    "deliveryBy": "Livraison par {seller}"
   },
   "Orders": {
     "title": "Mes commandes",
@@ -464,7 +478,8 @@
     "cancelError": "Impossible d’annuler cette commande.",
     "codPending": "Paiement à la livraison — non encore encaissé",
     "codPaid": "Paiement en espèces encaissé",
-    "nothingToPay": "Aucun montant à payer"
+    "nothingToPay": "Aucun montant à payer",
+    "deliveredBySeller": "Livraison par ce vendeur"
   },
   "Auth": {
     "genericError": "Une erreur est survenue. Veuillez réessayer.",
@@ -583,7 +598,8 @@
       "save": "Enregistrer",
       "clearLabel": "Effacer {label}",
       "imageType": "{name} : seuls les formats JPG, PNG et WEBP sont acceptés",
-      "imageSize": "{name} : l’image dépasse 5 Mo"
+      "imageSize": "{name} : l’image dépasse 5 Mo",
+      "delivery": "Livraison"
     },
     "shell": {
       "storeManagement": "Gestion de la boutique",
@@ -849,7 +865,10 @@
       "notCollected": "Montant pas encore encaissé",
       "confirmCollection": "Confirmer l’encaissement",
       "collectedAt": "Date d’encaissement :",
-      "collectedBy": "Encaissé par :"
+      "collectedBy": "Encaissé par :",
+      "ownDeliveryFee": "Livraison par le vendeur :",
+      "toCollect": "Total à encaisser :",
+      "deliveryBySellers": "Livraison par les vendeurs"
     },
     "overview": {
       "days7": "7 jours",
@@ -916,7 +935,12 @@
       "uploadLabel": "Envoyer des images du produit",
       "french": "Français",
       "english": "Anglais",
-      "descriptionOptional": "Description détaillée (facultative)"
+      "descriptionOptional": "Description détaillée (facultative)",
+      "nameFr": "Nom en français (facultatif)",
+      "nameFrPlaceholder": "ex. T-shirt en coton pour homme",
+      "nameEn": "Nom en anglais (facultatif)",
+      "nameEnPlaceholder": "ex. Men’s cotton T-shirt",
+      "nameTranslationsHint": "Les clients qui naviguent en français ou en anglais voient ces noms. Si vous en laissez un vide, ils voient le nom principal ci-dessus."
     },
     "variants": {
       "tooManyVariants": "Ces options produisent {total} variantes, le maximum est {max}",
@@ -991,7 +1015,9 @@
       "extraPlaceholder": "Ex. : matière douce, adapté à l’été, disponible en plusieurs couleurs",
       "rewrite": "Réécrire",
       "tryAgain": "Réessayer",
-      "applySelected": "Appliquer la sélection ({count})"
+      "applySelected": "Appliquer la sélection ({count})",
+      "nameFr": "Nom en français",
+      "nameEn": "Nom en anglais"
     },
     "filters": {
       "allStock": "Tout le stock",
@@ -1032,7 +1058,8 @@
       "optionName": "Le nom de l’option est obligatoire",
       "variantsMin": "Il faut au moins une variante",
       "variantsMax": "{max} variantes maximum par produit",
-      "variantPrice": "Le prix de chaque variante doit être supérieur à 0"
+      "variantPrice": "Le prix de chaque variante doit être supérieur à 0",
+      "nameTranslation": "Le nom traduit ne doit pas dépasser 150 caractères"
     },
     "csvImport": {
       "title": "Importer des produits depuis un fichier CSV",
@@ -1163,6 +1190,54 @@
         "photoFailed": "La photo « {name} » n’a pas pu être envoyée : le produit a été enregistré comme brouillon. Ouvrez-le, ajoutez la photo, puis publiez-le.",
         "nameExists": "Vous avez déjà un produit avec ce nom. Un nouveau produit supplémentaire sera créé."
       }
+    },
+    "delivery": {
+      "title": "Livraison",
+      "subtitle": "Choisissez où vous livrez et à quel prix. Les clients ne peuvent commander vos produits que dans les zones que vous activez.",
+      "howTitle": "Comment fonctionnent les prix",
+      "howPlatform": "Aucun prix saisi : la plateforme livre au tarif habituel de la wilaya (le nombre en gris). Si le client achète aussi chez d'autres vendeurs, ils partagent des frais de livraison uniques.",
+      "howOwn": "Prix saisi : vous livrez la commande vous-même et le client paie votre prix, séparément des autres vendeurs.",
+      "modeTitle": "Où livrez-vous ?",
+      "modeAll": "Partout où la plateforme livre",
+      "modeAllHint": "Désactivez ensuite les zones que vous ne pouvez pas atteindre.",
+      "modeSelected": "Uniquement les zones que je choisis",
+      "modeSelectedHint": "Les clients situés ailleurs ne peuvent pas commander vos produits.",
+      "officeTitle": "Livraison au bureau",
+      "officeLabel": "Je propose la livraison au bureau du transporteur",
+      "officeHint": "Désactivez-la si vous livrez uniquement à domicile (restaurants, commerces locaux).",
+      "nowhere": "Vous ne livrez nulle part pour le moment : les clients ne peuvent pas commander vos produits.",
+      "unsaved": "Vous avez des modifications non enregistrées.",
+      "searchWilaya": "Rechercher une wilaya…",
+      "allWilayas": "Livrer partout",
+      "noWilayas": "Ne livrer nulle part",
+      "noActiveWilayas": "La plateforme n'a encore activé aucune wilaya.",
+      "noMatches": "Aucun résultat.",
+      "summaryAll": "Toutes les communes",
+      "summarySome": "{count, plural, one {# commune} other {# communes}}",
+      "summaryNone": "Pas de livraison",
+      "areaLabel": "Zone de livraison à {name}",
+      "areaAll": "Toutes les communes",
+      "areaSome": "Certaines communes",
+      "areaNone": "Pas de livraison",
+      "platformPrice": "{price}",
+      "wilayaPriceLabel": "Prix à domicile pour toute la wilaya {name}",
+      "communes": "Communes",
+      "someHint": "Cochez les communes où vous livrez.",
+      "allHint": "Décochez les communes que vous ne pouvez pas atteindre. Saisissez un prix seulement là où vous livrez vous-même.",
+      "searchCommune": "Rechercher une commune…",
+      "selectAll": "Tout sélectionner",
+      "clearAll": "Tout désélectionner",
+      "communePriceLabel": "Prix à domicile à {name}",
+      "invalidPrice": "Les prix doivent être des nombres entiers entre 0 et 1 000 000.",
+      "discard": "Annuler les modifications",
+      "saved": "Paramètres de livraison enregistrés",
+      "saveError": "Impossible d'enregistrer vos paramètres de livraison.",
+      "loading": "Chargement…",
+      "loadError": "Impossible de charger les paramètres de livraison.",
+      "footnote": "Seules les wilayas desservies par la plateforme sont listées. Les commandes déjà passées ne sont jamais affectées par un changement ultérieur.",
+      "adminTitle": "Livraison de {name}",
+      "adminSubtitle": "Choisissez où ce vendeur livre et à quel prix.",
+      "backToSellers": "Retour aux vendeurs"
     }
   }
 }

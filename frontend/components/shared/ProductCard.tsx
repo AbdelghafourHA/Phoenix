@@ -9,6 +9,7 @@ import PriceTag from "@/components/shared/PriceTag";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { discountPercent } from "@/lib/format";
 import { productPath } from "@/lib/product-url";
+import { productName } from "@/lib/product-name";
 import { cn } from "@/lib/utils";
 import type { Audience } from "@/lib/categories";
 
@@ -16,6 +17,8 @@ import type { Audience } from "@/lib/categories";
 export interface Product {
   _id: string;
   name: string;
+  // The French / English names (empty = none)
+  nameTranslations?: { fr?: string; en?: string };
   basePrice: number;
   // Sent by the backend: null when there is no active discount
   discountedPrice?: number | null;
@@ -204,7 +207,7 @@ export default function ProductCard({ product }: { product: Product }) {
 
         <Link href={productPath(product)}>
           <h3 className="line-clamp-2 min-h-[2.3rem] text-[13px] sm:min-h-[2.5rem] sm:text-base font-semibold leading-snug text-foreground transition-colors hover:text-primary">
-            {product.name}
+            {productName(product, locale)}
           </h3>
         </Link>
 

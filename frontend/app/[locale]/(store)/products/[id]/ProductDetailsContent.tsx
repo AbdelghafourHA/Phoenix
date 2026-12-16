@@ -27,6 +27,7 @@ import {
   productDescription,
   type ProductDescription,
 } from "@/lib/product-text";
+import { productName } from "@/lib/product-name";
 import PriceTag from "@/components/shared/PriceTag";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
 
@@ -42,6 +43,7 @@ interface Variant {
 interface Product {
   _id: string;
   name: string;
+  nameTranslations?: { fr?: string; en?: string };
   description: ProductDescription;
   brand?: string;
   category: string;
@@ -88,6 +90,8 @@ export default function ProductDetailsContent({
   });
 
   const product: Product = data?.data?.product;
+  // The name in the visitor's language (the main name when there is no translation)
+  const displayName = productName(product, locale);
 
   // 2. Initialize default options: start from the first IN-STOCK variant
   useEffect(() => {
@@ -236,7 +240,7 @@ export default function ProductDetailsContent({
             {currentImages?.[activeImage] ? (
               <Image
                 src={currentImages[activeImage]}
-                alt={product.name}
+                alt={displayName}
                 fill
                 priority
                 sizes="(max-width: 768px) 100vw, 50vw"
@@ -266,7 +270,7 @@ export default function ProductDetailsContent({
                 >
                   <Image
                     src={img}
-                    alt={`${product.name} - ${index}`}
+                    alt={`${displayName} - ${index}`}
                     fill
                     sizes="80px"
                     className="object-cover"
@@ -336,13 +340,13 @@ export default function ProductDetailsContent({
                 </li>
                 <li aria-hidden="true">/</li>
                 <li aria-current="page" className="text-foreground">
-                  {product.name}
+                  {displayName}
                 </li>
               </ol>
             </nav>
 
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight text-foreground">
-              {product.name}
+              {displayName}
             </h1>
 
             {/* Only once there are real reviews: "0 (0 reviews)" looks broken */}

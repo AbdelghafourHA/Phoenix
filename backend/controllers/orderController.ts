@@ -5,7 +5,6 @@ import { AppError, sendError } from "../middlewares/errorHandler";
 import { isValidObjectId } from "../middlewares/validateObjectId";
 import Order from "../models/Order";
 import Product from "../models/Product";
-import ShippingZone from "../models/ShippingZone";
 import User from "../models/User";
 import { generateOrderNumber, ORDER_NUMBER_REGEX } from "../utils/orderNumber";
 import {
@@ -24,6 +23,7 @@ import {
   readLocale,
   type ChangedGroup,
 } from "../utils/orderNotifications";
+import { computeDeliveryFees, loadDeliveryQuote } from "../utils/deliveryQuote";
 import { getCommune, getWilaya } from "../utils/wilayas";
 import { MAX_LINE_QUANTITY } from "../validators/orderValidator";
 import { createHash } from "crypto";
@@ -52,7 +52,13 @@ type OrderLine = {
 type OrderIssue = {
   productId: string;
   sku: string;
-  reason: "removed" | "out_of_stock" | "insufficient_stock" | "price_changed";
+  reason:
+    | "removed"
+    | "out_of_stock"
+    | "insufficient_stock"
+    | "price_changed"
+    // the seller does not deliver to this commune (or has no office delivery)
+    | "not_deliverable";
   available?: number;
   currentUnitPrice?: number;
 };
@@ -131,10 +137,26 @@ const recalculateOrder = (order: any) => {
     0
   );
 
-  // Keep exactly one delivery fee while at least one seller group is active.
-  if (activeGroups.length === 0) {
-    order.deliveryFee = 0;
+  // Orders placed before sellers could deliver themselves have no separate
+  // platform fee: their whole delivery fee WAS the shared platform fee.
+  if (
+    order.platformDeliveryFee === undefined ||
+    order.platformDeliveryFee === null
+  ) {
+    order.platformDeliveryFee = order.deliveryFee;
   }
+
+  // The shared platform fee stays while at least one seller who uses the
+  // platform delivery is still active. A seller who delivers himself brings his
+  // own fee, which goes away if his part is cancelled.
+  const usesPlatform = activeGroups.some((group: any) => !group.ownDelivery);
+  const ownFees = activeGroups.reduce(
+    (sum: number, group: any) =>
+      sum + (group.ownDelivery ? group.deliveryFee ?? 0 : 0),
+    0
+  );
+
+  order.deliveryFee = (usesPlatform ? order.platformDeliveryFee : 0) + ownFees;
 
   order.total = order.subtotal + order.deliveryFee;
 };
@@ -246,7 +268,9 @@ export const createOrder = async (
     // Both checks come AFTER the "order already created" answer above, so a
     // customer whose first request was lost can always get his order back.
     // Only an explicit false means "not confirmed" (old accounts have no value).
-    const buyer = await User.findById(customerId).select("emailVerified").lean();
+    const buyer = await User.findById(customerId)
+      .select("emailVerified")
+      .lean();
     if (buyer?.emailVerified === false) {
       throw new AppError(EMAIL_NOT_CONFIRMED_MESSAGE, 403);
     }
@@ -280,27 +304,6 @@ export const createOrder = async (
 
         replayed = false;
 
-        const zone = await ShippingZone.findOne({
-          wilayaCode: delivery.wilayaCode,
-          isActive: true,
-        })
-          .session(session)
-          .lean();
-
-        if (!zone) {
-          throw new AppError("Delivery is not available in this wilaya", 400);
-        }
-
-        const deliveryFee =
-          delivery.type === "office" ? zone.officePrice : zone.homePrice;
-
-        if (deliveryFee !== expectedDeliveryFee) {
-          throw new AppError(
-            "Delivery fee changed. Please review your checkout total.",
-            409
-          );
-        }
-
         const productIds = [...new Set(lines.map((line) => line.productId))];
 
         const products = await Product.find({
@@ -308,7 +311,7 @@ export const createOrder = async (
 
           status: { $in: ["active", "out_of_stock"] },
         })
-          .select("name images discount sellerId variants")
+          .select("name nameTranslations images discount sellerId variants")
           .session(session)
           .lean();
 
@@ -329,6 +332,21 @@ export const createOrder = async (
           sellers.map((seller) => [String(seller._id), seller])
         );
 
+        // Can each seller deliver to THIS commune? (the same rules the checkout
+        // showed; sellers can change their coverage at any moment, so it is
+        // checked again here, inside the transaction)
+        const deliveryQuote = await loadDeliveryQuote({
+          sellerIds: [...sellerById.keys()],
+          wilayaCode: delivery.wilayaCode,
+          communeId: delivery.communeId,
+          type: delivery.type,
+          session,
+        });
+
+        if (!deliveryQuote.zone) {
+          throw new AppError("Delivery is not available in this wilaya", 400);
+        }
+
         const issues: OrderIssue[] = [];
 
         const groups = new Map<
@@ -338,6 +356,8 @@ export const createOrder = async (
             sellerName: string;
             items: any[];
             subtotal: number;
+            ownDelivery: boolean;
+            deliveryFee: number;
             status: OrderStatus;
             statusHistory: any[];
           }
@@ -355,6 +375,18 @@ export const createOrder = async (
               productId: line.productId,
               sku: line.sku,
               reason: "removed",
+            });
+            continue;
+          }
+
+          // The seller does not deliver to this commune: nothing else matters
+          const sellerQuote = deliveryQuote.sellers.get(String(seller._id));
+
+          if (!sellerQuote || !sellerQuote.ok) {
+            issues.push({
+              productId: line.productId,
+              sku: line.sku,
+              reason: "not_deliverable",
             });
             continue;
           }
@@ -399,6 +431,8 @@ export const createOrder = async (
             sellerName: seller.name,
             items: [],
             subtotal: 0,
+            ownDelivery: sellerQuote.ownDelivery,
+            deliveryFee: sellerQuote.ownDelivery ? sellerQuote.fee : 0,
             status: "pending" as const,
             statusHistory: [
               {
@@ -415,6 +449,8 @@ export const createOrder = async (
             product: product._id,
             sku: variant.sku,
             name: product.name,
+            nameFr: product.nameTranslations?.fr ?? "",
+            nameEn: product.nameTranslations?.en ?? "",
             image: variant.images?.[0] ?? product.images[0] ?? null,
             attributes: variant.attributes,
             originalPrice: variant.price,
@@ -428,6 +464,20 @@ export const createOrder = async (
         }
 
         if (issues.length) throw new OrderIssuesError(issues);
+
+        // The delivery fee of exactly the sellers in this order: one shared
+        // platform fee + what the sellers who deliver themselves ask
+        const fees = computeDeliveryFees(deliveryQuote, delivery.type, [
+          ...groups.keys(),
+        ]);
+        const deliveryFee = fees.total;
+
+        if (deliveryFee !== expectedDeliveryFee) {
+          throw new AppError(
+            "Delivery fee changed. Please review your checkout total.",
+            409
+          );
+        }
 
         for (const line of lines) {
           const result = await Product.updateOne(
@@ -488,6 +538,7 @@ export const createOrder = async (
               checkoutFingerprint,
               subtotal,
               deliveryFee,
+              platformDeliveryFee: fees.platformFee,
               total: subtotal + deliveryFee,
             },
           ],

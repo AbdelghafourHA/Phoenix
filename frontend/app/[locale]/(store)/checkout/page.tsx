@@ -13,6 +13,8 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError, apiClient } from "@/lib/api-client";
 import { formatPrice } from "@/lib/format";
 import { cartKey, fetchCartCheck } from "@/lib/cart";
+import { productName } from "@/lib/product-name";
+import { fetchDeliveryQuote, type DeliveryQuote } from "@/lib/shipping";
 import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import { useHydrated } from "@/hooks/use-hydrated";
@@ -102,12 +104,15 @@ function DeliveryOption({
   checked,
   label,
   price,
+  note,
   onSelect,
 }: {
   value: "office" | "home";
   checked: boolean;
   label: string;
   price: string;
+  // A warning under the label (e.g. "not available for some of your items")
+  note?: string;
   onSelect: () => void;
 }) {
   return (
@@ -119,7 +124,14 @@ function DeliveryOption({
         checked={checked}
         onChange={onSelect}
       />
-      <span className="flex-1 text-sm font-medium">{label}</span>
+      <span className="flex-1 text-sm font-medium">
+        {label}
+        {note && (
+          <span className="block text-xs font-normal text-destructive">
+            {note}
+          </span>
+        )}
+      </span>
       <span className="text-sm font-semibold">{price}</span>
     </label>
   );
@@ -135,6 +147,7 @@ function CheckoutContent() {
   const removePurchasedItems = useCartStore(
     (state) => state.removePurchasedItems
   );
+  const removeItems = useCartStore((state) => state.removeItems);
   const user = useAuthStore((state) => state.user);
 
   const [values, setValues] = useState<CheckoutValues>({
@@ -336,6 +349,39 @@ function CheckoutContent() {
     staleTime: 0,
   });
 
+  // Can every seller of the cart deliver to THIS commune, and for how much?
+  // Asked for both delivery types, so each option shows its real price.
+  const hasCommune = !!values.wilayaCode && !!values.communeId;
+  const quoteEnabled =
+    hydrated && !orderNumber && items.length > 0 && hasCommune;
+
+  const buildQuoteQuery = (type: "office" | "home") => ({
+    queryKey: [
+      "checkout-quote",
+      lookupKey,
+      values.wilayaCode,
+      values.communeId,
+      type,
+    ],
+    queryFn: () =>
+      fetchDeliveryQuote({
+        items: items.map(({ productId, sku }) => ({ productId, sku })),
+        wilayaCode: Number(values.wilayaCode),
+        communeId: Number(values.communeId),
+        type,
+      }),
+    enabled: quoteEnabled,
+    staleTime: 0,
+    retry: 1,
+  });
+
+  const officeQuoteQuery = useQuery(buildQuoteQuery("office"));
+  const homeQuoteQuery = useQuery(buildQuoteQuery("home"));
+  const quoteQuery = values.type === "home" ? homeQuoteQuery : officeQuoteQuery;
+  const quote: DeliveryQuote | undefined = hasCommune
+    ? quoteQuery.data
+    : undefined;
+
   const lines = cartQuery.data ?? [];
 
   const lineByKey = new Map(
@@ -357,12 +403,47 @@ function CheckoutContent() {
     return sum + (line?.status === "ok" ? line.unitPrice * item.quantity : 0);
   }, 0);
 
-  const deliveryFee =
+  // Which cart lines can the sellers NOT deliver to this commune (for a delivery type)?
+  const blockedFor = (data: DeliveryQuote | undefined) =>
+    data
+      ? items.filter((item) => {
+          const row = data.items.find(
+            (entry) =>
+              entry.productId === item.productId && entry.sku === item.sku
+          );
+          // "removed" is already handled by the cart check
+          return !!row && !row.deliverable && row.reason !== "removed";
+        })
+      : [];
+
+  const blockedItems = blockedFor(quote);
+  const otherType = values.type === "home" ? "office" : "home";
+  const otherQuote = hasCommune
+    ? (otherType === "home" ? homeQuoteQuery : officeQuoteQuery).data
+    : undefined;
+  // The other delivery type works for the whole cart: worth suggesting
+  const otherTypeWorks =
+    !!otherQuote &&
+    otherQuote.zoneActive &&
+    blockedFor(otherQuote).length === 0;
+
+  const platformEstimate =
     selectedWilaya && values.type === "home"
       ? selectedWilaya.homePrice
       : selectedWilaya?.officePrice ?? 0;
 
+  // With a commune chosen the server's quote decides (it knows the sellers'
+  // own prices); before that, the platform price of the wilaya is an estimate
+  const deliveryFee = quote ? quote.totalFee : platformEstimate;
+
   const estimatedTotal = subtotal + deliveryFee;
+
+  const ownSellers = quote
+    ? quote.sellers.filter((seller) => seller.deliverable && seller.ownDelivery)
+    : [];
+  const usesPlatform = quote
+    ? quote.sellers.some((seller) => seller.deliverable && !seller.ownDelivery)
+    : true;
 
   // A delivery price of 0 is really charged as 0 by the API: say "Free", not "DZD 0"
   const formatDeliveryPrice = (price: number) =>
@@ -452,7 +533,8 @@ function CheckoutContent() {
       recoveryQuery.isFetching ||
       cartQuery.isFetching ||
       wilayasQuery.isFetching ||
-      communesQuery.isFetching
+      communesQuery.isFetching ||
+      quoteQuery.isFetching
     ) {
       toast.error(t("waitForData"));
       return;
@@ -479,6 +561,20 @@ function CheckoutContent() {
       return;
     }
 
+    // The server's delivery quote for this commune must be here and be good
+    if (quoteQuery.isError || !quote) {
+      toast.error(t("quoteError"));
+      return;
+    }
+    if (!quote.zoneActive) {
+      toast.error(t("zoneInactive"));
+      return;
+    }
+    if (blockedItems.length > 0) {
+      toast.error(t("notDeliverableToast"));
+      return;
+    }
+
     // Freeze exactly what this request is purchasing. The cart may change in
     // another tab while the network request is running.
     const submittedItems = items.map((item) => ({ ...item }));
@@ -491,7 +587,7 @@ function CheckoutContent() {
         method: "POST",
         body: JSON.stringify({
           checkoutKey: submittedCheckoutKey,
-          expectedDeliveryFee: deliveryFee,
+          expectedDeliveryFee: quote.totalFee,
 
           items: submittedItems.map((item) => {
             const checkedLine = lineByKey.get(
@@ -582,12 +678,28 @@ function CheckoutContent() {
         }
       }
 
+      // A seller stopped delivering to this commune while the customer was here
+      const notDeliverable =
+        itemsChanged &&
+        (error.issues as { reason?: string }[]).some(
+          (issue) => issue?.reason === "not_deliverable"
+        );
+
       toast.error(
-        itemsChanged ? t("itemsChanged") : error.message || t("orderError")
+        notDeliverable
+          ? t("notDeliverableToast")
+          : itemsChanged
+          ? t("itemsChanged")
+          : error.message || t("orderError")
       );
 
       if (error.status === 409) {
-        await Promise.all([cartQuery.refetch(), wilayasQuery.refetch()]);
+        await Promise.all([
+          cartQuery.refetch(),
+          wilayasQuery.refetch(),
+          officeQuoteQuery.refetch(),
+          homeQuoteQuery.refetch(),
+        ]);
         return;
       }
 
@@ -710,7 +822,14 @@ function CheckoutContent() {
     communesQuery.isFetching ||
     communesQuery.isError ||
     unavailable.length > 0 ||
-    items.length === 0;
+    items.length === 0 ||
+    // With a commune chosen, the delivery quote must be here and be good
+    (hasCommune &&
+      (quoteQuery.isFetching ||
+        quoteQuery.isError ||
+        !quote ||
+        !quote.zoneActive ||
+        blockedItems.length > 0));
 
   const nameForLocale = (item: { nameFr: string; nameAr: string }) =>
     locale === "ar" ? item.nameAr : item.nameFr;
@@ -905,9 +1024,16 @@ function CheckoutContent() {
                     checked={values.type === "office"}
                     label={t("officeDelivery")}
                     price={
-                      selectedWilaya
+                      hasCommune && officeQuoteQuery.data
+                        ? formatDeliveryPrice(officeQuoteQuery.data.totalFee)
+                        : selectedWilaya
                         ? formatDeliveryPrice(selectedWilaya.officePrice)
                         : "—"
+                    }
+                    note={
+                      hasCommune && blockedFor(officeQuoteQuery.data).length > 0
+                        ? t("notForAllItems")
+                        : undefined
                     }
                     onSelect={() => {
                       update("type", "office");
@@ -919,13 +1045,129 @@ function CheckoutContent() {
                     checked={values.type === "home"}
                     label={t("homeDelivery")}
                     price={
-                      selectedWilaya
+                      hasCommune && homeQuoteQuery.data
+                        ? formatDeliveryPrice(homeQuoteQuery.data.totalFee)
+                        : selectedWilaya
                         ? formatDeliveryPrice(selectedWilaya.homePrice)
                         : "—"
+                    }
+                    note={
+                      hasCommune && blockedFor(homeQuoteQuery.data).length > 0
+                        ? t("notForAllItems")
+                        : undefined
                     }
                     onSelect={() => update("type", "home")}
                   />
                 </div>
+
+                {hasCommune && quoteQuery.isError && (
+                  <div className="text-sm text-destructive">
+                    <p>{t("quoteError")}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => quoteQuery.refetch()}
+                      className="mt-2"
+                    >
+                      {t("retry")}
+                    </Button>
+                  </div>
+                )}
+
+                {quote && !quote.zoneActive && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive"
+                  >
+                    {t("zoneInactive")}
+                  </div>
+                )}
+
+                {quote && blockedItems.length > 0 && (
+                  <div
+                    role="alert"
+                    className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm"
+                  >
+                    <p className="font-semibold text-destructive">
+                      {t("notDeliverableTitle", {
+                        place:
+                          communesQuery.data
+                            ?.filter(
+                              (commune) =>
+                                String(commune.id) === values.communeId
+                            )
+                            .map((commune) => nameForLocale(commune))[0] ?? "",
+                      })}
+                    </p>
+                    <ul className="mt-2 space-y-1.5">
+                      {blockedItems.map((item) => {
+                        const line = lineByKey.get(
+                          cartKey(item.productId, item.sku)
+                        );
+                        const row = quote.items.find(
+                          (entry) =>
+                            entry.productId === item.productId &&
+                            entry.sku === item.sku
+                        );
+                        const sellerName =
+                          line?.status === "ok" ||
+                          line?.status === "out_of_stock"
+                            ? line.seller?.name
+                            : undefined;
+                        return (
+                          <li key={cartKey(item.productId, item.sku)}>
+                            <span className="font-medium">
+                              {line?.status === "ok" ||
+                              line?.status === "out_of_stock"
+                                ? productName(line, locale)
+                                : t("unavailableItem")}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                              {sellerName ? `${sellerName}: ` : ""}
+                              {row?.reason === "no_office"
+                                ? t("reasonNoOffice")
+                                : t("reasonNotCovered")}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {otherTypeWorks && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            update("type", otherType);
+                            clearError("address");
+                          }}
+                        >
+                          {otherType === "home"
+                            ? t("switchToHome")
+                            : t("switchToOffice")}
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => {
+                          removeItems(
+                            blockedItems.map(({ productId, sku }) => ({
+                              productId,
+                              sku,
+                            }))
+                          );
+                          toast.success(t("removedUnavailable"));
+                        }}
+                      >
+                        {t("removeUnavailable")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
 
                 {values.type === "home" && (
                   <label className="block space-y-2 text-sm font-medium">
@@ -969,7 +1211,9 @@ function CheckoutContent() {
           <aside className="space-y-4 rounded-2xl border border-border bg-card p-5 lg:sticky lg:top-28">
             <h2 className="text-lg font-bold">{t("summary")}</h2>
 
-            <p className="text-xs text-muted-foreground">{t("oneShipment")}</p>
+            <p className="text-xs text-muted-foreground">
+              {ownSellers.length > 0 ? t("mixedDelivery") : t("oneShipment")}
+            </p>
 
             <div className="space-y-3">
               {items.map((item) => {
@@ -980,7 +1224,9 @@ function CheckoutContent() {
                     className="flex justify-between gap-3 text-sm"
                   >
                     <span className="min-w-0">
-                      {line?.status === "ok" ? line.name : t("unavailableItem")}
+                      {line?.status === "ok"
+                        ? productName(line, locale)
+                        : t("unavailableItem")}
                       <span className="text-muted-foreground">
                         {" "}
                         × {item.quantity}
@@ -1009,14 +1255,54 @@ function CheckoutContent() {
                 </span>
               </div>
 
-              <div className="mt-3 flex justify-between text-sm">
-                <span className="text-muted-foreground">
-                  {t("deliveryFee")}
-                </span>
-                <span className="font-medium">
-                  {selectedWilaya ? formatDeliveryPrice(deliveryFee) : "—"}
-                </span>
-              </div>
+              {quote && ownSellers.length > 0 ? (
+                <div className="mt-3 space-y-2 text-sm">
+                  {usesPlatform && (
+                    <div className="flex justify-between gap-3">
+                      <span className="text-muted-foreground">
+                        {t("platformDelivery")}
+                      </span>
+                      <span className="font-medium">
+                        {formatDeliveryPrice(quote.platformFee)}
+                      </span>
+                    </div>
+                  )}
+                  {ownSellers.map((seller) => (
+                    <div
+                      key={seller.sellerId}
+                      className="flex justify-between gap-3"
+                    >
+                      <span className="text-muted-foreground">
+                        {t("deliveryBy", { seller: seller.sellerName })}
+                      </span>
+                      <span className="shrink-0 font-medium">
+                        {formatDeliveryPrice(seller.fee)}
+                      </span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between gap-3 border-t border-dashed border-border pt-2">
+                    <span className="text-muted-foreground">
+                      {t("deliveryFee")}
+                    </span>
+                    <span className="font-medium">
+                      {formatDeliveryPrice(deliveryFee)}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3 flex justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    {t("deliveryFee")}
+                  </span>
+                  <span className="font-medium">
+                    {selectedWilaya && (!hasCommune || quote)
+                      ? formatDeliveryPrice(deliveryFee)
+                      : selectedWilaya && hasCommune
+                      ? "…"
+                      : "—"}
+                  </span>
+                </div>
+              )}
 
               <div className="mt-4 flex justify-between border-t border-border pt-4 text-base font-bold">
                 <span>{t("total")}</span>

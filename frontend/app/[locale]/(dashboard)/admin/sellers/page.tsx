@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { useState, useEffect, useMemo } from "react";
 import {
   Plus,
@@ -10,6 +11,7 @@ import {
   X,
   MoreHorizontal,
   Edit,
+  Truck,
   Trash2,
   Star,
   Ban,
@@ -89,6 +91,7 @@ interface Seller {
 export default function AdminSellersPage() {
   const t = useTranslations("Dashboard.sellers");
   const tc = useTranslations("Dashboard.common");
+  const router = useRouter();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [imageUrl, setImageUrl] = useState<string>("");
   const [isUploading, setIsUploading] = useState(false);
@@ -111,7 +114,8 @@ export default function AdminSellersPage() {
   const pagination = data?.pagination;
 
   const sellerSchema = useMemo(
-    () => makeSellerSchema({ name: t("validName"), email: t("validEmail") }),
+    () =>
+      makeSellerSchema({ name: t("validName"), email: t("validEmail") }),
     [t]
   );
 
@@ -191,9 +195,12 @@ export default function AdminSellersPage() {
     onSuccess: (response) => {
       setSelectedIds([]);
       refreshAfterDelete();
-      toast.success(localizeApiMessage(response.message) || t("deletedMany"));
+      toast.success(
+        localizeApiMessage(response.message) || t("deletedMany")
+      );
     },
-    onError: (error: any) => toast.error(error.message || t("deleteManyError")),
+    onError: (error: any) =>
+      toast.error(error.message || t("deleteManyError")),
   });
 
   const toggleFeaturedMutation = useMutation({
@@ -214,7 +221,9 @@ export default function AdminSellersPage() {
       }),
     onSuccess: (_response, variables) => {
       queryClient.invalidateQueries({ queryKey: ["admin-sellers"] });
-      toast.success(variables.isActive ? t("enabled") : t("disabled"));
+      toast.success(
+        variables.isActive ? t("enabled") : t("disabled")
+      );
     },
     onError: (error: any) => toast.error(error.message || tc("error")),
   });
@@ -256,7 +265,9 @@ export default function AdminSellersPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">{tc("manageSellers")}</h1>
-          <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+          <p className="text-sm text-muted-foreground">
+            {t("subtitle")}
+          </p>
         </div>
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -277,7 +288,9 @@ export default function AdminSellersPage() {
                 {editingSeller ? t("editTitle") : t("addSeller")}
               </DialogTitle>
               <DialogDescription>
-                {editingSeller ? t("editDescription") : t("createDescription")}
+                {editingSeller
+                  ? t("editDescription")
+                  : t("createDescription")}
               </DialogDescription>
             </DialogHeader>
 
@@ -334,10 +347,7 @@ export default function AdminSellersPage() {
                     <FormItem>
                       <FormLabel>{t("storeName")}</FormLabel>
                       <FormControl>
-                        <Input
-                          placeholder={t("storeNamePlaceholder")}
-                          {...field}
-                        />
+                        <Input placeholder={t("storeNamePlaceholder")} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -481,7 +491,9 @@ export default function AdminSellersPage() {
               <TableHead className="text-start font-semibold">
                 {t("joinedAt")}
               </TableHead>
-              <TableHead className="sticky end-0 z-10 border-s border-border bg-[color-mix(in_oklab,var(--secondary)_20%,white)] text-center font-semibold w-[80px]">
+              <TableHead
+                className="sticky end-0 z-10 border-s border-border bg-[color-mix(in_oklab,var(--secondary)_20%,white)] text-center font-semibold w-[80px]"
+              >
                 {tc("actions")}
               </TableHead>
             </TableRow>
@@ -602,6 +614,15 @@ export default function AdminSellersPage() {
                         <DropdownMenuItem
                           className="cursor-pointer"
                           onClick={() =>
+                            router.push(`/admin/sellers/${seller._id}/delivery`)
+                          }
+                        >
+                          <Truck className="me-2 h-4 w-4" />
+                          {tc("delivery")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="cursor-pointer"
+                          onClick={() =>
                             toggleActiveMutation.mutate({
                               id: seller._id,
                               isActive: seller.isActive === false,
@@ -624,9 +645,7 @@ export default function AdminSellersPage() {
                           disabled={deleteMutation.isPending}
                         >
                           <Trash2 className="me-2 h-4 w-4" />
-                          {deleteMutation.isPending
-                            ? tc("deleting")
-                            : tc("delete")}
+                          {deleteMutation.isPending ? tc("deleting") : tc("delete")}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

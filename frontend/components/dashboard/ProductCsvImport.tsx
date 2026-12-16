@@ -43,6 +43,8 @@ const COLUMNS = [
   "product_id",
   "product_ref",
   "name",
+  "name_fr",
+  "name_en",
   "description_ar",
   "description_fr",
   "description_en",

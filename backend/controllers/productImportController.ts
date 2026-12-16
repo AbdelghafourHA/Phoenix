@@ -595,6 +595,8 @@ const planCreate = async (
   const text = (column: CsvColumn) => productField(rows, column, issues);
 
   const name = text("name");
+  const nameFr = text("name_fr");
+  const nameEn = text("name_en");
   const descriptionAr = text("description_ar");
   const descriptionFr = text("description_fr");
   const descriptionEn = text("description_en");
@@ -605,6 +607,8 @@ const planCreate = async (
   const imagesText = text("images");
 
   checkText(issues, first, "name", name, 3, 150);
+  checkText(issues, first, "name_fr", nameFr, 0, 150);
+  checkText(issues, first, "name_en", nameEn, 0, 150);
   checkText(issues, first, "description_ar", descriptionAr, 10, 5000);
   checkText(issues, first, "description_fr", descriptionFr, 0, 5000);
   checkText(issues, first, "description_en", descriptionEn, 0, 5000);
@@ -907,6 +911,14 @@ const planCreate = async (
   if (issues.length === 0 && categories && basePrice !== null) {
     body = {
       name,
+      ...(nameFr || nameEn
+        ? {
+            nameTranslations: {
+              ...(nameFr ? { fr: nameFr } : {}),
+              ...(nameEn ? { en: nameEn } : {}),
+            },
+          }
+        : {}),
       description: {
         ar: descriptionAr,
         ...(descriptionFr ? { fr: descriptionFr } : {}),
@@ -1022,6 +1034,16 @@ const planUpdate = async (
     name !== product.name
   ) {
     set.name = name;
+  }
+
+  // The French / English names: an empty cell keeps what the product has
+  for (const lang of ["fr", "en"] as const) {
+    const column = `name_${lang}` as CsvColumn;
+    const value = text(column);
+    if (!value) continue;
+    if (!checkText(issues, first, column, value, 0, 150)) continue;
+    if (value !== (product.nameTranslations?.[lang] ?? ""))
+      set[`nameTranslations.${lang}`] = value;
   }
 
   for (const lang of ["ar", "fr", "en"] as const) {
@@ -1188,10 +1210,17 @@ const planUpdate = async (
   if (
     set.name !== undefined ||
     set.brand !== undefined ||
-    Object.keys(set).some((key) => key.startsWith("description."))
+    Object.keys(set).some(
+      (key) =>
+        key.startsWith("description.") || key.startsWith("nameTranslations.")
+    )
   ) {
     set.searchKey = buildSearchKey({
       name: set.name ?? product.name,
+      nameTranslations: {
+        fr: set["nameTranslations.fr"] ?? product.nameTranslations?.fr,
+        en: set["nameTranslations.en"] ?? product.nameTranslations?.en,
+      },
       brand: set.brand ?? product.brand,
       description: {
         ar: set["description.ar"] ?? product.description?.ar,
@@ -1379,6 +1408,8 @@ export const exportProducts = async (
           product_id: String(product._id),
           product_ref: "",
           name: index === 0 ? product.name : "",
+          name_fr: index === 0 ? product.nameTranslations?.fr ?? "" : "",
+          name_en: index === 0 ? product.nameTranslations?.en ?? "" : "",
           description_ar: index === 0 ? product.description?.ar ?? "" : "",
           description_fr: index === 0 ? product.description?.fr ?? "" : "",
           description_en: index === 0 ? product.description?.en ?? "" : "",
@@ -1515,6 +1546,8 @@ export const importTemplate = async (
       row({
         product_ref: "example-shoes",
         name: text.fullName,
+        name_fr: EXAMPLES.fr.fullName,
+        name_en: EXAMPLES.en.fullName,
         description_ar: FULL_DESCRIPTIONS.ar,
         description_fr: FULL_DESCRIPTIONS.fr,
         description_en: FULL_DESCRIPTIONS.en,

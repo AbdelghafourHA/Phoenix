@@ -79,6 +79,10 @@ export default function EditProductPage() {
 
   const initialValues: ProductValues = {
     name: product.name,
+    nameTranslations: {
+      fr: product.nameTranslations?.fr ?? "",
+      en: product.nameTranslations?.en ?? "",
+    },
     description:
       typeof product.description === "string"
         ? { ar: product.description, fr: "", en: "" }

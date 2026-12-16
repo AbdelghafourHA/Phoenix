@@ -31,6 +31,7 @@ import {
 } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { productPath } from "@/lib/product-url";
+import { productName } from "@/lib/product-name";
 import { sellerPath } from "@/lib/seller-url";
 import { cn } from "@/lib/utils";
 import { useCartStore } from "@/store/cartStore";
@@ -195,7 +196,7 @@ function CartRow({
         <div className="flex items-start justify-between gap-2">
           <Link href={href} className="min-w-0">
             <h2 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors hover:text-primary sm:text-base">
-              {line.name}
+              {productName(line, locale)}
             </h2>
           </Link>
           {removeButton}
@@ -343,12 +344,15 @@ function CartLines({ items }: { items: CartItem[] }) {
       if (line && line.status === "ok" && item.quantity > line.stock) {
         setQuantity(item.productId, item.sku, line.stock);
         toast.info(
-          t("quantityAdjusted", { name: line.name, stock: line.stock }),
+          t("quantityAdjusted", {
+            name: productName(line, locale),
+            stock: line.stock,
+          }),
           { id: `cart-adjusted-${cartKey(item.productId, item.sku)}` }
         );
       }
     }
-  }, [rows, setQuantity, t]);
+  }, [rows, setQuantity, t, locale]);
 
   const unavailable = rows.filter(
     ({ line }) => line !== undefined && line.status !== "ok"

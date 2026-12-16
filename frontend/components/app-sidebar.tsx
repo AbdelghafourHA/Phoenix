@@ -32,6 +32,7 @@ import {
   LayoutDashboard,
   Package,
   ShoppingCart,
+  Truck,
   Settings,
   LogOut,
   ChevronsUpDown,
@@ -53,6 +54,7 @@ export function AppSidebar() {
     { title: tc("overview"), url: "/seller", icon: LayoutDashboard },
     { title: tc("products"), url: "/seller/products", icon: Package },
     { title: tc("orders"), url: "/seller/orders", icon: ShoppingCart },
+    { title: tc("delivery"), url: "/seller/delivery", icon: Truck },
     { title: tc("settings"), url: "/seller/settings", icon: Settings },
   ];
 

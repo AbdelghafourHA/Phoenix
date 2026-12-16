@@ -9,7 +9,11 @@ import Image from "next/image";
 import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
 import { makeProductSchema, ProductValues } from "@/lib/validations/product";
-import { AUDIENCES, categoryName, type CategoryNode } from "@/lib/categories";
+import {
+  AUDIENCES,
+  categoryName,
+  type CategoryNode,
+} from "@/lib/categories";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import {
@@ -57,6 +61,7 @@ const DESCRIPTION_TABS = [
 
 const emptyValues = (): ProductValues => ({
   name: "",
+  nameTranslations: { fr: "", en: "" },
   description: { ar: "", fr: "", en: "" },
   category: "",
   subCategory: null,
@@ -193,19 +198,13 @@ export default function ProductForm({
   // Items for the selects. If the product's current category was hidden later,
   // keep it in the list so the form can still show it.
   const categoryItems = [
-    ...categoryTree.map((c) => ({
-      value: c._id,
-      label: categoryName(c, locale),
-    })),
+    ...categoryTree.map((c) => ({ value: c._id, label: categoryName(c, locale) })),
     ...(categoriesData && selectedCategoryId && !selectedMain
       ? [{ value: selectedCategoryId, label: t("hiddenCategory") }]
       : []),
   ];
   const subCategoryItems = [
-    ...subCategories.map((c) => ({
-      value: c._id,
-      label: categoryName(c, locale),
-    })),
+    ...subCategories.map((c) => ({ value: c._id, label: categoryName(c, locale) })),
     ...(selectedSubCategoryId &&
     !subCategories.some((c) => c._id === selectedSubCategoryId)
       ? [{ value: selectedSubCategoryId, label: t("hiddenSubCategory") }]
@@ -241,7 +240,9 @@ export default function ProductForm({
     const slots = MAX_IMAGES - form.getValues("images").length;
     if (slots <= 0) return;
     if (files.length > slots) {
-      toast.warning(t("imageSlots", { slots, max: MAX_IMAGES }));
+      toast.warning(
+        t("imageSlots", { slots, max: MAX_IMAGES })
+      );
     }
 
     const valid: File[] = [];
@@ -353,10 +354,50 @@ export default function ProductForm({
                 )}
               />
 
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="nameTranslations.fr"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("nameFr")}</FormLabel>
+                      <FormControl>
+                        <Input
+                          dir="ltr"
+                          maxLength={150}
+                          placeholder={t("nameFrPlaceholder")}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="nameTranslations.en"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t("nameEn")}</FormLabel>
+                      <FormControl>
+                        <Input
+                          dir="ltr"
+                          maxLength={150}
+                          placeholder={t("nameEnPlaceholder")}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <p className="text-xs text-muted-foreground sm:col-span-2">
+                  {t("nameTranslationsHint")}
+                </p>
+              </div>
+
               <div className="space-y-2">
-                <span className="text-sm font-medium leading-none">
-                  {t("description")}
-                </span>
+                <span className="text-sm font-medium leading-none">{t("description")}</span>
 
                 <div
                   className="flex flex-wrap gap-2"
@@ -414,9 +455,7 @@ export default function ProductForm({
                         <FormItem>
                           <FormControl>
                             <Textarea
-                              aria-label={t("descriptionLabel", {
-                                language: tabLabels[tab.lang],
-                              })}
+                              aria-label={t("descriptionLabel", { language: tabLabels[tab.lang] })}
                               dir={tab.dir}
                               placeholder={tabPlaceholders[tab.lang]}
                               className="min-h-[120px]"
@@ -603,12 +642,8 @@ export default function ProductForm({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="active">
-                            {t("statusActive")}
-                          </SelectItem>
-                          <SelectItem value="draft">
-                            {t("statusDraft")}
-                          </SelectItem>
+                          <SelectItem value="active">{t("statusActive")}</SelectItem>
+                          <SelectItem value="draft">{t("statusDraft")}</SelectItem>
                         </SelectContent>
                       </Select>
                       <p className="text-xs text-muted-foreground">

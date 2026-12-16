@@ -14,6 +14,7 @@ export type ValidationT = (
     | "stockNegative"
     | "variantImages"
     | "name"
+    | "nameTranslation"
     | "descriptionAr"
     | "category"
     | "brand"
@@ -46,6 +47,11 @@ export const makeProductSchema = (t: ValidationT) => {
   return z
   .object({
     name: z.string().trim().min(3, t("name")),
+    // The name in French and English: optional (an empty string = none)
+    nameTranslations: z.object({
+      fr: z.string().trim().max(150, t("nameTranslation")),
+      en: z.string().trim().max(150, t("nameTranslation")),
+    }),
     // Arabic is required; French and English are optional
     description: z.object({
       ar: z.string().trim().min(10, t("descriptionAr")),

@@ -18,7 +18,10 @@ export interface IDiscount {
 }
 
 export interface IProduct extends Document {
+  // The main name (the language the seller writes it in, usually Arabic)
   name: string;
+  // Optional translations of the name, like the description
+  nameTranslations?: { fr?: string; en?: string };
   description: { ar: string; fr?: string; en?: string };
   category: mongoose.Types.ObjectId;
   subCategory?: mongoose.Types.ObjectId | null;
@@ -85,6 +88,11 @@ const productSchema = new Schema<IProduct>(
       type: String,
       required: [true, "Product name is required"],
       trim: true,
+    },
+
+    nameTranslations: {
+      fr: { type: String, trim: true, default: "" },
+      en: { type: String, trim: true, default: "" },
     },
 
     description: {
@@ -172,11 +180,13 @@ productSchema.pre("validate", function () {
   if (
     this.isNew ||
     this.isModified("name") ||
+    this.isModified("nameTranslations") ||
     this.isModified("brand") ||
     this.isModified("description")
   ) {
     this.searchKey = buildSearchKey({
       name: this.name,
+      nameTranslations: this.nameTranslations,
       brand: this.brand,
       description: this.description,
     });

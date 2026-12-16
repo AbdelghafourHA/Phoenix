@@ -81,6 +81,8 @@ export type CartCheckLine =
       productId: string;
       sku: string;
       name: string;
+      // The French / English names (empty = none): see lib/product-name.ts
+      nameTranslations?: { fr?: string; en?: string };
       image: string | null;
       attributes: Record<string, string>;
       // Price of ONE unit before the discount, and what it really costs now
