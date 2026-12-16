@@ -198,8 +198,8 @@ export default function SellersContent({
         style={{ "--delay": "80ms" } as React.CSSProperties}
         className="anim-up mb-6 md:mb-8 rounded-[26px] md:rounded-[32px] bg-white shadow-card ring-1 ring-black/[0.04] p-3 sm:p-5 flex flex-col gap-3"
       >
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
+          <div className="relative w-full flex-none sm:w-auto sm:flex-1">
             <Search
               aria-hidden="true"
               className="pointer-events-none absolute start-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground"
