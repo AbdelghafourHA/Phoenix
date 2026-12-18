@@ -331,9 +331,7 @@ export default function OrdersDashboard({ scope }: Props) {
           </h1>
 
           <p className="mt-1 text-sm text-muted-foreground">
-            {isAdmin
-              ? t("subtitleAdmin")
-              : t("subtitleSeller")}
+            {isAdmin ? t("subtitleAdmin") : t("subtitleSeller")}
           </p>
         </div>
 
@@ -481,7 +479,9 @@ export default function OrdersDashboard({ scope }: Props) {
                   {/* Order header */}
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs text-muted-foreground">{t("orderNumber")}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {t("orderNumber")}
+                      </p>
 
                       <h2 className="mt-1 font-bold">{order.orderNumber}</h2>
 
@@ -492,7 +492,17 @@ export default function OrdersDashboard({ scope }: Props) {
 
                     <div className="flex flex-wrap gap-2">
                       {order.sellerGroups.map((group) => (
-                        <span key={group._id}>{statusBadge(group.status)}</span>
+                        <span
+                          key={group._id}
+                          className="inline-flex items-center gap-1.5"
+                        >
+                          {isAdmin && order.sellerGroups.length > 1 && (
+                            <span className="text-xs text-muted-foreground">
+                              {group.sellerName}
+                            </span>
+                          )}
+                          {statusBadge(group.status)}
+                        </span>
                       ))}
                     </div>
                   </div>
@@ -516,11 +526,13 @@ export default function OrdersDashboard({ scope }: Props) {
                     <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <Package className="h-4 w-4" />
-                        {tc("pieces", { count: order.sellerGroups.reduce(
-                          (n, g) =>
-                            n + g.items.reduce((a, i) => a + i.quantity, 0),
-                          0
-                        ) })}
+                        {tc("pieces", {
+                          count: order.sellerGroups.reduce(
+                            (n, g) =>
+                              n + g.items.reduce((a, i) => a + i.quantity, 0),
+                            0
+                          ),
+                        })}
                       </span>
 
                       {isAdmin && (
@@ -571,7 +583,9 @@ export default function OrdersDashboard({ scope }: Props) {
                             </h3>
 
                             <p className="text-xs text-muted-foreground">
-                              {t("differentProducts", { count: group.items.length })}
+                              {t("differentProducts", {
+                                count: group.items.length,
+                              })}
                             </p>
                           </div>
 
@@ -606,7 +620,10 @@ export default function OrdersDashboard({ scope }: Props) {
                                 </p>
 
                                 <p className="text-xs text-muted-foreground">
-                                  {t("skuQuantity", { sku: item.sku, quantity: item.quantity })}
+                                  {t("skuQuantity", {
+                                    sku: item.sku,
+                                    quantity: item.quantity,
+                                  })}
                                 </p>
 
                                 {Object.entries(item.attributes ?? {}).map(
@@ -633,27 +650,40 @@ export default function OrdersDashboard({ scope }: Props) {
                           <div className="space-y-1 text-sm">
                             <p>
                               {t("sellerTotal")}{" "}
-                              <b>{formatPrice(group.subtotal, locale)}</b>
+                              <b
+                                className={
+                                  group.status === "cancelled"
+                                    ? "text-muted-foreground line-through"
+                                    : undefined
+                                }
+                              >
+                                {formatPrice(group.subtotal, locale)}
+                              </b>
                             </p>
-                            {group.ownDelivery && group.status !== "cancelled" && (
-                              <>
-                                <p>
-                                  {t("ownDeliveryFee")}{" "}
-                                  <b>
-                                    {formatPrice(group.deliveryFee ?? 0, locale)}
-                                  </b>
-                                </p>
-                                <p className="text-muted-foreground">
-                                  {t("toCollect")}{" "}
-                                  <b className="text-foreground">
-                                    {formatPrice(
-                                      group.subtotal + (group.deliveryFee ?? 0),
-                                      locale
-                                    )}
-                                  </b>
-                                </p>
-                              </>
-                            )}
+                            {group.ownDelivery &&
+                              group.status !== "cancelled" && (
+                                <>
+                                  <p>
+                                    {t("ownDeliveryFee")}{" "}
+                                    <b>
+                                      {formatPrice(
+                                        group.deliveryFee ?? 0,
+                                        locale
+                                      )}
+                                    </b>
+                                  </p>
+                                  <p className="text-muted-foreground">
+                                    {t("toCollect")}{" "}
+                                    <b className="text-foreground">
+                                      {formatPrice(
+                                        group.subtotal +
+                                          (group.deliveryFee ?? 0),
+                                        locale
+                                      )}
+                                    </b>
+                                  </p>
+                                </>
+                              )}
                           </div>
 
                           <div className="flex flex-wrap gap-2">
@@ -691,8 +721,7 @@ export default function OrdersDashboard({ scope }: Props) {
                             <ul className="mt-2 space-y-1">
                               {group.statusHistory.map((h, i) => (
                                 <li key={i}>
-                                  {labels[h.status]} —{" "}
-                                  {formatDateTime(h.at)} (
+                                  {labels[h.status]} — {formatDateTime(h.at)} (
                                   {h.by})
                                 </li>
                               ))}
@@ -853,7 +882,8 @@ export default function OrdersDashboard({ scope }: Props) {
                                   ? order.paymentCollectedBy?.name ||
                                     order.paymentCollectedBy?.email ||
                                     tc("notAvailable")
-                                  : order.paymentCollectedBy || tc("notAvailable")}
+                                  : order.paymentCollectedBy ||
+                                    tc("notAvailable")}
                               </b>
                             </p>
                           </div>
