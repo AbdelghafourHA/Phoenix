@@ -1221,6 +1221,7 @@
       "noActiveWilayas": "لم تفعّل المنصة أي ولاية بعد.",
       "noMatches": "لا توجد نتائج.",
       "summaryAll": "كل البلديات",
+      "summaryAllExcept": "الكل ما عدا {count} بلدية",
       "summarySome": "{count} بلدية",
       "summaryNone": "بدون توصيل",
       "areaLabel": "منطقة التوصيل في {name}",

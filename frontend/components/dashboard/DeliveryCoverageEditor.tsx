@@ -509,6 +509,13 @@ function WilayaRow({
   const name = locale === "ar" ? wilaya.nameAr : wilaya.nameFr;
   const selected = countSelected(item);
 
+  // "All communes" with some switched off: say so instead of hiding it
+  const excluded =
+    item.mode === "all"
+      ? Object.values(item.communes).filter((commune) => !commune.enabled)
+          .length
+      : 0;
+
   return (
     <li className="p-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -527,6 +534,10 @@ function WilayaRow({
             <div className="mt-0.5">
               {item.mode === "none" ? (
                 <Badge variant="secondary">{t("summaryNone")}</Badge>
+              ) : item.mode === "all" && excluded > 0 ? (
+                <Badge className="bg-sky-100 text-sky-800 hover:bg-sky-100">
+                  {t("summaryAllExcept", { count: excluded })}
+                </Badge>
               ) : item.mode === "all" ? (
                 <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
                   {t("summaryAll")}

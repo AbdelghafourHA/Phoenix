@@ -1221,6 +1221,7 @@
       "noActiveWilayas": "La plateforme n'a encore activé aucune wilaya.",
       "noMatches": "Aucun résultat.",
       "summaryAll": "Toutes les communes",
+      "summaryAllExcept": "{count, plural, one {Toutes sauf # commune} other {Toutes sauf # communes}}",
       "summarySome": "{count, plural, one {# commune} other {# communes}}",
       "summaryNone": "Pas de livraison",
       "areaLabel": "Zone de livraison à {name}",

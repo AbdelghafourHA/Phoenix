@@ -1221,6 +1221,7 @@
       "noActiveWilayas": "The platform has not enabled any wilaya yet.",
       "noMatches": "No results.",
       "summaryAll": "All communes",
+      "summaryAllExcept": "{count, plural, one {All except # commune} other {All except # communes}}",
       "summarySome": "{count, plural, one {# commune} other {# communes}}",
       "summaryNone": "No delivery",
       "areaLabel": "Delivery area in {name}",
