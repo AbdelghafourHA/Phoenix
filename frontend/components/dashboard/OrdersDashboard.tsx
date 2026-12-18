@@ -79,6 +79,8 @@ type Order = {
     email?: string;
   };
   sellerGroups: Group[];
+  // Seller view only: other sellers with a live part in this order
+  otherSellersCount?: number;
   delivery: {
     fullName: string;
     phone: string;
@@ -285,6 +287,16 @@ export default function OrdersDashboard({ scope }: Props) {
       ? order.delivery.communeNameAr
       : order.delivery.communeNameFr;
 
+  // Seller view: other sellers still have products in this order, so this
+  // part must NOT be shipped alone. Hidden once the seller's own part is
+  // delivered or cancelled.
+  const isMultiSeller = (order: Order) =>
+    !isAdmin &&
+    (order.otherSellersCount ?? 0) > 0 &&
+    order.sellerGroups.some(
+      (group) => group.status !== "cancelled" && group.status !== "delivered"
+    );
+
   const changeStatus = (order: Order, group: Group, nextStatus: Status) => {
     if (nextStatus === "cancelled") {
       setCancelTarget({ order, group });
@@ -485,6 +497,16 @@ export default function OrdersDashboard({ scope }: Props) {
 
                       <h2 className="mt-1 font-bold">{order.orderNumber}</h2>
 
+                      {isMultiSeller(order) && (
+                        <Badge
+                          variant="outline"
+                          className="mt-2 gap-1 border-amber-400 bg-amber-50 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                        >
+                          <Package className="h-3 w-3" />
+                          {t("multiSellerBadge")}
+                        </Badge>
+                      )}
+
                       <p className="mt-1 text-xs text-muted-foreground">
                         {formatDateTime(order.createdAt)}
                       </p>
@@ -570,6 +592,25 @@ export default function OrdersDashboard({ scope }: Props) {
                 {/* Expanded details */}
                 {isOpen && (
                   <div className="space-y-5 border-t bg-muted/20 p-4 sm:p-5">
+                    {isMultiSeller(order) && (
+                      <div
+                        role="note"
+                        className="flex items-start gap-3 rounded-lg border border-amber-400 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"
+                      >
+                        <Package className="mt-0.5 h-5 w-5 shrink-0" />
+                        <div>
+                          <p className="font-semibold">
+                            {t("multiSellerTitle")}
+                          </p>
+                          <p className="mt-1">
+                            {t("multiSellerBody", {
+                              count: order.otherSellersCount ?? 0,
+                            })}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Seller groups */}
                     {order.sellerGroups.map((group) => (
                       <section

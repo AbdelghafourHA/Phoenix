@@ -1098,6 +1098,33 @@ const listOrders =
           { $limit: limit },
           {
             $addFields: {
+              // Seller view only: how many OTHER sellers still have a live part
+              // in this order. All fields of one $addFields read the original
+              // document, so this is counted before the groups are filtered.
+              // A count only: other sellers' names and items are never sent.
+              ...(scope === "seller"
+                ? {
+                    otherSellersCount: {
+                      $size: {
+                        $filter: {
+                          input: "$sellerGroups",
+                          as: "other",
+                          cond: {
+                            $and: [
+                              {
+                                $ne: [
+                                  "$$other.seller",
+                                  new Types.ObjectId(user.id),
+                                ],
+                              },
+                              { $ne: ["$$other.status", "cancelled"] },
+                            ],
+                          },
+                        },
+                      },
+                    },
+                  }
+                : {}),
               sellerGroups: {
                 $filter: {
                   input: "$sellerGroups",
