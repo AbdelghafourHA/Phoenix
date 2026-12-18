@@ -4,6 +4,8 @@ import {
   getWilayaCommunes,
   getAllWilayas,
   updateWilayas,
+  getWilayaCommunePrices,
+  updateWilayaCommunePrices,
   quoteDelivery,
   getMyDelivery,
   updateMyDelivery,
@@ -14,6 +16,7 @@ import { protect, restrictTo } from "../middlewares/authMiddleware";
 import { validate } from "../middlewares/validate";
 import {
   quoteDeliverySchema,
+  updateCommunePricesSchema,
   updateSellerDeliverySchema,
   updateWilayasSchema,
 } from "../validators/shippingValidator";
@@ -27,7 +30,7 @@ router.get("/wilayas/:code/communes", getWilayaCommunes);
 // Public (read only): can the sellers of this cart deliver to this commune?
 router.post("/quote", validate(quoteDeliverySchema), quoteDelivery);
 
-// Seller: where he delivers (his own coverage)
+// Seller: where he delivers (his own coverage: places on/off, never prices)
 router.get("/seller", protect, restrictTo("seller"), getMyDelivery);
 router.put(
   "/seller",
@@ -60,6 +63,21 @@ router.put(
   restrictTo("super-admin"),
   validate(updateWilayasSchema),
   updateWilayas
+);
+
+// Super admin: the home prices of single communes (the others use the wilaya's)
+router.get(
+  "/admin/wilayas/:code/communes",
+  protect,
+  restrictTo("super-admin"),
+  getWilayaCommunePrices
+);
+router.put(
+  "/admin/wilayas/:code/communes",
+  protect,
+  restrictTo("super-admin"),
+  validate(updateCommunePricesSchema),
+  updateWilayaCommunePrices
 );
 
 export default router;

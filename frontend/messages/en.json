@@ -432,10 +432,7 @@
     "switchToHome": "Switch to home delivery",
     "switchToOffice": "Switch to office delivery",
     "removeUnavailable": "Remove these items from my cart",
-    "removedUnavailable": "Items removed from your cart",
-    "mixedDelivery": "Some sellers deliver themselves: their delivery is charged separately.",
-    "platformDelivery": "Platform delivery",
-    "deliveryBy": "Delivery by {seller}"
+    "removedUnavailable": "Items removed from your cart"
   },
   "Orders": {
     "title": "My Orders",
@@ -744,7 +741,7 @@
       "discardDescription": "You will lose your unsaved changes. Do you want to continue?",
       "discardConfirm": "Yes, refresh",
       "title": "Wilayas and delivery",
-      "subtitle": "Control office and home delivery prices and service availability for each wilaya.",
+      "subtitle": "You are the only one who sets delivery prices. Set the office and home price of each wilaya; every commune uses the wilaya's home price unless you give it its own. Sellers only choose where they deliver.",
       "unsaved": "Unsaved changes ({count})",
       "filterAll": "All wilayas",
       "filterActive": "Active wilayas",
@@ -761,7 +758,19 @@
       "inactive": "Disabled",
       "disable": "Disable",
       "enable": "Enable",
-      "footnote": "Disabled wilayas will not be offered to customers at checkout."
+      "footnote": "Disabled wilayas will not be offered to customers at checkout.",
+      "communePrices": "Commune prices",
+      "communePricesTitle": "Home delivery prices in {name}",
+      "communePricesDescription": "Every commune uses the home price of the wilaya ({price}). Enter a price only for the communes that must cost something different; the others follow the wilaya automatically.",
+      "searchCommune": "Search a commune…",
+      "customCount": "{count, plural, =0 {No commune has its own price} one {# commune has its own price} other {# communes have their own price}}",
+      "resetAll": "Use the wilaya price everywhere",
+      "communePriceLabel": "Home price in {name}",
+      "communePricesSaved": "Commune prices saved.",
+      "communePricesSaveError": "Could not save the commune prices.",
+      "communePricesLoading": "Loading communes…",
+      "communePricesLoadError": "Could not load the communes.",
+      "noCommuneMatches": "No communes match your search."
     },
     "sellerSettings": {
       "nameMin": "The store name must be at least 3 characters",
@@ -1193,10 +1202,9 @@
     },
     "delivery": {
       "title": "Delivery",
-      "subtitle": "Choose where you deliver and how much it costs. Customers can only order your products in the areas you enable.",
-      "howTitle": "How prices work",
-      "howPlatform": "No price entered: the platform delivers at the usual price of the wilaya (the grey number). If the customer also buys from other sellers, they share one delivery fee.",
-      "howOwn": "Price entered: you deliver the order yourself and the customer pays your price, separately from the other sellers.",
+      "subtitle": "Choose where you deliver. Customers can only order your products in the areas you enable.",
+      "howTitle": "Who sets the delivery prices?",
+      "howPlatform": "The platform sets the delivery prices, and they are the same for every seller. You choose where you deliver, never the price.",
       "modeTitle": "Where do you deliver?",
       "modeAll": "Everywhere the platform delivers",
       "modeAllHint": "Then switch off the areas you cannot reach.",
@@ -1219,16 +1227,12 @@
       "areaAll": "All communes",
       "areaSome": "Some communes",
       "areaNone": "No delivery",
-      "platformPrice": "{price}",
-      "wilayaPriceLabel": "Home price for the whole wilaya {name}",
       "communes": "Communes",
       "someHint": "Tick the communes you deliver to.",
-      "allHint": "Untick the communes you cannot reach. Enter a price only where you deliver yourself.",
+      "allHint": "Untick the communes you cannot reach.",
       "searchCommune": "Search a commune…",
       "selectAll": "Select all",
       "clearAll": "Clear all",
-      "communePriceLabel": "Home price in {name}",
-      "invalidPrice": "Prices must be whole numbers between 0 and 1,000,000.",
       "discard": "Discard changes",
       "saved": "Delivery settings saved",
       "saveError": "Could not save your delivery settings.",
@@ -1236,8 +1240,9 @@
       "loadError": "Could not load the delivery settings.",
       "footnote": "Only the wilayas the platform delivers to are listed. Orders already placed are never affected by a later change.",
       "adminTitle": "Delivery of {name}",
-      "adminSubtitle": "Choose where this seller delivers and at what price.",
-      "backToSellers": "Back to sellers"
+      "adminSubtitle": "Choose where this seller delivers. Prices are set on the Wilayas and delivery page.",
+      "backToSellers": "Back to sellers",
+      "howOneFee": "The customer pays one delivery fee per order, even when the order includes products from several sellers."
     }
   }
 }

@@ -7,6 +7,12 @@ import ShippingZone from "../models/ShippingZone";
 // ONE place decides "can this seller deliver there, and how much does it cost".
 // The checkout quote (POST /shipping/quote) and the order creation both call it,
 // so what the customer sees is exactly what the server enforces.
+//
+// Two separate questions, two separate owners:
+//   - WHERE a seller delivers : the seller (his coverage)
+//   - HOW MUCH delivery costs  : the super admin only (the wilaya's prices, and
+//     the prices he gave to some communes). One fee per order, however many
+//     sellers it has: the carrier collects everything in one shipment.
 // ---------------------------------------------------------------------------
 
 // The part of a SellerDelivery document the rules need (null = no document yet)
@@ -16,21 +22,17 @@ export type DeliveryConfig = {
   coverage: {
     wilayaCode: number;
     enabled: boolean | null;
-    homePrice: number | null;
     communes: {
       communeId: number;
       enabled: boolean;
-      homePrice: number | null;
     }[];
   }[];
 } | null;
 
 export type NotDeliverableReason = "not_covered" | "no_office";
 
-// ok + ownDelivery=false : the seller uses the platform price (shared fee)
-// ok + ownDelivery=true  : the seller delivers himself, `fee` is HIS price
 export type SellerResolution =
-  | { ok: true; ownDelivery: boolean; fee: number }
+  | { ok: true }
   | { ok: false; reason: NotDeliverableReason };
 
 export const resolveSellerDelivery = (
@@ -39,8 +41,8 @@ export const resolveSellerDelivery = (
   communeId: number,
   type: DeliveryType
 ): SellerResolution => {
-  // No document: the seller delivers everywhere, at the platform prices
-  if (!config) return { ok: true, ownDelivery: false, fee: 0 };
+  // No document: the seller delivers everywhere the platform delivers
+  if (!config) return { ok: true };
 
   const wilayaRule = config.coverage.find(
     (rule) => rule.wilayaCode === wilayaCode
@@ -54,30 +56,25 @@ export const resolveSellerDelivery = (
 
   if (!enabled) return { ok: false, reason: "not_covered" };
 
-  // Office delivery is the carrier's: the seller must have it switched on, and
-  // it always costs the platform's office price
-  if (type === "office") {
-    return config.officeEnabled
-      ? { ok: true, ownDelivery: false, fee: 0 }
-      : { ok: false, reason: "no_office" };
+  // Office delivery is the carrier's: the seller must have it switched on
+  if (type === "office" && !config.officeEnabled) {
+    return { ok: false, reason: "no_office" };
   }
 
-  const ownPrice = communeRule?.homePrice ?? wilayaRule?.homePrice ?? null;
-
-  return ownPrice === null
-    ? { ok: true, ownDelivery: false, fee: 0 }
-    : { ok: true, ownDelivery: true, fee: ownPrice };
+  return { ok: true };
 };
 
 export interface DeliveryZone {
   officePrice: number;
+  // The home price of THIS commune: its own price if the super admin gave it
+  // one, the wilaya's home price otherwise
   homePrice: number;
 }
 
 export interface DeliveryQuote {
   // null = the super admin does not deliver to this wilaya
   zone: DeliveryZone | null;
-  // sellerId -> what applies to him
+  // sellerId -> can he deliver there
   sellers: Map<string, SellerResolution>;
 }
 
@@ -98,7 +95,7 @@ export const loadDeliveryQuote = async ({
   const ids = [...new Set(sellerIds.map(String))];
 
   const zoneQuery = ShippingZone.findOne({ wilayaCode, isActive: true })
-    .select("officePrice homePrice")
+    .select("officePrice homePrice communePrices")
     .lean();
   const configsQuery = SellerDelivery.find({ seller: { $in: ids } })
     .select("seller defaultEnabled officeEnabled coverage")
@@ -132,44 +129,34 @@ export const loadDeliveryQuote = async ({
     ])
   );
 
+  const communePrice = zone?.communePrices?.find(
+    (row) => row.communeId === communeId
+  );
+
   return {
-    zone: zone ? { officePrice: zone.officePrice, homePrice: zone.homePrice } : null,
+    zone: zone
+      ? {
+          officePrice: zone.officePrice,
+          homePrice: communePrice?.homePrice ?? zone.homePrice,
+        }
+      : null,
     sellers,
   };
 };
 
-export interface DeliveryFees {
-  // ONE fee shared by every seller who uses the platform price
-  platformFee: number;
-  // The sum of what the sellers who deliver themselves ask
-  ownFees: number;
-  total: number;
-}
-
-// The fees of an order made of THESE sellers (all must be deliverable).
-// Sellers on the platform price share one fee; own-delivery sellers add theirs.
-export const computeDeliveryFees = (
+// The ONE delivery fee of an order made of THESE sellers (all must be
+// deliverable). It does not depend on how many sellers there are: 0 only when
+// nobody in the order can be delivered.
+export const computeDeliveryFee = (
   quote: DeliveryQuote,
   type: DeliveryType,
   sellerIds: (string | Types.ObjectId)[]
-): DeliveryFees => {
-  let usesPlatform = false;
-  let ownFees = 0;
+): number => {
+  const anyDeliverable = [...new Set(sellerIds.map(String))].some(
+    (id) => quote.sellers.get(id)?.ok
+  );
 
-  for (const id of new Set(sellerIds.map(String))) {
-    const resolution = quote.sellers.get(id);
-    if (!resolution || !resolution.ok) continue;
+  if (!anyDeliverable || !quote.zone) return 0;
 
-    if (resolution.ownDelivery) ownFees += resolution.fee;
-    else usesPlatform = true;
-  }
-
-  const platformFee =
-    usesPlatform && quote.zone
-      ? type === "office"
-        ? quote.zone.officePrice
-        : quote.zone.homePrice
-      : 0;
-
-  return { platformFee, ownFees, total: platformFee + ownFees };
+  return type === "office" ? quote.zone.officePrice : quote.zone.homePrice;
 };

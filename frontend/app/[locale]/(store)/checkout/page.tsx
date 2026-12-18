@@ -433,18 +433,11 @@ function CheckoutContent() {
       ? selectedWilaya.homePrice
       : selectedWilaya?.officePrice ?? 0;
 
-  // With a commune chosen the server's quote decides (it knows the sellers'
-  // own prices); before that, the platform price of the wilaya is an estimate
+  // With a commune chosen the server's quote decides (a commune can have a
+  // price of its own); before that, the price of the wilaya is an estimate
   const deliveryFee = quote ? quote.totalFee : platformEstimate;
 
   const estimatedTotal = subtotal + deliveryFee;
-
-  const ownSellers = quote
-    ? quote.sellers.filter((seller) => seller.deliverable && seller.ownDelivery)
-    : [];
-  const usesPlatform = quote
-    ? quote.sellers.some((seller) => seller.deliverable && !seller.ownDelivery)
-    : true;
 
   // A delivery price of 0 is really charged as 0 by the API: say "Free", not "DZD 0"
   const formatDeliveryPrice = (price: number) =>
@@ -1217,7 +1210,7 @@ function CheckoutContent() {
             <h2 className="text-lg font-bold">{t("summary")}</h2>
 
             <p className="text-xs text-muted-foreground">
-              {ownSellers.length > 0 ? t("mixedDelivery") : t("oneShipment")}
+              {t("oneShipment")}
             </p>
 
             <div className="space-y-3">
@@ -1260,58 +1253,20 @@ function CheckoutContent() {
                 </span>
               </div>
 
-              {quote && ownSellers.length > 0 ? (
-                <div className="mt-3 space-y-2 text-sm">
-                  {usesPlatform && (
-                    <div className="flex justify-between gap-3">
-                      <span className="text-muted-foreground">
-                        {t("platformDelivery")}
-                      </span>
-                      <span className="font-medium">
-                        {formatDeliveryPrice(quote.platformFee)}
-                      </span>
-                    </div>
-                  )}
-                  {ownSellers.map((seller) => (
-                    <div
-                      key={seller.sellerId}
-                      className="flex justify-between gap-3"
-                    >
-                      <span className="text-muted-foreground">
-                        {t("deliveryBy", { seller: seller.sellerName })}
-                      </span>
-                      <span className="shrink-0 font-medium">
-                        {formatDeliveryPrice(seller.fee)}
-                      </span>
-                    </div>
-                  ))}
-                  <div className="flex justify-between gap-3 border-t border-dashed border-border pt-2">
-                    <span className="text-muted-foreground">
-                      {t("deliveryFee")}
-                    </span>
-                    <span className="font-medium">
-                      {blockedItems.length > 0
-                        ? "—"
-                        : formatDeliveryPrice(deliveryFee)}
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-3 flex justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    {t("deliveryFee")}
-                  </span>
-                  <span className="font-medium">
-                    {blockedItems.length > 0
-                      ? "—"
-                      : selectedWilaya && (!hasCommune || quote)
-                      ? formatDeliveryPrice(deliveryFee)
-                      : selectedWilaya && hasCommune
-                      ? "…"
-                      : "—"}
-                  </span>
-                </div>
-              )}
+              <div className="mt-3 flex justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {t("deliveryFee")}
+                </span>
+                <span className="font-medium">
+                  {blockedItems.length > 0
+                    ? "—"
+                    : selectedWilaya && (!hasCommune || quote)
+                    ? formatDeliveryPrice(deliveryFee)
+                    : selectedWilaya && hasCommune
+                    ? "…"
+                    : "—"}
+                </span>
+              </div>
 
               <div className="mt-4 flex justify-between border-t border-border pt-4 text-base font-bold">
                 <span>{t("total")}</span>

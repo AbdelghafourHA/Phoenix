@@ -14,6 +14,7 @@ import {
   Building2,
   CheckCircle2,
   XCircle,
+  Coins,
 } from "lucide-react";
 
 import { apiClient } from "@/lib/api-client";
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
+import CommunePricesDialog from "@/components/dashboard/CommunePricesDialog";
 import {
   Table,
   TableBody,
@@ -35,6 +37,8 @@ interface Wilaya {
   nameAr: string;
   nameFr: string;
   communesCount: number;
+  // How many communes have a home price of their own
+  customCommunes: number;
   officePrice: number;
   homePrice: number;
   isActive: boolean;
@@ -51,6 +55,8 @@ export default function AdminWilayasPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [drafts, setDrafts] = useState<Record<number, Wilaya>>({});
   const [confirmRefreshOpen, setConfirmRefreshOpen] = useState(false);
+  // The wilaya whose commune prices are being edited (null = dialog closed)
+  const [pricesFor, setPricesFor] = useState<number | null>(null);
 
   const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey: ["admin-shipping-wilayas"],
@@ -177,6 +183,8 @@ export default function AdminWilayasPage() {
     saveMutation.mutate(Object.values(drafts));
   };
 
+  const pricesRow = rows.find((row) => row.wilayaCode === pricesFor);
+
   const handleRefresh = async () => {
     if (hasChanges) {
       setConfirmRefreshOpen(true);
@@ -204,6 +212,16 @@ export default function AdminWilayasPage() {
         cancelText={tc("cancel")}
         onConfirm={discardAndRefresh}
       />
+
+      {pricesRow && (
+        <CommunePricesDialog
+          // A new dialog (and a new draft) for every wilaya
+          key={pricesRow.wilayaCode}
+          wilaya={pricesRow}
+          defaultPrice={pricesRow.homePrice}
+          onClose={() => setPricesFor(null)}
+        />
+      )}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -367,8 +385,30 @@ export default function AdminWilayasPage() {
                         </div>
                       </TableCell>
 
-                      <TableCell className="tabular-nums">
-                        {row.communesCount}
+                      <TableCell>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="tabular-nums">
+                            {row.communesCount}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            className="h-8 gap-1.5 px-2"
+                            onClick={() => setPricesFor(row.wilayaCode)}
+                          >
+                            <Coins className="h-3.5 w-3.5" />
+                            {t("communePrices")}
+                            {row.customCommunes > 0 && (
+                              <Badge
+                                variant="secondary"
+                                className="h-5 px-1.5 tabular-nums"
+                              >
+                                {row.customCommunes}
+                              </Badge>
+                            )}
+                          </Button>
+                        </div>
                       </TableCell>
 
                       <TableCell>

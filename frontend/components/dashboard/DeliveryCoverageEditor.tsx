@@ -11,7 +11,6 @@ import {
   MapPin,
   Save,
   Search,
-  Truck,
 } from "lucide-react";
 
 import { ApiError, apiClient } from "@/lib/api-client";
@@ -20,25 +19,23 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 
 // ---------------------------------------------------------------------------
-// Where does a seller deliver, and how much does it cost?
+// Where does a seller deliver?
 // Used by the seller himself (/seller/delivery) and by the super admin (a
-// dialog on the sellers page). Only the `endpoint` differs.
+// page opened from the sellers list). Only the `endpoint` differs.
 //
 // For every wilaya the platform delivers to, the seller picks:
 //   all     = every commune (he can untick some)
 //   some    = only the communes he ticks
 //   none    = no delivery there
-// and, optionally, HIS OWN home price (per wilaya or per commune). With no price
-// the platform delivers at the wilaya's price and the fee is shared with the
-// other sellers of the order; with a price he delivers himself.
+// He NEVER sets a price: delivery prices belong to the super admin, and the
+// customer pays one delivery fee per order.
 // ---------------------------------------------------------------------------
 
 type Mode = "all" | "some" | "none";
 
-type CommuneDraft = { enabled: boolean; price: string };
+type CommuneDraft = { enabled: boolean };
 type WilayaDraft = {
   mode: Mode;
-  price: string;
   communes: Record<number, CommuneDraft>;
 };
 type Draft = {
@@ -51,12 +48,10 @@ type Draft = {
 type CommuneRule = {
   communeId: number;
   enabled: boolean;
-  homePrice?: number | null;
 };
 type WilayaRule = {
   wilayaCode: number;
   enabled: boolean | null;
-  homePrice?: number | null;
   communes: CommuneRule[];
 };
 type Coverage = {
@@ -71,26 +66,14 @@ type ActiveWilaya = {
   wilayaCode: number;
   nameFr: string;
   nameAr: string;
-  officePrice: number;
-  homePrice: number;
 };
 
 type Commune = { id: number; nameFr: string; nameAr: string };
 
-const MAX_PRICE = 1_000_000;
-
-// A saved price as the text of its input ("" = no price)
-const priceText = (value: number | null | undefined): string =>
-  value === null || value === undefined ? "" : String(value);
-
 const emptyWilaya = (): WilayaDraft => ({
   mode: "none",
-  price: "",
   communes: {},
 });
-
-const isPriceValid = (value: string) =>
-  value === "" || (/^\d+$/.test(value) && Number(value) <= MAX_PRICE);
 
 // ---- saved rules -> what the page edits -------------------------------------
 const toDraft = (config: Coverage, wilayas: ActiveWilaya[]): Draft => {
@@ -107,10 +90,7 @@ const toDraft = (config: Coverage, wilayas: ActiveWilaya[]): Draft => {
 
     const communes: Record<number, CommuneDraft> = {};
     for (const commune of rule?.communes ?? []) {
-      communes[commune.communeId] = {
-        enabled: commune.enabled,
-        price: priceText(commune.homePrice),
-      };
+      communes[commune.communeId] = { enabled: commune.enabled };
     }
 
     const wilayaEnabled = rule?.enabled ?? config.defaultEnabled;
@@ -118,7 +98,6 @@ const toDraft = (config: Coverage, wilayas: ActiveWilaya[]): Draft => {
 
     result.wilayas[wilaya.wilayaCode] = {
       mode: wilayaEnabled ? "all" : anyCommuneOn ? "some" : "none",
-      price: priceText(rule?.homePrice),
       communes,
     };
   }
@@ -146,33 +125,21 @@ const toPayload = (draft: Draft, wilayas: ActiveWilaya[], config: Coverage) => {
 
     if (item.mode !== "none") {
       for (const [id, commune] of Object.entries(item.communes)) {
-        const price =
-          commune.enabled && commune.price !== ""
-            ? Number(commune.price)
-            : null;
-        if (commune.enabled !== wilayaEnabled || price !== null) {
-          communes.push({
-            communeId: Number(id),
-            enabled: commune.enabled,
-            ...(price !== null ? { homePrice: price } : {}),
-          });
+        if (commune.enabled !== wilayaEnabled) {
+          communes.push({ communeId: Number(id), enabled: commune.enabled });
         }
       }
       communes.sort((a, b) => a.communeId - b.communeId);
     }
 
-    const price =
-      item.mode !== "none" && item.price !== "" ? Number(item.price) : null;
-
     const enabled =
       wilayaEnabled === draft.defaultEnabled ? null : wilayaEnabled;
 
-    if (enabled === null && price === null && communes.length === 0) continue;
+    if (enabled === null && communes.length === 0) continue;
 
     coverage.push({
       wilayaCode: wilaya.wilayaCode,
       enabled,
-      ...(price !== null ? { homePrice: price } : {}),
       communes,
     });
   }
@@ -242,17 +209,6 @@ export default function DeliveryCoverageEditor({
     [draft, wilayas, config]
   );
   const hasChanges = !!payload && JSON.stringify(payload) !== savedJson;
-
-  const invalidPrice = useMemo(() => {
-    if (!draft) return false;
-    return Object.values(draft.wilayas).some(
-      (item) =>
-        !isPriceValid(item.price) ||
-        Object.values(item.communes).some(
-          (commune) => !isPriceValid(commune.price)
-        )
-    );
-  }, [draft]);
 
   const nowhere = useMemo(() => {
     if (!draft || wilayas.length === 0) return false;
@@ -359,12 +315,12 @@ export default function DeliveryCoverageEditor({
 
   return (
     <div className="space-y-6">
-      {/* How the prices work */}
+      {/* Who sets the prices */}
       <div className="rounded-xl border bg-card p-4 text-sm shadow-sm">
         <p className="font-semibold">{t("howTitle")}</p>
         <ul className="mt-2 list-disc space-y-1 ps-5 text-muted-foreground">
           <li>{t("howPlatform")}</li>
-          <li>{t("howOwn")}</li>
+          <li>{t("howOneFee")}</li>
         </ul>
       </div>
 
@@ -503,11 +459,6 @@ export default function DeliveryCoverageEditor({
 
       {/* Save */}
       <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-3 rounded-xl border bg-card/95 p-3 shadow-lg backdrop-blur">
-        {invalidPrice && (
-          <p role="alert" className="me-auto text-sm text-destructive">
-            {t("invalidPrice")}
-          </p>
-        )}
         <Button
           type="button"
           variant="outline"
@@ -521,9 +472,7 @@ export default function DeliveryCoverageEditor({
         </Button>
         <Button
           type="button"
-          disabled={
-            !hasChanges || invalidPrice || saveMutation.isPending || !payload
-          }
+          disabled={!hasChanges || saveMutation.isPending || !payload}
           onClick={() => saveMutation.mutate()}
         >
           {saveMutation.isPending ? (
@@ -538,10 +487,10 @@ export default function DeliveryCoverageEditor({
   );
 }
 
-// Did the seller make a choice for this wilaya (a price or commune rules)?
+// Did the seller make a choice for this wilaya (commune rules)?
 // A wilaya with no choice simply follows the default.
 const hasOwnChoice = (item: WilayaDraft) =>
-  item.price !== "" || Object.keys(item.communes).length > 0;
+  Object.keys(item.communes).length > 0;
 
 function WilayaRow({
   wilaya,
@@ -553,7 +502,6 @@ function WilayaRow({
   onChange: (patch: Partial<WilayaDraft>) => void;
 }) {
   const t = useTranslations("Dashboard.delivery");
-  const tc = useTranslations("Dashboard.common");
   const locale = useLocale();
 
   const [open, setOpen] = useState(false);
@@ -609,33 +557,21 @@ function WilayaRow({
           </select>
 
           {item.mode !== "none" && (
-            <>
-              <PriceField
-                value={item.price}
-                placeholder={t("platformPrice", {
-                  price: wilaya.homePrice,
-                })}
-                currency={tc("currencyShort")}
-                label={t("wilayaPriceLabel", { name })}
-                onChange={(price) => onChange({ price })}
-              />
-
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-9 gap-1 px-2"
-                aria-expanded={open}
-                onClick={() => setOpen((value) => !value)}
-              >
-                {t("communes")}
-                {open ? (
-                  <ChevronUp className="h-4 w-4" />
-                ) : (
-                  <ChevronDown className="h-4 w-4" />
-                )}
-              </Button>
-            </>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-9 gap-1 px-2"
+              aria-expanded={open}
+              onClick={() => setOpen((value) => !value)}
+            >
+              {t("communes")}
+              {open ? (
+                <ChevronUp className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </Button>
           )}
         </div>
       </div>
@@ -644,7 +580,6 @@ function WilayaRow({
         <CommuneList
           wilayaCode={wilaya.wilayaCode}
           item={item}
-          wilayaHomePrice={wilaya.homePrice}
           onChange={onChange}
         />
       )}
@@ -655,12 +590,10 @@ function WilayaRow({
 function CommuneList({
   wilayaCode,
   item,
-  wilayaHomePrice,
   onChange,
 }: {
   wilayaCode: number;
   item: WilayaDraft;
-  wilayaHomePrice: number;
   onChange: (patch: Partial<WilayaDraft>) => void;
 }) {
   const t = useTranslations("Dashboard.delivery");
@@ -680,26 +613,21 @@ function CommuneList({
   // A commune with no rule of his own follows the wilaya choice
   const baseEnabled = item.mode === "all";
   const stateOf = (id: number): CommuneDraft =>
-    item.communes[id] ?? { enabled: baseEnabled, price: "" };
+    item.communes[id] ?? { enabled: baseEnabled };
 
-  const setCommune = (id: number, patch: Partial<CommuneDraft>) => {
-    const next = { ...stateOf(id), ...patch };
+  const setCommune = (id: number, enabled: boolean) => {
     const communes = { ...item.communes };
-    // Back to the default and no price: the rule is not needed anymore
-    if (next.enabled === baseEnabled && next.price === "") delete communes[id];
-    else communes[id] = next;
+    // Back to the wilaya choice: the rule is not needed anymore
+    if (enabled === baseEnabled) delete communes[id];
+    else communes[id] = { enabled };
     onChange({ communes });
   };
 
   const setAll = (enabled: boolean) => {
     const communes = { ...item.communes };
     for (const commune of communesQuery.data ?? []) {
-      const next = { ...stateOf(commune.id), enabled };
-      if (next.enabled === baseEnabled && next.price === "") {
-        delete communes[commune.id];
-      } else {
-        communes[commune.id] = next;
-      }
+      if (enabled === baseEnabled) delete communes[commune.id];
+      else communes[commune.id] = { enabled };
     }
     onChange({ communes });
   };
@@ -793,7 +721,7 @@ function CommuneList({
                     className="h-4 w-4 shrink-0 accent-primary"
                     checked={state.enabled}
                     onChange={(event) =>
-                      setCommune(commune.id, { enabled: event.target.checked })
+                      setCommune(commune.id, event.target.checked)
                     }
                   />
                   <span
@@ -804,66 +732,11 @@ function CommuneList({
                     {name}
                   </span>
                 </label>
-
-                {state.enabled && (
-                  <PriceField
-                    value={state.price}
-                    placeholder={String(
-                      item.price !== "" ? item.price : wilayaHomePrice
-                    )}
-                    currency={tc("currencyShort")}
-                    label={t("communePriceLabel", { name })}
-                    onChange={(price) => setCommune(commune.id, { price })}
-                  />
-                )}
               </li>
             );
           })}
         </ul>
       )}
-    </div>
-  );
-}
-
-function PriceField({
-  value,
-  placeholder,
-  currency,
-  label,
-  onChange,
-}: {
-  value: string;
-  placeholder: string;
-  currency: string;
-  label: string;
-  onChange: (value: string) => void;
-}) {
-  const invalid = !isPriceValid(value);
-  return (
-    <div className="flex items-center gap-1.5">
-      <Truck className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-      <Input
-        inputMode="numeric"
-        aria-label={label}
-        aria-invalid={invalid}
-        value={value}
-        placeholder={placeholder}
-        onChange={(event) =>
-          onChange(
-            event.target.value
-              // Arabic-Indic digits (٠-٩) count as the same numbers
-              .replace(/[٠-٩]/g, (digit) =>
-                String(digit.charCodeAt(0) - 0x0660)
-              )
-              .replace(/\D/g, "")
-              .slice(0, 7)
-          )
-        }
-        className={`h-9 w-28 text-end tabular-nums ${
-          invalid ? "border-destructive" : ""
-        }`}
-      />
-      <span className="shrink-0 text-xs text-muted-foreground">{currency}</span>
     </div>
   );
 }

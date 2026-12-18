@@ -6,10 +6,7 @@ import Product from "../models/Product";
 import SellerDelivery from "../models/SellerDelivery";
 import ShippingZone from "../models/ShippingZone";
 import User from "../models/User";
-import {
-  computeDeliveryFees,
-  loadDeliveryQuote,
-} from "../utils/deliveryQuote";
+import { computeDeliveryFee, loadDeliveryQuote } from "../utils/deliveryQuote";
 import { getCommune, getWilaya, getWilayas } from "../utils/wilayas";
 
 // GET /shipping/wilayas   (public)
@@ -99,6 +96,8 @@ export const getAllWilayas = async (
         nameFr: wilaya.nameFr,
         nameAr: wilaya.nameAr,
         communesCount: wilaya.communes.length,
+        // How many communes have a home price of their own
+        customCommunes: zone?.communePrices?.length ?? 0,
         officePrice: zone?.officePrice ?? 0,
         homePrice: zone?.homePrice ?? 0,
         isActive: zone?.isActive ?? false,
@@ -155,6 +154,85 @@ export const updateWilayas = async (
       status: "success",
       message: "Delivery settings saved successfully",
       data: { updated: rows.length },
+    });
+  } catch (error) {
+    sendError(res, error);
+  }
+};
+
+// GET /shipping/admin/wilayas/:code/communes   (super admin)
+// Every commune of the wilaya with the home price the super admin gave it
+// (null = the commune uses the wilaya's home price).
+export const getWilayaCommunePrices = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const code = Number(req.params.code);
+    const wilaya = Number.isInteger(code) ? getWilaya(code) : undefined;
+    if (!wilaya) throw new AppError("Unknown wilaya code", 404);
+
+    const zone = await ShippingZone.findOne({ wilayaCode: code })
+      .select("homePrice communePrices")
+      .lean();
+
+    const priceByCommune = new Map(
+      (zone?.communePrices ?? []).map((row) => [row.communeId, row.homePrice])
+    );
+
+    res.set("Cache-Control", "no-store");
+    res.status(200).json({
+      status: "success",
+      data: {
+        wilayaHomePrice: zone?.homePrice ?? 0,
+        communes: wilaya.communes.map((commune) => ({
+          id: commune.id,
+          nameFr: commune.nameFr,
+          nameAr: commune.nameAr,
+          homePrice: priceByCommune.get(commune.id) ?? null,
+        })),
+      },
+    });
+  } catch (error) {
+    sendError(res, error);
+  }
+};
+
+// PUT /shipping/admin/wilayas/:code/communes   body: { prices: [{ communeId, homePrice }] }
+// Replaces the list of communes that have a price of their own. A commune that
+// is not in the list goes back to the wilaya's home price.
+export const updateWilayaCommunePrices = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const code = Number(req.params.code);
+    const wilaya = Number.isInteger(code) ? getWilaya(code) : undefined;
+    if (!wilaya) throw new AppError("Unknown wilaya code", 404);
+
+    const prices = req.body.prices as { communeId: number; homePrice: number }[];
+
+    const unknown = prices.find((row) => !getCommune(code, row.communeId));
+    if (unknown) {
+      throw new AppError(
+        `Commune ${unknown.communeId} does not belong to wilaya ${code}`,
+        400
+      );
+    }
+
+    const sorted = [...prices].sort((a, b) => a.communeId - b.communeId);
+
+    // Creates the wilaya's setting (still switched off, prices 0) if it has none
+    await ShippingZone.updateOne(
+      { wilayaCode: code },
+      { $set: { communePrices: sorted } },
+      { upsert: true }
+    );
+
+    res.status(200).json({
+      status: "success",
+      message: "Commune prices saved successfully",
+      data: { updated: sorted.length },
     });
   } catch (error) {
     sendError(res, error);
@@ -237,8 +315,6 @@ export const quoteDelivery = async (
         sellerId,
         sellerName: sellerNameById.get(sellerId) ?? "",
         deliverable: resolution.ok,
-        ownDelivery: resolution.ok ? resolution.ownDelivery : false,
-        fee: resolution.ok && resolution.ownDelivery ? resolution.fee : 0,
         reason: resolution.ok ? null : resolution.reason,
       };
     });
@@ -260,7 +336,8 @@ export const quoteDelivery = async (
       };
     });
 
-    const fees = computeDeliveryFees(
+    // ONE fee for the whole order, set by the super admin
+    const totalFee = computeDeliveryFee(
       quote,
       type,
       sellerRows.filter((row) => row.deliverable).map((row) => row.sellerId)
@@ -271,11 +348,10 @@ export const quoteDelivery = async (
       status: "success",
       data: {
         zoneActive: !!quote.zone,
+        // The prices of THIS commune (its own home price, or the wilaya's)
         officePrice: quote.zone?.officePrice ?? 0,
         homePrice: quote.zone?.homePrice ?? 0,
-        platformFee: fees.platformFee,
-        ownFees: fees.ownFees,
-        totalFee: fees.total,
+        totalFee,
         sellers: sellerRows,
         items: itemRows,
       },
@@ -296,11 +372,9 @@ type CoverageBody = {
   coverage: {
     wilayaCode: number;
     enabled: boolean | null;
-    homePrice: number | null;
     communes: {
       communeId: number;
       enabled: boolean;
-      homePrice: number | null;
     }[];
   }[];
 };
@@ -311,18 +385,16 @@ const readCoverage = async (sellerId: string) => {
     .lean();
 
   return {
-    // false = never saved: the seller delivers everywhere at the platform prices
+    // false = never saved: the seller delivers everywhere the platform delivers
     configured: !!config,
     defaultEnabled: config?.defaultEnabled ?? true,
     officeEnabled: config?.officeEnabled ?? true,
     coverage: (config?.coverage ?? []).map((rule) => ({
       wilayaCode: rule.wilayaCode,
       enabled: rule.enabled ?? null,
-      homePrice: rule.homePrice ?? null,
       communes: (rule.communes ?? []).map((commune) => ({
         communeId: commune.communeId,
         enabled: commune.enabled,
-        homePrice: commune.homePrice ?? null,
       })),
     })),
   };
@@ -346,10 +418,7 @@ const saveCoverage = async (sellerId: string, body: CoverageBody) => {
 
   // A wilaya row that says nothing is not stored
   const coverage = body.coverage.filter(
-    (rule) =>
-      rule.enabled != null ||
-      rule.homePrice != null ||
-      rule.communes.length > 0
+    (rule) => rule.enabled != null || rule.communes.length > 0
   );
 
   await SellerDelivery.findOneAndUpdate(

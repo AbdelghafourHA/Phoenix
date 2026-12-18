@@ -23,7 +23,7 @@ import {
   readLocale,
   type ChangedGroup,
 } from "../utils/orderNotifications";
-import { computeDeliveryFees, loadDeliveryQuote } from "../utils/deliveryQuote";
+import { computeDeliveryFee, loadDeliveryQuote } from "../utils/deliveryQuote";
 import { getCommune, getWilaya } from "../utils/wilayas";
 import { MAX_LINE_QUANTITY } from "../validators/orderValidator";
 import { createHash } from "crypto";
@@ -137,8 +137,8 @@ const recalculateOrder = (order: any) => {
     0
   );
 
-  // Orders placed before sellers could deliver themselves have no separate
-  // platform fee: their whole delivery fee WAS the shared platform fee.
+  // Orders placed before the platform fee was stored separately have none:
+  // their whole delivery fee WAS the platform fee.
   if (
     order.platformDeliveryFee === undefined ||
     order.platformDeliveryFee === null
@@ -146,9 +146,9 @@ const recalculateOrder = (order: any) => {
     order.platformDeliveryFee = order.deliveryFee;
   }
 
-  // The shared platform fee stays while at least one seller who uses the
-  // platform delivery is still active. A seller who delivers himself brings his
-  // own fee, which goes away if his part is cancelled.
+  // The platform fee stays while at least one seller of the order is still
+  // active. (Only the oldest orders have a seller who delivered himself at his
+  // own price: that fee goes away if his part is cancelled.)
   const usesPlatform = activeGroups.some((group: any) => !group.ownDelivery);
   const ownFees = activeGroups.reduce(
     (sum: number, group: any) =>
@@ -372,8 +372,6 @@ export const createOrder = async (
             sellerName: string;
             items: any[];
             subtotal: number;
-            ownDelivery: boolean;
-            deliveryFee: number;
             status: OrderStatus;
             statusHistory: any[];
           }
@@ -447,8 +445,6 @@ export const createOrder = async (
             sellerName: seller.name,
             items: [],
             subtotal: 0,
-            ownDelivery: sellerQuote.ownDelivery,
-            deliveryFee: sellerQuote.ownDelivery ? sellerQuote.fee : 0,
             status: "pending" as const,
             statusHistory: [
               {
@@ -481,12 +477,11 @@ export const createOrder = async (
 
         if (issues.length) throw new OrderIssuesError(issues);
 
-        // The delivery fee of exactly the sellers in this order: one shared
-        // platform fee + what the sellers who deliver themselves ask
-        const fees = computeDeliveryFees(deliveryQuote, delivery.type, [
+        // ONE delivery fee for the whole order, set by the super admin: it
+        // depends on the commune and the delivery type, not on the sellers
+        const deliveryFee = computeDeliveryFee(deliveryQuote, delivery.type, [
           ...groups.keys(),
         ]);
-        const deliveryFee = fees.total;
 
         if (deliveryFee !== expectedDeliveryFee) {
           throw new AppError(
@@ -554,7 +549,7 @@ export const createOrder = async (
               checkoutFingerprint,
               subtotal,
               deliveryFee,
-              platformDeliveryFee: fees.platformFee,
+              platformDeliveryFee: deliveryFee,
               total: subtotal + deliveryFee,
             },
           ],

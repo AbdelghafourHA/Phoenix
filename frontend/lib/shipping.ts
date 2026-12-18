@@ -4,6 +4,7 @@ import { apiClient } from "@/lib/api-client";
 // POST /shipping/quote: "can the sellers of my cart deliver to this commune,
 // and what does it cost?" The server runs the same rules again when the
 // order is placed, so what the checkout shows is what it enforces.
+// The price is set by the platform only: ONE delivery fee per order.
 // ---------------------------------------------------------------------------
 
 export type DeliveryType = "office" | "home";
@@ -20,9 +21,6 @@ export interface DeliveryQuoteSeller {
   sellerId: string;
   sellerName: string;
   deliverable: boolean;
-  // true = the seller delivers himself and asks his own price (`fee`)
-  ownDelivery: boolean;
-  fee: number;
   reason: Exclude<NotDeliverableReason, "removed"> | null;
 }
 
@@ -37,12 +35,10 @@ export interface DeliveryQuoteItem {
 export interface DeliveryQuote {
   // false = the platform does not deliver to this wilaya (anymore)
   zoneActive: boolean;
+  // The prices of THIS commune (its own home price, or the wilaya's)
   officePrice: number;
   homePrice: number;
-  // ONE fee shared by the sellers who use the platform delivery
-  platformFee: number;
-  // The sum of the fees of the sellers who deliver themselves
-  ownFees: number;
+  // The ONE delivery fee of the order (0 when nothing can be delivered)
   totalFee: number;
   sellers: DeliveryQuoteSeller[];
   items: DeliveryQuoteItem[];

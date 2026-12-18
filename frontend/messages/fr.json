@@ -432,10 +432,7 @@
     "switchToHome": "Passer à la livraison à domicile",
     "switchToOffice": "Passer à la livraison au bureau",
     "removeUnavailable": "Retirer ces articles de mon panier",
-    "removedUnavailable": "Articles retirés de votre panier",
-    "mixedDelivery": "Certains vendeurs livrent eux-mêmes : leur livraison est facturée séparément.",
-    "platformDelivery": "Livraison plateforme",
-    "deliveryBy": "Livraison par {seller}"
+    "removedUnavailable": "Articles retirés de votre panier"
   },
   "Orders": {
     "title": "Mes commandes",
@@ -744,7 +741,7 @@
       "discardDescription": "Vous allez perdre les modifications non enregistrées. Voulez-vous continuer ?",
       "discardConfirm": "Oui, actualiser",
       "title": "Gestion des wilayas et de la livraison",
-      "subtitle": "Contrôlez les tarifs de livraison au bureau et à domicile, ainsi que la disponibilité du service pour chaque wilaya.",
+      "subtitle": "Vous êtes le seul à fixer les prix de livraison. Définissez le prix bureau et domicile de chaque wilaya ; chaque commune applique le prix à domicile de la wilaya, sauf si vous lui en donnez un propre. Les vendeurs choisissent seulement où ils livrent.",
       "unsaved": "Modifications non enregistrées ({count})",
       "filterAll": "Toutes les wilayas",
       "filterActive": "Wilayas activées",
@@ -761,7 +758,19 @@
       "inactive": "Désactivée",
       "disable": "Désactiver",
       "enable": "Activer",
-      "footnote": "Les wilayas désactivées ne seront pas proposées aux clients lors de la commande."
+      "footnote": "Les wilayas désactivées ne seront pas proposées aux clients lors de la commande.",
+      "communePrices": "Prix par commune",
+      "communePricesTitle": "Prix de livraison à domicile : {name}",
+      "communePricesDescription": "Chaque commune applique le prix à domicile de la wilaya ({price}). Saisissez un prix seulement pour les communes dont le tarif doit être différent ; les autres suivent la wilaya automatiquement.",
+      "searchCommune": "Rechercher une commune…",
+      "customCount": "{count, plural, =0 {Aucune commune n'a son propre prix} one {# commune a son propre prix} other {# communes ont leur propre prix}}",
+      "resetAll": "Prix de la wilaya partout",
+      "communePriceLabel": "Prix à domicile à {name}",
+      "communePricesSaved": "Prix des communes enregistrés.",
+      "communePricesSaveError": "Impossible d'enregistrer les prix des communes.",
+      "communePricesLoading": "Chargement des communes…",
+      "communePricesLoadError": "Impossible de charger les communes.",
+      "noCommuneMatches": "Aucune commune ne correspond à la recherche."
     },
     "sellerSettings": {
       "nameMin": "Le nom de la boutique doit contenir au moins 3 caractères",
@@ -1193,10 +1202,9 @@
     },
     "delivery": {
       "title": "Livraison",
-      "subtitle": "Choisissez où vous livrez et à quel prix. Les clients ne peuvent commander vos produits que dans les zones que vous activez.",
-      "howTitle": "Comment fonctionnent les prix",
-      "howPlatform": "Aucun prix saisi : la plateforme livre au tarif habituel de la wilaya (le nombre en gris). Si le client achète aussi chez d'autres vendeurs, ils partagent des frais de livraison uniques.",
-      "howOwn": "Prix saisi : vous livrez la commande vous-même et le client paie votre prix, séparément des autres vendeurs.",
+      "subtitle": "Choisissez où vous livrez. Les clients ne peuvent commander vos produits que dans les zones que vous activez.",
+      "howTitle": "Qui fixe les prix de livraison ?",
+      "howPlatform": "La plateforme fixe les prix de livraison, identiques pour tous les vendeurs. Vous choisissez où vous livrez, jamais le prix.",
       "modeTitle": "Où livrez-vous ?",
       "modeAll": "Partout où la plateforme livre",
       "modeAllHint": "Désactivez ensuite les zones que vous ne pouvez pas atteindre.",
@@ -1219,16 +1227,12 @@
       "areaAll": "Toutes les communes",
       "areaSome": "Certaines communes",
       "areaNone": "Pas de livraison",
-      "platformPrice": "{price}",
-      "wilayaPriceLabel": "Prix à domicile pour toute la wilaya {name}",
       "communes": "Communes",
       "someHint": "Cochez les communes où vous livrez.",
-      "allHint": "Décochez les communes que vous ne pouvez pas atteindre. Saisissez un prix seulement là où vous livrez vous-même.",
+      "allHint": "Décochez les communes que vous ne pouvez pas atteindre.",
       "searchCommune": "Rechercher une commune…",
       "selectAll": "Tout sélectionner",
       "clearAll": "Tout désélectionner",
-      "communePriceLabel": "Prix à domicile à {name}",
-      "invalidPrice": "Les prix doivent être des nombres entiers entre 0 et 1 000 000.",
       "discard": "Annuler les modifications",
       "saved": "Paramètres de livraison enregistrés",
       "saveError": "Impossible d'enregistrer vos paramètres de livraison.",
@@ -1236,8 +1240,9 @@
       "loadError": "Impossible de charger les paramètres de livraison.",
       "footnote": "Seules les wilayas desservies par la plateforme sont listées. Les commandes déjà passées ne sont jamais affectées par un changement ultérieur.",
       "adminTitle": "Livraison de {name}",
-      "adminSubtitle": "Choisissez où ce vendeur livre et à quel prix.",
-      "backToSellers": "Retour aux vendeurs"
+      "adminSubtitle": "Choisissez où ce vendeur livre. Les prix se fixent dans la page Wilayas et livraison.",
+      "backToSellers": "Retour aux vendeurs",
+      "howOneFee": "Le client paie des frais de livraison uniques par commande, même si elle contient des produits de plusieurs vendeurs."
     }
   }
 }

@@ -48,8 +48,10 @@ export interface ISellerOrderGroup {
   sellerName: string;
   items: IOrderItem[];
   subtotal: number;
-  // true = this seller delivers HIMSELF and asks his own price (deliveryFee);
-  // false = he uses the platform delivery, whose fee is shared (see the order)
+  // OLD ORDERS ONLY: before the super admin became the only one to set delivery
+  // prices, a seller could deliver himself at his own price (ownDelivery +
+  // deliveryFee). New orders always have ownDelivery false and deliveryFee 0:
+  // they pay ONE platform fee (see the order).
   ownDelivery: boolean;
   deliveryFee: number;
   status: OrderStatus;
@@ -63,11 +65,12 @@ export interface IOrder extends Document {
   delivery: IOrderDelivery;
   paymentMethod: "cod";
   subtotal: number;
-  // What the customer pays for delivery NOW: the shared platform fee (only while
-  // a seller who uses it is still active) + the fees of the own-delivery sellers
+  // What the customer pays for delivery NOW: the platform fee (only while at
+  // least one seller of the order is still active) + the old own-delivery fees
+  // of the oldest orders
   deliveryFee: number;
-  // The shared platform fee quoted at checkout. Missing on old orders: then
-  // their `deliveryFee` was that fee.
+  // The platform fee quoted at checkout. Missing on old orders: then their
+  // `deliveryFee` was that fee.
   platformDeliveryFee?: number;
   total: number;
   createdAt: Date;

@@ -38,23 +38,48 @@ export const updateWilayasSchema = z.object({
 });
 
 // ---------------------------------------------------------------------------
+// PUT /shipping/admin/wilayas/:code/communes
+// The home prices the super admin gave to SOME communes of one wilaya (the
+// other communes use the wilaya's home price). The whole list is replaced.
+// ---------------------------------------------------------------------------
+export const MAX_COMMUNES_PER_WILAYA = 1000;
+
+export const updateCommunePricesSchema = z.object({
+  params: z.object({
+    code: z.string().regex(/^\d{1,2}$/, "Invalid wilaya code"),
+  }),
+  body: z.object({
+    prices: z
+      .array(
+        z.object({
+          communeId: z.number().int().min(0),
+          homePrice: priceSchema,
+        })
+      )
+      .max(MAX_COMMUNES_PER_WILAYA, "Too many communes")
+      .refine(
+        (rows) =>
+          new Set(rows.map((row) => row.communeId)).size === rows.length,
+        { message: "Duplicate communes are not allowed" }
+      ),
+  }),
+});
+
+// ---------------------------------------------------------------------------
 // PUT /shipping/seller  (and PUT /shipping/admin/sellers/:id)
 // The WHOLE coverage of one seller, replaced in one request. The body is kept
 // small on purpose (the API reads at most 100 KB): rules equal to the default
-// are not sent, and an empty price is simply left out.
+// are not sent. A seller only switches places on or off: there is no price here
+// (an old client that still sends one is simply ignored, Zod drops it).
 // ---------------------------------------------------------------------------
-const optionalPrice = priceSchema.nullish().transform((value) => value ?? null);
-
 const communeRuleSchema = z.object({
   communeId: z.number().int().min(0),
   enabled: z.boolean(),
-  homePrice: optionalPrice,
 });
 
 const wilayaRuleSchema = z.object({
   wilayaCode: z.number().int().min(1).max(99),
   enabled: z.boolean().nullish().transform((value) => value ?? null),
-  homePrice: optionalPrice,
   communes: z
     .array(communeRuleSchema)
     .max(1000, "Too many communes")
