@@ -9,6 +9,7 @@ import productRoutes from "./routes/productRoutes";
 import uploadRoutes from "./routes/uploadRoutes";
 import sellerRoutes from "./routes/sellerRoutes";
 import categoryRoutes from "./routes/categoryRoutes";
+import heroRoutes from "./routes/heroRoutes";
 import cartRoutes from "./routes/cartRoutes";
 import shippingRoutes from "./routes/shippingRoutes";
 import orderRoutes from "./routes/orderRoutes";
@@ -39,7 +40,7 @@ if (process.env.NODE_ENV === "production") {
     "trust proxy",
     Number.isInteger(proxyHops) && proxyHops >= 0 && proxyHops <= 5
       ? proxyHops
-      : 1
+      : 1,
   );
 }
 
@@ -50,7 +51,7 @@ app.use(helmet());
 app.use(compression());
 if (process.env.NODE_ENV === "production" && !process.env.CLIENT_URL) {
   console.warn(
-    "⚠️ CLIENT_URL is not set: the frontend will be blocked by CORS"
+    "⚠️ CLIENT_URL is not set: the frontend will be blocked by CORS",
   );
 }
 // A trailing slash ("https://shop.dz/") would never match the Origin header
@@ -108,6 +109,7 @@ app.use("/api/products", productRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/sellers", sellerRoutes);
 app.use("/api/categories", categoryRoutes);
+app.use("/api/hero", heroRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/shipping", shippingRoutes);
 app.use("/api/orders", orderRoutes);
@@ -171,10 +173,10 @@ const start = async () => {
         checkoutKey: { $type: "string" },
       },
       name: "uniq_customer_checkout_key",
-    }
+    },
   );
   server = app.listen(PORT, () =>
-    console.log(`🚀 Server running on port ${PORT}`)
+    console.log(`🚀 Server running on port ${PORT}`),
   );
 };
 

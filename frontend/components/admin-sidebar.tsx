@@ -39,6 +39,7 @@ import {
   FolderTree,
   Users,
   MapPinned,
+  Images,
 } from "lucide-react";
 
 export function AdminSidebar() {
@@ -57,6 +58,7 @@ export function AdminSidebar() {
     { title: tc("manageSellers"), url: "/admin/sellers", icon: Store },
     { title: tc("manageCustomers"), url: "/admin/customers", icon: Users },
     { title: tc("categories"), url: "/admin/categories", icon: FolderTree },
+    { title: t("heroSlides"), url: "/admin/hero", icon: Images },
     { title: tc("allProducts"), url: "/admin/products", icon: Package },
     { title: t("allOrders"), url: "/admin/orders", icon: ShoppingCart },
     { title: t("manageWilayas"), url: "/admin/wilayas", icon: MapPinned },

@@ -1,12 +1,16 @@
 import { cache } from "react";
 import type { CategoryNode } from "@/lib/categories";
+import type { HeroData } from "@/lib/hero";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 const SERVER_FETCH_TIMEOUT_MS = 5_000;
 
 /** API errors other than a genuine 404 should reach the route error boundary. */
 export class ServerApiError extends Error {
-  constructor(message: string, public readonly status?: number) {
+  constructor(
+    message: string,
+    public readonly status?: number,
+  ) {
     super(message);
     this.name = "ServerApiError";
   }
@@ -87,7 +91,7 @@ export const getSeller = cache(
       throw new ServerApiError(`Backend returned ${res.status}`, res.status);
     const json = await res.json();
     return json?.data?.seller ?? null;
-  }
+  },
 );
 
 export const getFeaturedSellers = cache(async (limit = 4) => {
@@ -96,4 +100,15 @@ export const getFeaturedSellers = cache(async (limit = 4) => {
     throw new ServerApiError(`Backend returned ${res.status}`, res.status);
   const json = await res.json();
   return json?.data?.sellers ?? [];
+});
+
+export const getHero = cache(async (): Promise<HeroData> => {
+  const res = await serverFetch(`${API_URL}/hero`);
+  if (!res.ok)
+    throw new ServerApiError(`Backend returned ${res.status}`, res.status);
+  const json = await res.json();
+  return {
+    slides: json?.data?.slides ?? [],
+    autoplaySeconds: Number(json?.data?.autoplaySeconds) || 4,
+  };
 });

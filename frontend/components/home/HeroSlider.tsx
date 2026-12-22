@@ -8,9 +8,11 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import type { HeroSlideView } from "@/lib/hero";
 
-// Every slide's button opens the matching category. If that category was
-// renamed, hidden or deleted, the button opens the whole store instead.
+// DEFAULT slides: shown only while the super admin has not added any slide
+// (dashboard > Home hero). Every button opens the matching category. If that
+// category was renamed, hidden or deleted, the button opens the whole store.
 // The second button of the first slide opens the list of shops (the slide is
 // about "40+ shops"); the others open the whole store.
 const SLIDES: {
@@ -36,8 +38,8 @@ const SLIDES: {
   },
 ];
 
-// Time each slide stays on screen (change this number to go faster/slower)
-const AUTOPLAY_MS = 4000;
+// Time each slide stays on screen when the admin did not choose one
+const DEFAULT_AUTOPLAY_MS = 4000;
 
 // Stagger for the text animation (see .hero-anim in globals.css)
 const delay = (ms: number) => ({ "--delay": `${ms}ms` } as React.CSSProperties);
@@ -51,9 +53,15 @@ type SlideText = {
 
 export default function HeroSlider({
   categorySlugs = [],
+  slides: managedSlides,
+  autoplayMs = DEFAULT_AUTOPLAY_MS,
 }: {
   // Slugs of the categories that exist right now (from the home page)
   categorySlugs?: string[];
+  // The slides chosen by the super admin. Empty = the default slides above.
+  slides?: HeroSlideView[];
+  // Time each slide stays on screen
+  autoplayMs?: number;
 }) {
   const t = useTranslations("Home.hero");
   const tNavbar = useTranslations("Navbar");
@@ -64,7 +72,30 @@ export default function HeroSlider({
       : "/products";
   const isRtl = useLocale() === "ar";
   const texts = t.raw("slides") as SlideText[];
-  const slides = SLIDES.filter((_, i) => texts[i]);
+
+  const defaultSlides: HeroSlideView[] = SLIDES.flatMap((slide, i) => {
+    const text = texts[i];
+    if (!text) return [];
+    return [
+      {
+        key: slide.image,
+        image: slide.image,
+        badge: text.badge,
+        title: text.title,
+        subtitle: text.subtitle,
+        cta: text.cta,
+        href: slideHref(slide.category),
+        secondaryLabel:
+          slide.secondary === "sellers"
+            ? tNavbar("sellers.our")
+            : t("secondaryCta"),
+        secondaryHref: slide.secondary === "sellers" ? "/sellers" : "/products",
+      },
+    ];
+  });
+
+  const slides =
+    managedSlides && managedSlides.length > 0 ? managedSlides : defaultSlides;
 
   const [emblaRef, emblaApi] = useEmblaCarousel({
     loop: true,
@@ -104,7 +135,7 @@ export default function HeroSlider({
     const schedule = () => {
       window.clearTimeout(timer);
       if (dragging || focused || !onScreen || document.hidden) return;
-      timer = window.setTimeout(() => emblaApi.scrollNext(), AUTOPLAY_MS);
+      timer = window.setTimeout(() => emblaApi.scrollNext(), autoplayMs);
     };
 
     const onFocusIn = (e: FocusEvent) => {
@@ -150,7 +181,7 @@ export default function HeroSlider({
       emblaApi.off("pointerUp", onPointerUp);
       document.removeEventListener("visibilitychange", schedule);
     };
-  }, [emblaApi]);
+  }, [emblaApi, autoplayMs]);
 
   return (
     <section
@@ -165,12 +196,11 @@ export default function HeroSlider({
         >
           <div className="flex">
             {slides.map((slide, index) => {
-              const text = texts[index];
               const Title = index === 0 ? "h1" : "h2";
 
               return (
                 <div
-                  key={slide.image}
+                  key={slide.key}
                   role="group"
                   aria-roledescription="slide"
                   aria-label={`${index + 1} / ${slides.length}`}
@@ -195,60 +225,62 @@ export default function HeroSlider({
                   <div className="absolute inset-0 bg-linear-to-t from-night/90 via-night/45 to-night/5 md:bg-linear-to-r md:rtl:bg-linear-to-l md:from-night/85 md:via-night/45 md:to-transparent" />
 
                   <div className="relative z-10 flex h-full flex-col justify-end gap-3 p-6 pb-8 text-white sm:p-10 sm:pb-10 md:max-w-[58%] md:justify-center md:gap-5 md:pb-10 lg:p-16">
-                    <span
-                      style={delay(80)}
-                      className="hero-anim inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-md sm:text-sm"
-                    >
+                    {slide.badge && (
                       <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full bg-amber"
-                      />
-                      {text.badge}
-                    </span>
+                        style={delay(80)}
+                        className="hero-anim inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-md sm:text-sm"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-amber"
+                        />
+                        {slide.badge}
+                      </span>
+                    )}
 
                     <Title
                       style={delay(180)}
                       className="hero-anim max-w-xl text-3xl font-bold leading-[1.15] sm:text-4xl md:text-5xl lg:text-6xl"
                     >
-                      {text.title}
+                      {slide.title}
                     </Title>
 
-                    <p
-                      style={delay(300)}
-                      className="hero-anim line-clamp-3 max-w-md text-[15px] leading-relaxed text-white/80 md:text-lg"
-                    >
-                      {text.subtitle}
-                    </p>
+                    {slide.subtitle && (
+                      <p
+                        style={delay(300)}
+                        className="hero-anim line-clamp-3 max-w-md text-[15px] leading-relaxed text-white/80 md:text-lg"
+                      >
+                        {slide.subtitle}
+                      </p>
+                    )}
 
                     <div
                       style={delay(420)}
                       className="hero-anim mt-1 flex w-full flex-wrap gap-3 sm:w-auto md:mt-2"
                     >
                       <Link
-                        href={slideHref(slide.category)}
+                        href={slide.href}
                         className={buttonVariants({
                           size: "lg",
                           className:
                             "h-12 flex-1 rounded-full bg-primary px-8 text-base font-semibold text-white shadow-flame hover:bg-primary/90 active:scale-[0.98] sm:flex-none md:h-14 md:px-10 md:text-lg",
                         })}
                       >
-                        {text.cta}
+                        {slide.cta}
                       </Link>
-                      <Link
-                        href={
-                          slide.secondary === "sellers" ? "/sellers" : "/products"
-                        }
-                        className={buttonVariants({
-                          variant: "outline",
-                          size: "lg",
-                          className:
-                            "h-12 flex-1 rounded-full border-white/30 bg-white/10 px-7 text-base font-medium text-white backdrop-blur-md hover:bg-white/20 hover:text-white active:scale-[0.98] sm:flex-none md:h-14 md:px-8 md:text-lg",
-                        })}
-                      >
-                        {slide.secondary === "sellers"
-                          ? tNavbar("sellers.our")
-                          : t("secondaryCta")}
-                      </Link>
+                      {slide.secondaryLabel && (
+                        <Link
+                          href={slide.secondaryHref}
+                          className={buttonVariants({
+                            variant: "outline",
+                            size: "lg",
+                            className:
+                              "h-12 flex-1 rounded-full border-white/30 bg-white/10 px-7 text-base font-medium text-white backdrop-blur-md hover:bg-white/20 hover:text-white active:scale-[0.98] sm:flex-none md:h-14 md:px-8 md:text-lg",
+                          })}
+                        >
+                          {slide.secondaryLabel}
+                        </Link>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -260,52 +292,54 @@ export default function HeroSlider({
         {/* Slide controls in one glass pill: dots, and arrows on large screens
             (phones swipe). Top corner on phones, bottom corner on desktop, so
             they never sit on top of the text. */}
-        <div className="absolute end-4 top-4 flex items-center gap-2 rounded-full bg-night/35 px-2 py-1 backdrop-blur-md md:bottom-8 md:end-10 md:top-auto md:gap-3 md:px-3 md:py-1.5">
-          <div className="flex items-center">
-            {slides.map((slide, index) => (
+        {slides.length > 1 && (
+          <div className="absolute end-4 top-4 flex items-center gap-2 rounded-full bg-night/35 px-2 py-1 backdrop-blur-md md:bottom-8 md:end-10 md:top-auto md:gap-3 md:px-3 md:py-1.5">
+            <div className="flex items-center">
+              {slides.map((slide, index) => (
+                <button
+                  key={slide.key}
+                  type="button"
+                  onClick={() => emblaApi?.scrollTo(index)}
+                  aria-label={t("goTo", { n: index + 1 })}
+                  aria-current={index === selected}
+                  className="p-1.5"
+                >
+                  <span
+                    className={cn(
+                      "block h-1.5 rounded-full transition-all duration-300",
+                      index === selected ? "w-7 bg-white" : "w-1.5 bg-white/45"
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+
+            <div className="hidden items-center gap-1 md:flex">
               <button
-                key={slide.image}
                 type="button"
-                onClick={() => emblaApi?.scrollTo(index)}
-                aria-label={t("goTo", { n: index + 1 })}
-                aria-current={index === selected}
-                className="p-1.5"
+                onClick={() => emblaApi?.scrollPrev()}
+                aria-label={t("prev")}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <span
-                  className={cn(
-                    "block h-1.5 rounded-full transition-all duration-300",
-                    index === selected ? "w-7 bg-white" : "w-1.5 bg-white/45"
-                  )}
+                <ChevronLeft
+                  className="h-5 w-5 rtl:rotate-180"
+                  aria-hidden="true"
                 />
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => emblaApi?.scrollNext()}
+                aria-label={t("next")}
+                className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <ChevronRight
+                  className="h-5 w-5 rtl:rotate-180"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
           </div>
-
-          <div className="hidden items-center gap-1 md:flex">
-            <button
-              type="button"
-              onClick={() => emblaApi?.scrollPrev()}
-              aria-label={t("prev")}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              <ChevronLeft
-                className="h-5 w-5 rtl:rotate-180"
-                aria-hidden="true"
-              />
-            </button>
-            <button
-              type="button"
-              onClick={() => emblaApi?.scrollNext()}
-              aria-label={t("next")}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white transition hover:bg-white/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-            >
-              <ChevronRight
-                className="h-5 w-5 rtl:rotate-180"
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-        </div>
+        )}
       </div>
     </section>
   );

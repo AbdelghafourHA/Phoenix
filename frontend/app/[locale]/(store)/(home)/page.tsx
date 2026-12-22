@@ -12,8 +12,10 @@ import { buttonVariants } from "@/components/ui/button";
 import {
   getCategories,
   getFeaturedSellers,
+  getHero,
   getProducts,
 } from "@/lib/server-api";
+import { toHeroViews } from "@/lib/hero";
 import { localeAlternates, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -67,14 +69,24 @@ export default async function HomePage({
   const t = await getTranslations("Home");
 
   // Everything is requested at the same time
-  const [dealsRes, featuredRes, latestRes, categories, sellers] =
+  const [dealsRes, featuredRes, latestRes, categories, sellers, hero] =
     await Promise.all([
       getProducts("status=active&onSale=true&limit=10"),
       getProducts("status=active&isFeatured=true&limit=12"),
       getProducts("status=active&limit=16"),
       getCategories(),
       getFeaturedSellers(4),
+      getHero().catch(() => null),
     ]);
+
+  // Main and sub-category slugs, so a slide button can open either
+  const categorySlugs = categories.flatMap((category) => [
+    category.slug,
+    ...(category.children ?? []).map((child) => child.slug),
+  ]);
+  const heroSlides = hero
+    ? toHeroViews(hero.slides, locale, categorySlugs)
+    : [];
 
   // A product appears in ONE section only (deals first, then featured, then new)
   const seen = new Set<string>();
@@ -111,7 +123,11 @@ export default async function HomePage({
       />
 
       {/* Above the fold: no entrance animation, it must appear instantly */}
-      <HeroSlider categorySlugs={categories.map((category) => category.slug)} />
+      <HeroSlider
+        categorySlugs={categorySlugs}
+        slides={heroSlides}
+        autoplayMs={hero ? hero.autoplaySeconds * 1000 : undefined}
+      />
 
       <Reveal delay={60}>
         <CategoryTiles categories={categories} />
