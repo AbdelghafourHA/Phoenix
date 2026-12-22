@@ -99,6 +99,17 @@ export const uploadDailyLimiter = rateLimit({
   message: tooMany("Too many images uploaded today. Please try again tomorrow"),
 });
 
+// Videos are much bigger than photos: a seller needs a few per day, not hundreds
+export const videoUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: 20,
+  keyGenerator: perSeller,
+  skipFailedRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany("Too many videos uploaded. Please wait a while and try again"),
+});
+
 export const aiHourlyLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   limit: 6,

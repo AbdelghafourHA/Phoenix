@@ -97,6 +97,7 @@ export default function EditProductPage() {
     brand: product.brand ?? "",
     basePrice: product.basePrice,
     images: product.images || [],
+    video: product.video?.url ? { url: product.video.url } : null,
     options: product.options || [],
     variants:
       product.variants?.length > 0

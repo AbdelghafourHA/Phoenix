@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Same limits as the backend (validators/productValidator.ts)
-export const MAX_PRODUCT_IMAGES = 5;
+export const MAX_PRODUCT_IMAGES = 10;
 export const MAX_VARIANT_IMAGES = 5;
 export const MAX_VARIANTS = 100;
 
@@ -68,6 +68,8 @@ export const makeProductSchema = (t: ValidationT) => {
       .array(z.string().url())
       .min(1, t("imagesMin"))
       .max(MAX_PRODUCT_IMAGES, t("imagesMax", { max: MAX_PRODUCT_IMAGES })),
+    // One optional video (null = none). The server reads its size and length.
+    video: z.object({ url: z.string().url() }).nullable(),
     // "out of stock" is automatic (all variants at 0 stock), so it is not a choice
     status: z.enum(["active", "draft"]),
 

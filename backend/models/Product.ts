@@ -17,6 +17,14 @@ export interface IDiscount {
   endsAt?: Date | null;
 }
 
+// One optional presentation video per product (stored on Cloudinary)
+export interface IProductVideo {
+  url: string;
+  // Read from Cloudinary when the product is saved (never trusted from the client)
+  duration: number; // seconds
+  bytes: number;
+}
+
 export interface IProduct extends Document {
   // The main name (the language the seller writes it in, usually Arabic)
   name: string;
@@ -30,6 +38,7 @@ export interface IProduct extends Document {
   // Normalized text used by the search (see utils/searchText.ts). Never sent to clients.
   searchKey?: string;
   images: string[];
+  video?: IProductVideo | null;
   basePrice: number;
   discount?: IDiscount | null;
   sellerId: mongoose.Types.ObjectId;
@@ -40,6 +49,15 @@ export interface IProduct extends Document {
   ratings: number;
   numReviews: number;
 }
+
+const videoSchema = new Schema<IProductVideo>(
+  {
+    url: { type: String, required: true, maxlength: 500 },
+    duration: { type: Number, required: true, min: 0 },
+    bytes: { type: Number, required: true, min: 0 },
+  },
+  { _id: false }
+);
 
 // 2. Variant Schema
 const variantSchema = new Schema<IVariant>(
@@ -128,6 +146,8 @@ const productSchema = new Schema<IProduct>(
     searchKey: { type: String, select: false, default: "" },
 
     images: [{ type: String, required: true }],
+
+    video: { type: videoSchema, default: null },
 
     basePrice: {
       type: Number,

@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { sendError } from "../middlewares/errorHandler";
 import cloudinary from "../config/cloudinary";
+import { buildUploadSignature } from "../utils/productMedia";
 
 // Custom Type for Request with file
 interface UploadRequest extends Request {
@@ -59,6 +60,38 @@ export const uploadImage = async (
   }
 };
 
+// ---------------------------------------------------------------------------
+// POST /upload/signature   { kind: "image" | "video" }
+//
+// Photos and videos go from the seller's browser STRAIGHT to Cloudinary: they
+// do not pass through (and do not load) this server. This endpoint only gives
+// the browser a short-lived permission (a signature) for ONE file, with a
+// file name chosen here, inside the seller's own folder.
+// ---------------------------------------------------------------------------
+export const getUploadSignature = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const kind = req.body?.kind;
+    if (kind !== "image" && kind !== "video") {
+      res
+        .status(400)
+        .json({ status: "error", message: 'kind must be "image" or "video"' });
+      return;
+    }
+
+    const userId = (req as any).user.id as string;
+
+    res.status(200).json({
+      status: "success",
+      data: buildUploadSignature(kind, userId),
+    });
+  } catch (error) {
+    sendError(res, error, "Could not prepare the upload");
+  }
+};
+
 // Delete Image from Cloudinary
 export const deleteImage = async (
   req: Request,
@@ -66,6 +99,8 @@ export const deleteImage = async (
 ): Promise<void> => {
   try {
     const { public_id } = req.body;
+    // A product video is deleted the same way, but Cloudinary must be told
+    const resourceType = req.body?.resource_type === "video" ? "video" : "image";
 
     if (!public_id || typeof public_id !== "string") {
       res
@@ -91,7 +126,10 @@ export const deleteImage = async (
     }
 
     // Destroy the image from Cloudinary
-    const result = await cloudinary.uploader.destroy(public_id);
+    const result = await cloudinary.uploader.destroy(public_id, {
+      resource_type: resourceType,
+      invalidate: true,
+    });
 
     if (result.result !== "ok") {
       res

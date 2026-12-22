@@ -20,6 +20,7 @@ import {
 import { expandSearchQuery } from "../utils/aiSearch";
 import { isGeminiConfigured } from "../utils/gemini";
 import { getDisabledSellerIds } from "../utils/disabledSellers";
+import { inspectVideo } from "../utils/productMedia";
 
 // Every image a product uses: its main images + the images of all its variants.
 const collectImages = (product: {
@@ -30,6 +31,18 @@ const collectImages = (product: {
   product.images?.forEach((img) => all.add(img));
   product.variants?.forEach((v) => v.images?.forEach((img) => all.add(img)));
   return all;
+};
+
+// Everything a product keeps on Cloudinary: its images AND its video.
+// Used to clean Cloudinary up when a product (or a file) is removed.
+const collectMedia = (product: {
+  images?: string[];
+  variants?: { images?: string[] }[];
+  video?: { url?: string } | null;
+}): string[] => {
+  const all = collectImages(product);
+  if (product.video?.url) all.add(product.video.url);
+  return [...all];
 };
 
 // Returns the first image that was NOT uploaded by one of these users
@@ -159,6 +172,11 @@ export const createProduct = async (
     if (productData.brand) {
       productData.brand = await canonicalBrand(productData.brand);
     }
+
+    // The optional video: Cloudinary tells us its real size and length
+    productData.video = productData.video?.url
+      ? await inspectVideo(productData.video.url, [sellerId])
+      : null;
 
     const product = await Product.create({
       ...productData,
@@ -800,6 +818,21 @@ export const updateProduct = async (
       updates.brand = await canonicalBrand(updates.brand, String(id));
     }
 
+    // The video: absent = keep it, null = remove it, {url} = a new one.
+    // The same address as now is not checked again.
+    if (updates.video !== undefined) {
+      if (updates.video === null) {
+        updates.video = null;
+      } else if (updates.video.url === product.video?.url) {
+        delete updates.video;
+      } else {
+        updates.video = await inspectVideo(updates.video.url, [
+          product.sellerId.toString(),
+          currentUserId,
+        ]);
+      }
+    }
+
     // Same for the translated names: sending only the English name must not
     // erase the French one
     if (updates.nameTranslations) {
@@ -975,6 +1008,10 @@ export const updateProduct = async (
     const removedImages = [...imagesBefore].filter(
       (img) => !imagesAfter.has(img)
     );
+    // A replaced or removed video is deleted as well
+    if (product.video?.url && product.video.url !== updatedProduct.video?.url) {
+      removedImages.push(product.video.url);
+    }
     await deleteImagesFromCloudinary(removedImages, [
       product.sellerId.toString(),
       currentUserId,
@@ -1135,10 +1172,10 @@ export const deleteProduct = async (
     // Delete from the database FIRST, then clean up Cloudinary.
     // If Cloudinary fails we only keep a stray image, never a product with broken images.
     await Product.findByIdAndDelete(id);
-    await deleteImagesFromCloudinary(
-      [...collectImages(product)],
-      [product.sellerId.toString(), currentUserId]
-    );
+    await deleteImagesFromCloudinary(collectMedia(product), [
+      product.sellerId.toString(),
+      currentUserId,
+    ]);
 
     res.status(200).json({
       status: "success",
@@ -1212,7 +1249,7 @@ export const bulkDeleteProducts = async (
     }
 
     const products = await Product.find(filter)
-      .select("sellerId images variants.images")
+      .select("sellerId images variants.images video")
       .lean();
 
     if (products.length === 0) {
@@ -1234,7 +1271,7 @@ export const bulkDeleteProducts = async (
     // Collect all main and variant images
     const images = new Set<string>();
     products.forEach((product) => {
-      collectImages(product).forEach((image) => images.add(image));
+      collectMedia(product).forEach((image) => images.add(image));
     });
 
     // Cleanup is allowed only inside the folders of these products' sellers

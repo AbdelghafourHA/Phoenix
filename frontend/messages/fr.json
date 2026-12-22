@@ -282,7 +282,9 @@
     "unknownSeller": "Inconnu",
     "decreaseQty": "Diminuer la quantité",
     "increaseQty": "Augmenter la quantité",
-    "viewImage": "Voir l'image {number}"
+    "viewImage": "Voir l'image {number}",
+    "video": "Vidéo du produit",
+    "viewVideo": "Lire la vidéo du produit"
   },
   "Sellers": {
     "title": "Boutiques",
@@ -596,7 +598,9 @@
       "clearLabel": "Effacer {label}",
       "imageType": "{name} : seuls les formats JPG, PNG et WEBP sont acceptés",
       "imageSize": "{name} : l’image dépasse 5 Mo",
-      "delivery": "Livraison"
+      "delivery": "Livraison",
+      "videoType": "{name} : seules les vidéos MP4, MOV et WEBM sont acceptées",
+      "videoSize": "{name} : la vidéo dépasse 50 Mo"
     },
     "shell": {
       "storeManagement": "Gestion de la boutique",
@@ -1018,7 +1022,15 @@
       "nameFrPlaceholder": "ex. T-shirt en coton pour homme",
       "nameEn": "Nom en anglais (facultatif)",
       "nameEnPlaceholder": "ex. Men’s cotton T-shirt",
-      "nameTranslationsHint": "Les clients qui naviguent en français ou en anglais voient ces noms. Si vous en laissez un vide, ils voient le nom principal ci-dessus."
+      "nameTranslationsHint": "Les clients qui naviguent en français ou en anglais voient ces noms. Si vous en laissez un vide, ils voient le nom principal ci-dessus.",
+      "video": "Vidéo du produit (facultatif)",
+      "videoHint": "Une courte vidéo du produit (MP4, MOV ou WEBM, 50 Mo et {seconds} secondes maximum). Elle s’affiche après les photos sur la page du produit.",
+      "uploadVideo": "Envoyer une vidéo",
+      "uploadVideoLabel": "Envoyer la vidéo du produit",
+      "removeVideo": "Supprimer la vidéo",
+      "videoUploading": "Envoi de la vidéo… {percent} %",
+      "videoTooLong": "{name} : la vidéo dépasse {max} secondes",
+      "videoFailed": "Échec de l’envoi de la vidéo"
     },
     "variants": {
       "tooManyVariants": "Ces options produisent {total} variantes, le maximum est {max}",

@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useRef, useState } from "react";
 import { useForm, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Loader2, Upload, X } from "lucide-react";
+import { ArrowRight, Film, Loader2, Upload, X } from "lucide-react";
 import Image from "next/image";
 import { toast } from "sonner";
 import { useRouter } from "@/i18n/navigation";
@@ -18,10 +18,16 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import {
   IMAGE_ACCEPT,
+  VIDEO_ACCEPT,
+  MAX_VIDEO_SECONDS,
   uploadImage,
+  uploadVideo,
   validateImageFile,
+  validateVideoFile,
+  readVideoDuration,
   deleteUploadedImage,
 } from "@/lib/upload";
+import { videoPlayUrl, videoPosterUrl } from "@/lib/cloudinary-video";
 import VariantManager, { makeSku } from "@/components/dashboard/VariantManager";
 import AiProductWriter from "@/components/dashboard/AiProductWriter";
 import { Button } from "@/components/ui/button";
@@ -50,7 +56,7 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 
-const MAX_IMAGES = 5;
+const MAX_IMAGES = 10;
 
 // The description has one tab per language (Arabic is required)
 const DESCRIPTION_TABS = [
@@ -69,6 +75,7 @@ const emptyValues = (): ProductValues => ({
   brand: "",
   basePrice: 0,
   images: [],
+  video: null,
   options: [],
   // a simple product always has exactly one variant without attributes
   variants: [
@@ -152,6 +159,8 @@ export default function ProductForm({
   } as const;
   const router = useRouter();
   const [isUploading, setIsUploading] = useState(false);
+  // The video: -1 = not uploading, otherwise the percentage sent so far
+  const [videoProgress, setVideoProgress] = useState(-1);
   const [defaults] = useState(() => initialValues ?? emptyValues());
 
   // Images uploaded during THIS visit and not saved yet.
@@ -167,6 +176,7 @@ export default function ProductForm({
   });
 
   const images = form.watch("images");
+  const video = form.watch("video");
 
   // Description language tabs
   const [descLang, setDescLang] = useState<"ar" | "fr" | "en">("ar");
@@ -270,6 +280,46 @@ export default function ProductForm({
       });
     }
     setIsUploading(false);
+  };
+
+  // One video, checked BEFORE uploading (type, size, length)
+  const handleVideoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const problem = validateVideoFile(file, tc);
+    if (problem) {
+      toast.error(problem);
+      return;
+    }
+
+    const seconds = await readVideoDuration(file);
+    if (seconds !== null && seconds > MAX_VIDEO_SECONDS) {
+      toast.error(t("videoTooLong", { name: file.name, max: MAX_VIDEO_SECONDS }));
+      return;
+    }
+
+    setVideoProgress(0);
+    try {
+      const url = await uploadVideo(file, setVideoProgress);
+      trackUpload(url);
+      // A video that was uploaded now and is replaced now is not kept
+      const previous = form.getValues("video")?.url;
+      form.setValue("video", { url }, { shouldValidate: true });
+      if (previous) forgetAndDelete(previous);
+    } catch (error: any) {
+      toast.error(`${file.name}: ${error.message || t("videoFailed")}`);
+    } finally {
+      setVideoProgress(-1);
+    }
+  };
+
+  const removeVideo = () => {
+    const removed = form.getValues("video")?.url;
+    form.setValue("video", null, { shouldValidate: true });
+    // A video that was saved earlier is deleted when the product is saved
+    if (removed) forgetAndDelete(removed);
   };
 
   const removeImage = (index: number) => {
@@ -722,6 +772,72 @@ export default function ProductForm({
             </CardContent>
           </Card>
 
+          {/* Card 3: Video (optional) */}
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("video")}</CardTitle>
+              <CardDescription>
+                {t("videoHint", { seconds: MAX_VIDEO_SECONDS })}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {video ? (
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                  <video
+                    key={video.url}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    poster={videoPosterUrl(video.url, 640)}
+                    className="aspect-video w-full max-w-sm rounded-lg border border-border bg-black"
+                  >
+                    <source src={videoPlayUrl(video.url)} type="video/mp4" />
+                  </video>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={removeVideo}
+                    disabled={videoProgress >= 0}
+                  >
+                    <X className="h-4 w-4" />
+                    {t("removeVideo")}
+                  </Button>
+                </div>
+              ) : videoProgress >= 0 ? (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="flex max-w-sm flex-col gap-2"
+                >
+                  <p className="text-sm text-muted-foreground">
+                    {t("videoUploading", { percent: videoProgress })}
+                  </p>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width] duration-200"
+                      style={{ width: `${videoProgress}%` }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <label className="flex w-full max-w-sm cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-border px-4 py-6 transition-colors hover:bg-secondary/50 focus-within:ring-2 focus-within:ring-ring">
+                  <Film className="h-6 w-6 text-muted-foreground" />
+                  <span className="text-xs text-muted-foreground">
+                    {t("uploadVideo")}
+                  </span>
+                  <input
+                    type="file"
+                    accept={VIDEO_ACCEPT}
+                    aria-label={t("uploadVideoLabel")}
+                    className="sr-only"
+                    onChange={handleVideoUpload}
+                  />
+                </label>
+              )}
+            </CardContent>
+          </Card>
+
           <VariantManager
             options={form.watch("options")}
             variants={form.watch("variants")}
@@ -741,7 +857,11 @@ export default function ProductForm({
             <Button
               type="submit"
               className="bg-primary hover:bg-primary/90 text-white min-w-[150px]"
-              disabled={form.formState.isSubmitting || isUploading}
+              disabled={
+                form.formState.isSubmitting ||
+                isUploading ||
+                videoProgress >= 0
+              }
             >
               {form.formState.isSubmitting ? (
                 <Loader2 className="h-5 w-5 animate-spin" />

@@ -282,7 +282,9 @@
     "unknownSeller": "Unknown",
     "decreaseQty": "Decrease quantity",
     "increaseQty": "Increase quantity",
-    "viewImage": "View image {number}"
+    "viewImage": "View image {number}",
+    "video": "Product video",
+    "viewVideo": "Play the product video"
   },
   "Sellers": {
     "title": "Stores",
@@ -596,7 +598,9 @@
       "clearLabel": "Clear {label}",
       "imageType": "{name}: only JPG, PNG and WEBP files are allowed",
       "imageSize": "{name}: the image is larger than 5MB",
-      "delivery": "Delivery"
+      "delivery": "Delivery",
+      "videoType": "{name}: only MP4, MOV and WEBM videos are allowed",
+      "videoSize": "{name}: the video is larger than 50MB"
     },
     "shell": {
       "storeManagement": "Store management",
@@ -1018,7 +1022,15 @@
       "nameFrPlaceholder": "e.g. T-shirt en coton pour homme",
       "nameEn": "Name in English (optional)",
       "nameEnPlaceholder": "e.g. Men’s cotton T-shirt",
-      "nameTranslationsHint": "Customers browsing in French or English see these names. If you leave one empty, they see the main name above."
+      "nameTranslationsHint": "Customers browsing in French or English see these names. If you leave one empty, they see the main name above.",
+      "video": "Product video (optional)",
+      "videoHint": "One short video of the product (MP4, MOV or WEBM, up to 50 MB and {seconds} seconds). It appears after the photos on the product page.",
+      "uploadVideo": "Upload a video",
+      "uploadVideoLabel": "Upload the product video",
+      "removeVideo": "Remove the video",
+      "videoUploading": "Uploading the video… {percent}%",
+      "videoTooLong": "{name}: the video is longer than {max} seconds",
+      "videoFailed": "Video upload failed"
     },
     "variants": {
       "tooManyVariants": "These options make {total} variants, the maximum is {max}",

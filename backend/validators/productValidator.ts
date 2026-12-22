@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Limits shared with the dashboard form (frontend/lib/validations/product.ts)
-export const MAX_PRODUCT_IMAGES = 5;
+export const MAX_PRODUCT_IMAGES = 10;
 export const MAX_VARIANT_IMAGES = 5;
 export const MAX_OPTIONS = 3;
 export const MAX_OPTION_VALUES = 20;
@@ -82,6 +82,12 @@ const imagesSchema = z
     MAX_PRODUCT_IMAGES,
     `A product can have at most ${MAX_PRODUCT_IMAGES} images`
   );
+
+// Optional product video. Only the address is sent: the size and the length
+// are read from Cloudinary when the product is saved.
+//   create: absent or null = no video
+//   update: absent = keep it, null = remove it, {url} = set it
+const videoSchema = z.object({ url: z.string().trim().url().max(500) });
 
 type OptionInput = z.infer<typeof optionSchema>;
 type VariantInput = z.infer<typeof variantSchema>;
@@ -251,6 +257,7 @@ export const createProductSchema = z.object({
       audience: audienceSchema.nullable().optional(),
       brand: brandSchema.optional(),
       images: imagesSchema,
+      video: videoSchema.nullable().optional(),
       basePrice: z
         .number()
         .positive("Base price must be greater than 0")
@@ -283,6 +290,7 @@ export const updateProductSchema = z.object({
       audience: audienceSchema.nullable().optional(),
       brand: brandSchema.optional(),
       images: imagesSchema.optional(),
+      video: videoSchema.nullable().optional(),
       basePrice: z
         .number()
         .positive("Base price must be greater than 0")

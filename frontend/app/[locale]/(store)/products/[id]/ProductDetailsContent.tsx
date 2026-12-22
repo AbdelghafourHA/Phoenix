@@ -19,6 +19,7 @@ import {
   Minus,
   Plus,
   ArrowRight,
+  Play,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -30,6 +31,7 @@ import {
 import { productName } from "@/lib/product-name";
 import PriceTag from "@/components/shared/PriceTag";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
+import { videoPlayUrl, videoPosterUrl } from "@/lib/cloudinary-video";
 
 interface Variant {
   sku: string;
@@ -48,6 +50,8 @@ interface Product {
   brand?: string;
   category: string;
   images: string[];
+  // One optional presentation video (shown after the photos)
+  video?: { url: string; duration?: number } | null;
   basePrice: number;
   discountedPrice?: number | null;
   ratings: number;
@@ -120,6 +124,11 @@ export default function ProductDetailsContent({
   const mainImgs = product?.images || [];
   // Combine and remove duplicates using Set
   const currentImages = Array.from(new Set([...variantImgs, ...mainImgs]));
+
+  // The video is the LAST item of the gallery (after the photos)
+  const videoUrl = product?.video?.url ?? null;
+  const galleryCount = currentImages.length + (videoUrl ? 1 : 0);
+  const showingVideo = !!videoUrl && activeImage === currentImages.length;
 
   // 5. Reset active image to 0 when options change (to prevent out of bounds errors)
   useEffect(() => {
@@ -239,7 +248,19 @@ export default function ProductDetailsContent({
         <div className="anim-up flex flex-col gap-3 sm:gap-4 md:sticky md:top-24">
           {/* Main Image */}
           <div className="relative aspect-square w-full overflow-hidden rounded-[26px] sm:rounded-[32px] bg-white shadow-lift ring-1 ring-black/[0.04]">
-            {currentImages?.[activeImage] ? (
+            {showingVideo && videoUrl ? (
+              <video
+                key={videoUrl}
+                controls
+                playsInline
+                preload="metadata"
+                poster={videoPosterUrl(videoUrl)}
+                aria-label={t("video")}
+                className="h-full w-full bg-black object-contain"
+              >
+                <source src={videoPlayUrl(videoUrl)} type="video/mp4" />
+              </video>
+            ) : currentImages?.[activeImage] ? (
               <Image
                 src={currentImages[activeImage]}
                 alt={displayName}
@@ -256,7 +277,7 @@ export default function ProductDetailsContent({
           </div>
 
           {/* Thumbnails */}
-          {currentImages.length > 1 && (
+          {galleryCount > 1 && (
             <div className="flex gap-2 sm:gap-3 overflow-x-auto p-1 -m-1 no-scrollbar">
               {currentImages.map((img, index) => (
                 <button
@@ -279,6 +300,34 @@ export default function ProductDetailsContent({
                   />
                 </button>
               ))}
+
+              {videoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setActiveImage(currentImages.length)}
+                  aria-label={t("viewVideo")}
+                  aria-current={showingVideo}
+                  className={`relative h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-night transition-all active:scale-95 ${
+                    showingVideo
+                      ? "border-primary ring-2 ring-primary/25"
+                      : "border-transparent opacity-70 ring-1 ring-black/[0.06] hover:opacity-100"
+                  }`}
+                >
+                  <Image
+                    src={videoUrl}
+                    alt=""
+                    fill
+                    sizes="80px"
+                    className="object-cover"
+                  />
+                  <span className="absolute inset-0 flex items-center justify-center bg-black/30">
+                    <Play
+                      className="h-6 w-6 fill-white text-white"
+                      aria-hidden="true"
+                    />
+                  </span>
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -282,7 +282,9 @@
     "unknownSeller": "غير معروف",
     "decreaseQty": "تقليل الكمية",
     "increaseQty": "زيادة الكمية",
-    "viewImage": "عرض الصورة {number}"
+    "viewImage": "عرض الصورة {number}",
+    "video": "فيديو المنتج",
+    "viewVideo": "تشغيل فيديو المنتج"
   },
   "Sellers": {
     "title": "المتاجر",
@@ -596,7 +598,9 @@
       "clearLabel": "مسح {label}",
       "imageType": "{name}: الصيغ المسموحة هي JPG و PNG و WEBP فقط",
       "imageSize": "{name}: حجم الصورة أكبر من 5MB",
-      "delivery": "التوصيل"
+      "delivery": "التوصيل",
+      "videoType": "{name}: الصيغ المسموحة هي MP4 و MOV و WEBM فقط",
+      "videoSize": "{name}: حجم الفيديو أكبر من 50MB"
     },
     "shell": {
       "storeManagement": "إدارة المتجر",
@@ -1018,7 +1022,15 @@
       "nameFrPlaceholder": "مثال: T-shirt en coton pour homme",
       "nameEn": "الاسم بالإنجليزية (اختياري)",
       "nameEnPlaceholder": "مثال: Men’s cotton T-shirt",
-      "nameTranslationsHint": "الزبائن الذين يتصفحون بالفرنسية أو الإنجليزية يرون هذه الأسماء. إذا تركت أحدها فارغًا، يرون الاسم الرئيسي أعلاه."
+      "nameTranslationsHint": "الزبائن الذين يتصفحون بالفرنسية أو الإنجليزية يرون هذه الأسماء. إذا تركت أحدها فارغًا، يرون الاسم الرئيسي أعلاه.",
+      "video": "فيديو المنتج (اختياري)",
+      "videoHint": "فيديو قصير واحد للمنتج (MP4 أو MOV أو WEBM، حتى 50MB و{seconds} ثانية). يظهر بعد الصور في صفحة المنتج.",
+      "uploadVideo": "رفع فيديو",
+      "uploadVideoLabel": "رفع فيديو المنتج",
+      "removeVideo": "حذف الفيديو",
+      "videoUploading": "جارٍ رفع الفيديو… {percent}%",
+      "videoTooLong": "{name}: مدة الفيديو أطول من {max} ثانية",
+      "videoFailed": "فشل رفع الفيديو"
     },
     "variants": {
       "tooManyVariants": "هذه الخيارات تنتج {total} نسخة، والحد الأقصى {max}",
