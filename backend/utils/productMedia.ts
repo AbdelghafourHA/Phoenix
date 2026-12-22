@@ -43,7 +43,7 @@ export const buildUploadSignature = (kind: MediaKind, userId: string) => {
 
   const timestamp = Math.round(Date.now() / 1000);
   const publicId = `${UPLOADS_FOLDER}/${userId}/${randomBytes(12).toString(
-    "hex"
+    "hex",
   )}`;
 
   // Every value is a string: this is exactly what the browser will send
@@ -83,7 +83,7 @@ export const buildUploadSignature = (kind: MediaKind, userId: string) => {
 // ---------------------------------------------------------------------------
 export const inspectVideo = async (
   url: string,
-  ownerIds: string[]
+  ownerIds: string[],
 ): Promise<{ url: string; duration: number; bytes: number }> => {
   if (!ownerIds.some((id) => isOwnVideo(url, id))) {
     throw new AppError("The video must be uploaded from your dashboard", 400);
@@ -92,7 +92,7 @@ export const inspectVideo = async (
   const publicId = publicIdFromUrl(url);
   if (!publicId) throw new AppError("Invalid video address", 400);
 
-  let info: { bytes?: number; duration?: number; format?: string };
+  let info: any;
   try {
     info = await cloudinary.api.resource(publicId, { resource_type: "video" });
   } catch (error: any) {
@@ -100,21 +100,46 @@ export const inspectVideo = async (
     if (status === 404) {
       throw new AppError(
         "The video was not found. Please upload it again",
-        400
+        400,
       );
     }
     console.error("Video check failed:", error?.message ?? error);
     throw new AppError(
       "Could not check the video right now. Please try again",
-      502
+      502,
     );
   }
 
-  const bytes = Number(info.bytes);
-  const duration = Number(info.duration);
+  const readDuration = (data: any): number =>
+    Number(data?.duration ?? data?.video?.duration);
 
-  if (!Number.isFinite(bytes) || !Number.isFinite(duration)) {
+  let bytes = Number(info?.bytes);
+  let duration = readDuration(info);
+
+  // The Admin API does not always return the duration of a video. The upload
+  // API describes the same file with it, so ask there before giving up.
+  if (!Number.isFinite(duration) || !Number.isFinite(bytes)) {
+    try {
+      const again: any = await cloudinary.uploader.explicit(publicId, {
+        type: "upload",
+        resource_type: "video",
+      });
+      if (!Number.isFinite(bytes)) bytes = Number(again?.bytes);
+      if (!Number.isFinite(duration)) duration = readDuration(again);
+    } catch (error: any) {
+      console.error("Video second check failed:", error?.message ?? error);
+    }
+  }
+
+  // The size is the real cost guard, so it is required. A duration that
+  // Cloudinary cannot tell is not a reason to refuse a good file: the browser
+  // already checked it, and the size limit still applies.
+  if (!Number.isFinite(bytes)) {
     throw new AppError("The video file could not be read", 400);
+  }
+  if (!Number.isFinite(duration)) {
+    console.warn(`Video ${publicId}: duration unknown, saved without it`);
+    duration = 0;
   }
 
   if (bytes > MAX_VIDEO_BYTES || duration > MAX_VIDEO_SECONDS) {
@@ -129,9 +154,9 @@ export const inspectVideo = async (
     }
     throw new AppError(
       `The video is too big: at most ${Math.round(
-        MAX_VIDEO_BYTES / (1024 * 1024)
+        MAX_VIDEO_BYTES / (1024 * 1024),
       )} MB and ${MAX_VIDEO_SECONDS} seconds`,
-      400
+      400,
     );
   }
 

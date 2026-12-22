@@ -66,20 +66,20 @@ const fallbackFor = (status: number, lang: Lang): string => {
     status === 0
       ? "network"
       : status === 401
-      ? "auth"
-      : status === 403
-      ? "forbidden"
-      : status === 404
-      ? "notFound"
-      : status === 409
-      ? "conflict"
-      : status === 413
-      ? "tooLarge"
-      : status === 429
-      ? "tooMany"
-      : status >= 500
-      ? "server"
-      : "invalid";
+        ? "auth"
+        : status === 403
+          ? "forbidden"
+          : status === 404
+            ? "notFound"
+            : status === 409
+              ? "conflict"
+              : status === 413
+                ? "tooLarge"
+                : status === 429
+                  ? "tooMany"
+                  : status >= 500
+                    ? "server"
+                    : "invalid";
   return FALLBACK[key][lang];
 };
 
@@ -90,12 +90,16 @@ const EXACT_AR: Record<string, string> = {
   "Invalid verification code": "رمز التحقق غير صحيح",
   "Verification code is required": "أدخل رمز التحقق",
   "Password is required": "أدخل كلمة المرور",
-  "Your sign-in expired, please sign in again": "انتهت صلاحية تسجيل الدخول، يرجى تسجيل الدخول من جديد",
-  "The authenticator code cannot be checked right now, use a backup code": "تعذّر التحقق من رمز التطبيق حالياً، استعمل رمز احتياط",
-  "Two-factor login is not set up on the server yet": "التحقق بخطوتين غير مُعدّ على الخادم بعد",
+  "Your sign-in expired, please sign in again":
+    "انتهت صلاحية تسجيل الدخول، يرجى تسجيل الدخول من جديد",
+  "The authenticator code cannot be checked right now, use a backup code":
+    "تعذّر التحقق من رمز التطبيق حالياً، استعمل رمز احتياط",
+  "Two-factor login is not set up on the server yet":
+    "التحقق بخطوتين غير مُعدّ على الخادم بعد",
   "Two-factor login is already turned on": "التحقق بخطوتين مفعّل بالفعل",
   "Two-factor login is not turned on": "التحقق بخطوتين غير مفعّل",
-  "The setup expired, please start again": "انتهت صلاحية الإعداد، يرجى البدء من جديد",
+  "The setup expired, please start again":
+    "انتهت صلاحية الإعداد، يرجى البدء من جديد",
   "Current password is incorrect": "كلمة المرور الحالية غير صحيحة",
   "Email already in use": "هذا البريد الإلكتروني مستخدم بالفعل",
   "Email is already registered": "هذا البريد الإلكتروني مسجّل مسبقاً",
@@ -149,6 +153,19 @@ const EXACT_AR: Record<string, string> = {
     "هذا البائع لديه طلبات ولا يمكن حذفه. عطّل حسابه بدلاً من ذلك.",
   "The logo must be an image uploaded from your dashboard":
     "يجب أن يكون الشعار صورة مرفوعة من لوحة التحكم الخاصة بك",
+  "The video must be uploaded from your dashboard":
+    "يجب رفع الفيديو من لوحة التحكم الخاصة بك",
+  "The video was not found. Please upload it again":
+    "لم يتم العثور على الفيديو. ارفعه من جديد",
+  "The video is too big: at most 50 MB and 90 seconds":
+    "الفيديو كبير جداً: الحد الأقصى 50 ميغابايت و90 ثانية",
+  "The video file could not be read":
+    "تعذّرت قراءة ملف الفيديو. جرّب ملفاً آخر",
+  "Could not check the video right now. Please try again":
+    "تعذّر فحص الفيديو حالياً. حاول مرة أخرى",
+  "Invalid video address": "عنوان الفيديو غير صالح",
+  "Uploads are not configured": "رفع الملفات غير مُعدّ على الخادم",
+  'kind must be "image" or "video"': "نوع الملف غير صالح",
   "This account has been disabled. Please contact support.":
     "تم تعطيل هذا الحساب. يرجى التواصل مع الدعم.",
   "You can delete up to 100 customers at once":
@@ -324,18 +341,12 @@ const PATTERNS_AR: [RegExp, (m: RegExpMatchArray) => string][] = [
 
 // Dashboard messages in French (the English text is the backend message itself)
 const EXACT_DASH_FR: Record<string, string> = {
-  "Email already in use":
-    "Cette adresse e-mail est déjà utilisée",
-  "Email verified successfully":
-    "Adresse e-mail confirmée",
-  "Customer not found":
-    "Client introuvable",
-  "Seller not found":
-    "Vendeur introuvable",
-  "User not found":
-    "Compte introuvable",
-  "User no longer exists":
-    "Compte introuvable",
+  "Email already in use": "Cette adresse e-mail est déjà utilisée",
+  "Email verified successfully": "Adresse e-mail confirmée",
+  "Customer not found": "Client introuvable",
+  "Seller not found": "Vendeur introuvable",
+  "User not found": "Compte introuvable",
+  "User no longer exists": "Compte introuvable",
   "Duplicate customer IDs are not allowed":
     "Des éléments en double ont été sélectionnés",
   "Duplicate seller IDs are not allowed":
@@ -348,12 +359,9 @@ const EXACT_DASH_FR: Record<string, string> = {
     "Certains éléments sélectionnés ne sont pas valides",
   "One or more product IDs are invalid":
     "Certains éléments sélectionnés ne sont pas valides",
-  "Please select at least one customer":
-    "Sélectionnez au moins un client",
-  "Please select at least one seller":
-    "Sélectionnez au moins un vendeur",
-  "Please select at least one product":
-    "Sélectionnez au moins un produit",
+  "Please select at least one customer": "Sélectionnez au moins un client",
+  "Please select at least one seller": "Sélectionnez au moins un vendeur",
+  "Please select at least one product": "Sélectionnez au moins un produit",
   "Some customers were not found":
     "Certains clients sélectionnés sont introuvables",
   "Some sellers were not found":
@@ -368,6 +376,20 @@ const EXACT_DASH_FR: Record<string, string> = {
     "Ce vendeur a des commandes et ne peut pas être supprimé. Désactivez son compte à la place.",
   "The logo must be an image uploaded from your dashboard":
     "Le logo doit être une image téléversée depuis votre tableau de bord",
+  "The video must be uploaded from your dashboard":
+    "La vidéo doit être téléversée depuis votre tableau de bord",
+  "The video was not found. Please upload it again":
+    "Vidéo introuvable. Téléversez-la à nouveau",
+  "The video is too big: at most 50 MB and 90 seconds":
+    "La vidéo est trop volumineuse : 50 Mo et 90 secondes au maximum",
+  "The video file could not be read":
+    "Le fichier vidéo n’a pas pu être lu. Essayez un autre fichier",
+  "Could not check the video right now. Please try again":
+    "Impossible de vérifier la vidéo pour le moment. Réessayez",
+  "Invalid video address": "Adresse de la vidéo invalide",
+  "Uploads are not configured":
+    "Le téléversement n’est pas configuré sur le serveur",
+  'kind must be "image" or "video"': "Type de fichier invalide",
   "You can delete up to 100 customers at once":
     "Vous pouvez supprimer 100 clients au maximum à la fois",
   "You can delete up to 100 sellers at once":
@@ -384,12 +406,9 @@ const EXACT_DASH_FR: Record<string, string> = {
     "Une catégorie ne peut pas être son propre parent",
   "A category with this slug already exists":
     "Une catégorie avec ce slug existe déjà",
-  "Category not found":
-    "Catégorie introuvable",
-  "Parent category not found":
-    "Catégorie parente introuvable",
-  "Invalid category ID":
-    "Identifiant de catégorie invalide",
+  "Category not found": "Catégorie introuvable",
+  "Parent category not found": "Catégorie parente introuvable",
+  "Invalid category ID": "Identifiant de catégorie invalide",
   "Could not build a slug from the English name, please type one":
     "Impossible de créer le slug à partir du nom anglais, saisissez-le manuellement",
   "Delete or move its sub-categories first":
@@ -400,30 +419,20 @@ const EXACT_DASH_FR: Record<string, string> = {
     "Cette catégorie contient des sous-catégories, elle ne peut donc pas devenir une sous-catégorie",
   "This category still has products. Hide it instead, or move its products first":
     "Cette catégorie contient encore des produits. Masquez-la plutôt, ou déplacez d’abord ses produits",
-  "A valid sellerGroupId is required":
-    "Identifiant d’expédition invalide",
+  "A valid sellerGroupId is required": "Identifiant d’expédition invalide",
   "Conflicting prices for the same checkout item":
     "Prix contradictoires pour le même article",
-  "Invalid COD payment":
-    "Mode de paiement invalide",
-  "Invalid checkout key":
-    "Clé de commande invalide",
-  "Invalid from date":
-    "Date de début invalide",
-  "Invalid to date":
-    "Date de fin invalide",
-  "Invalid order number":
-    "Numéro de commande invalide",
-  "Invalid sellerId":
-    "Identifiant de vendeur invalide",
-  "Invalid status":
-    "Statut invalide",
-  "Invalid wilaya":
-    "Wilaya invalide",
+  "Invalid COD payment": "Mode de paiement invalide",
+  "Invalid checkout key": "Clé de commande invalide",
+  "Invalid from date": "Date de début invalide",
+  "Invalid to date": "Date de fin invalide",
+  "Invalid order number": "Numéro de commande invalide",
+  "Invalid sellerId": "Identifiant de vendeur invalide",
+  "Invalid status": "Statut invalide",
+  "Invalid wilaya": "Wilaya invalide",
   "Payment can only be collected after delivery":
     "Le paiement ne peut être encaissé qu’après la livraison",
-  "Seller group not found":
-    "Expédition introuvable",
+  "Seller group not found": "Expédition introuvable",
   "This checkout key was already used for different order details.":
     "Cette clé de commande a déjà été utilisée avec des données différentes.",
   "A price cannot be lower than the product's fixed discount. Remove or lower the discount first.":
@@ -432,16 +441,12 @@ const EXACT_DASH_FR: Record<string, string> = {
     "La date de fin de la remise doit être postérieure à sa date de début",
   "Discount end date must be in the future":
     "La date de fin de la remise doit être dans le futur",
-  "Invalid discount dates":
-    "Dates de remise invalides",
-  "Invalid discount details":
-    "Détails de la remise invalides",
+  "Invalid discount dates": "Dates de remise invalides",
+  "Invalid discount details": "Détails de la remise invalides",
   "Invalid product selection (1–100 products)":
     "Sélection de produits invalide (de 1 à 100 produits)",
-  "No matching products were found":
-    "Aucun produit correspondant trouvé",
-  "Product not found":
-    "Produit introuvable",
+  "No matching products were found": "Aucun produit correspondant trouvé",
+  "Product not found": "Produit introuvable",
   "Provide exactly one of: productIds, categoryId or all":
     "Indiquez des produits, une catégorie ou tout (une seule option)",
   "Some products were not found or have been deleted":
@@ -466,36 +471,26 @@ const EXACT_DASH_FR: Record<string, string> = {
   "Stock is too high": "Le stock est trop élevé",
   "The product changed while you were saving. Please try again.":
     "Le produit a changé pendant l’enregistrement. Réessayez.",
-  "Stock updated successfully":
-    "Stock mis à jour",
+  "Stock updated successfully": "Stock mis à jour",
   "One or more variants were not found":
     "Une ou plusieurs variantes sont introuvables",
   "Not enough stock to remove that amount. Please refresh and try again.":
     "Le stock actuel est insuffisant pour retirer cette quantité. Actualisez la page et réessayez.",
-  "Invalid wilaya code":
-    "Code de wilaya invalide",
-  "Failed to delete image":
-    "Impossible de supprimer l’image",
-  "No image provided":
-    "Aucune image envoyée",
-  "Public ID is required":
-    "L’identifiant de l’image est obligatoire",
+  "Invalid wilaya code": "Code de wilaya invalide",
+  "Failed to delete image": "Impossible de supprimer l’image",
+  "No image provided": "Aucune image envoyée",
+  "Public ID is required": "L’identifiant de l’image est obligatoire",
   "You can only delete your own images":
     "Vous ne pouvez supprimer que vos propres images",
-  "Invalid file upload":
-    "Fichier invalide",
-  "Invalid JSON body":
-    "Les données envoyées sont invalides",
-  "Request body is too large":
-    "La requête est trop volumineuse",
-  "Invalid ID format":
-    "Identifiant invalide",
+  "Invalid file upload": "Fichier invalide",
+  "Invalid JSON body": "Les données envoyées sont invalides",
+  "Request body is too large": "La requête est trop volumineuse",
+  "Invalid ID format": "Identifiant invalide",
   "The AI returned an unexpected answer. Please try again.":
     "L’assistant a renvoyé une réponse inattendue. Réessayez.",
   "The AI assistant is busy or has reached its limit. Please try again later.":
     "L’assistant IA est occupé ou a atteint sa limite. Réessayez plus tard.",
-  "The AI assistant is not configured":
-    "L’assistant IA n’est pas activé",
+  "The AI assistant is not configured": "L’assistant IA n’est pas activé",
   "The AI assistant is unavailable right now":
     "L’assistant IA n’est pas disponible pour le moment",
   "The AI could not process this text. Try rewording it.":
@@ -536,12 +531,10 @@ const PATTERNS_FR: [RegExp, (m: RegExpMatchArray) => string][] = [
   ],
   [
     /^This group cannot be changed from /,
-    () => "Le statut de cette expédition ne peut pas être changé vers le statut demandé",
+    () =>
+      "Le statut de cette expédition ne peut pas être changé vers le statut demandé",
   ],
-  [
-    /^Unknown wilaya code: (.+)$/,
-    (m) => `Code de wilaya inconnu : ${m[1]}`,
-  ],
+  [/^Unknown wilaya code: (.+)$/, (m) => `Code de wilaya inconnu : ${m[1]}`],
 ];
 
 // Store (French and English). The Arabic store uses the dictionary above.
@@ -586,10 +579,11 @@ const EXACT_STORE: Record<string, { fr: string; en: string }> = {
     fr: "Veuillez confirmer votre adresse e-mail avant de passer commande. Cliquez sur « Renvoyer » dans le bandeau en haut si vous n’avez pas reçu le message.",
     en: "Please confirm your email address before placing an order. Click “Resend” in the bar at the top if you did not get the message.",
   },
-  "You have too many orders waiting for confirmation. Please wait for the sellers to confirm them, or cancel one": {
-    fr: "Vous avez trop de commandes en attente de confirmation. Attendez que les vendeurs les confirment ou annulez-en une avant d’en passer une nouvelle.",
-    en: "You have too many orders waiting for confirmation. Please wait for the sellers to confirm them, or cancel one before placing a new order.",
-  },
+  "You have too many orders waiting for confirmation. Please wait for the sellers to confirm them, or cancel one":
+    {
+      fr: "Vous avez trop de commandes en attente de confirmation. Attendez que les vendeurs les confirment ou annulez-en une avant d’en passer une nouvelle.",
+      en: "You have too many orders waiting for confirmation. Please wait for the sellers to confirm them, or cancel one before placing a new order.",
+    },
   "Invalid email or password": {
     fr: "E-mail ou mot de passe incorrect",
     en: "Invalid email or password",
