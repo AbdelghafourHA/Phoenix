@@ -41,6 +41,7 @@ import {
   type ListParams,
 } from "@/lib/product-list";
 import Reveal from "@/components/shared/Reveal";
+import { ProductCardSkeleton } from "@/components/shared/skeletons";
 
 // Value of the "all brands" radio item (a real brand can never be named like this)
 const ALL_BRANDS = "__all__";
@@ -56,20 +57,6 @@ function getPageList(current: number, total: number): (number | "dots")[] {
   if (end < total - 1) pages.push("dots");
   pages.push(total);
   return pages;
-}
-
-// Placeholder card shown while the first page loads
-function ProductSkeleton() {
-  return (
-    <div className="rounded-[22px] sm:rounded-3xl bg-white p-1.5 sm:p-2 shadow-card ring-1 ring-black/[0.04] animate-pulse">
-      <div className="aspect-[4/5] rounded-2xl bg-secondary/60" />
-      <div className="p-2.5 sm:p-3 space-y-2">
-        <div className="h-3 w-1/3 rounded-full bg-secondary/60" />
-        <div className="h-4 w-4/5 rounded-full bg-secondary/60" />
-        <div className="h-4 w-1/2 rounded-full bg-secondary/60" />
-      </div>
-    </div>
-  );
 }
 
 export default function ProductsContent({
@@ -538,7 +525,7 @@ export default function ProductsContent({
       {isLoading ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 md:gap-5">
           {Array.from({ length: 8 }).map((_, i) => (
-            <ProductSkeleton key={i} />
+            <ProductCardSkeleton key={i} />
           ))}
         </div>
       ) : isError ? (

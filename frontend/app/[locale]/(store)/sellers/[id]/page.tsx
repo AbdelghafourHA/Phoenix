@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { ArrowLeft, CalendarDays, Loader2, Star, Store } from "lucide-react";
+import { ArrowLeft, CalendarDays, Star, Store } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import ProductsContent from "../../products/ProductsContent";
+import { ProductGridSkeleton } from "@/components/shared/skeletons";
 import { getSeller, getProducts, getCategories } from "@/lib/server-api";
 import { parseListParams, buildListQuery } from "@/lib/product-list";
 import { extractSellerId, sellerPath, sellerSegment } from "@/lib/seller-url";
@@ -218,8 +219,8 @@ export default async function SellerPage({ params, searchParams }: Props) {
       {/* The store's products */}
       <Suspense
         fallback={
-          <div className="flex min-h-[40vh] items-center justify-center">
-            <Loader2 className="h-12 w-12 animate-spin text-primary" />
+          <div className="container mx-auto px-4 md:px-6">
+            <ProductGridSkeleton count={10} />
           </div>
         }
       >

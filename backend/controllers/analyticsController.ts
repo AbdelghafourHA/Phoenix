@@ -7,6 +7,13 @@ import Product from "../models/Product";
 import User from "../models/User";
 import { ORDER_STATUSES, type OrderStatus } from "../utils/orderStatus";
 import { LOW_STOCK_THRESHOLD } from "../utils/orderNotifications";
+import { TtlCache, registerCache } from "../utils/ttlCache";
+
+// The dashboards refresh by themselves every 2 minutes and every seller opens
+// them often: the same heavy aggregations would run again and again. An answer
+// is kept 30 seconds (and shared between identical requests in flight).
+const analyticsCache = new TtlCache<unknown>(30_000, 500);
+registerCache(analyticsCache);
 
 // ---------------------------------------------------------------------------
 // What the numbers mean (the same words are used on the screen)
@@ -142,6 +149,7 @@ export const getSellerAnalytics = async (
   try {
     const sellerId = new Types.ObjectId((req as AuthRequest).user!.id);
     const days = readDays(req.query.days);
+    const data = await analyticsCache.get(`seller:${sellerId}:${days}`, async () => {
     const { from, keys } = buildPeriod(days);
 
     // Only the seller's own part of each order (aggregate does not convert ids)
@@ -193,17 +201,17 @@ export const getSellerAnalytics = async (
     const { byStatus, sales, collected, orders, cancelled } =
       summarizeStatuses(statusRows);
 
-    res.status(200).json({
-      status: "success",
-      data: {
-        days,
-        summary: { sales, collected, orders, pending, cancelled },
-        byStatus,
-        daily: fillDays(keys, dailyRows),
-        topProducts,
-        lowStock,
-      },
+    return {
+      days,
+      summary: { sales, collected, orders, pending, cancelled },
+      byStatus,
+      daily: fillDays(keys, dailyRows),
+      topProducts,
+      lowStock,
+    };
     });
+
+    res.status(200).json({ status: "success", data });
   } catch (error) {
     sendError(res, error);
   }
@@ -219,6 +227,7 @@ export const getAdminAnalytics = async (
 ): Promise<void> => {
   try {
     const days = readDays(req.query.days);
+    const data = await analyticsCache.get(`admin:${days}`, async () => {
     const { from, keys } = buildPeriod(days);
 
     const base: PipelineStage[] = [
@@ -278,25 +287,25 @@ export const getAdminAnalytics = async (
     const { byStatus, sales, collected, orders, cancelled } =
       summarizeStatuses(statusRows);
 
-    res.status(200).json({
-      status: "success",
-      data: {
-        days,
-        summary: {
-          sales,
-          collected,
-          orders,
-          pending,
-          cancelled,
-          newCustomers,
-          activeSellers,
-        },
-        byStatus,
-        daily: fillDays(keys, dailyRows),
-        topSellers,
-        topWilayas,
+    return {
+      days,
+      summary: {
+        sales,
+        collected,
+        orders,
+        pending,
+        cancelled,
+        newCustomers,
+        activeSellers,
       },
+      byStatus,
+      daily: fillDays(keys, dailyRows),
+      topSellers,
+      topWilayas,
+    };
     });
+
+    res.status(200).json({ status: "success", data });
   } catch (error) {
     sendError(res, error);
   }

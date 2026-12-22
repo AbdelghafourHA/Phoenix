@@ -8,7 +8,8 @@ export default async function StoreLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Cached for 5 minutes on the server; an empty list if the backend is down
+  // Shared by every visitor (cached, tag "categories": it is refreshed the
+  // moment the admin changes a category, see lib/server-api.ts)
   const categories = await getCategories();
 
   return (

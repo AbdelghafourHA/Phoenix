@@ -487,6 +487,8 @@ export const getAllProducts = async (
     if (req.query.onSale === "true") {
       andConditions.push(
         { discount: { $ne: null } },
+        // Redundant on purpose: it lets MongoDB use the "on sale" index
+        { "discount.type": { $in: ["percentage", "fixed"] } },
         {
           $or: [
             { "discount.startsAt": null },

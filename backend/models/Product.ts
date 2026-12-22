@@ -207,6 +207,20 @@ productSchema.index({ status: 1, basePrice: 1 });
 
 productSchema.index({ status: 1, audience: 1, createdAt: -1, _id: -1 });
 
+// The "on sale" block of the home page: without this, MongoDB walks through
+// every product (newest first) until it has found 10 that are discounted.
+productSchema.index({
+  status: 1,
+  "discount.type": 1,
+  createdAt: -1,
+  _id: -1,
+});
+
+// The sellers pages and the home page count each seller's products and
+// ratings. All the numbers are IN this index, so MongoDB never opens the
+// products themselves (a "covered" query).
+productSchema.index({ status: 1, sellerId: 1, numReviews: 1, ratings: 1 });
+
 // 6. Export Model
 const Product = mongoose.model<IProduct>("Product", productSchema);
 

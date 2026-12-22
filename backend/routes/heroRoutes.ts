@@ -11,6 +11,7 @@ import {
 import { validate } from "../middlewares/validate";
 import { validateObjectId } from "../middlewares/validateObjectId";
 import { protect, restrictTo } from "../middlewares/authMiddleware";
+import { publicCache } from "../middlewares/publicCache";
 import {
   createHeroSlideSchema,
   updateHeroSlideSchema,
@@ -21,7 +22,8 @@ import {
 const router = Router();
 
 // Public: the home page reads the visible slides
-router.get("/", getHero);
+// Kept 30 s on the server; a change by the admin refreshes it at once
+router.get("/", publicCache(30), getHero);
 
 // Super admin only (keep "/manage", "/settings" and "/reorder" ABOVE "/:id")
 router.get("/manage", protect, restrictTo("super-admin"), getHeroAdmin);

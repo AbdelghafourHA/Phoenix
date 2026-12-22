@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
-import { Loader2 } from "lucide-react";
 import SellersContent from "../SellersContent";
+import { SellersListSkeleton } from "@/components/shared/skeletons";
 import { getSellers, getCategories } from "@/lib/server-api";
 import { parseSellerParams, buildSellerQuery } from "@/lib/seller-list";
 import { localeAlternates } from "@/lib/seo";
@@ -54,11 +54,7 @@ export default async function SellersPage({
 
   return (
     <Suspense
-      fallback={
-        <div className="flex justify-center items-center min-h-[60vh]">
-          <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        </div>
-      }
+      fallback={<SellersListSkeleton />}
     >
       <SellersContent
         initialParams={listParams}

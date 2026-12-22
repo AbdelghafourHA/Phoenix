@@ -39,17 +39,7 @@ const router = Router();
 // Guests get a 20 s cached answer (see middlewares/publicCache.ts)
 router.get("/", publicCache(20), optionalAuth, getAllProducts);
 // Must stay ABOVE "/:id", otherwise "brands" would be read as an id
-router.get(
-  "/brands",
-  (_req, res, next) => {
-    res.set(
-      "Cache-Control",
-      "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
-    );
-    next();
-  },
-  getBrands
-);
+router.get("/brands", publicCache(60), getBrands);
 // Seller only. Also ABOVE "/:id" for the same reason
 router.get("/my-categories", protect, restrictTo("seller"), getMyCategoryIds);
 // CSV import / export (seller only). Also ABOVE "/:id": "export" is not an id
@@ -70,7 +60,15 @@ router.post(
   express.json({ limit: "3mb" }),
   importProducts
 );
-router.get("/:id", validateObjectId(), optionalAuth, getSingleProduct);
+// One product: guests get a 30 s cached answer. A product that was just
+// changed is refreshed at once (see middlewares/changeWatcher.ts).
+router.get(
+  "/:id",
+  validateObjectId(),
+  publicCache(30),
+  optionalAuth,
+  getSingleProduct
+);
 
 // 2. Protected Routes
 router.use(protect);

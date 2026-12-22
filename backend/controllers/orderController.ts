@@ -15,6 +15,7 @@ import {
   isOrderStatus,
 } from "../utils/orderStatus";
 import { restoreStock, syncProductStatuses } from "../utils/orderStock";
+import { revalidateProducts } from "../utils/revalidate";
 import { getUnitPrice } from "../utils/pricing";
 import { runSafely } from "../utils/notify";
 import {
@@ -578,6 +579,12 @@ export const createOrder = async (
     // waits for them. Not for a replay: the first request already sent them.
     if (!replayed) {
       runSafely("order placed", () => notifyOrderPlaced(created));
+      // Stock changed (and a product may now be sold out): refresh its page
+      revalidateProducts(
+        (created.sellerGroups as any[]).flatMap((group) =>
+          (group.items as any[]).map((item) => item.product)
+        )
+      );
     }
 
     res.status(replayed ? 200 : 201).json({
@@ -892,6 +899,17 @@ export const updateOrderStatus = async (
         changed: changedGroups,
       })
     );
+
+    // A cancelled order puts its stock back: refresh those product pages
+    if (changedGroups.some((group) => group.status === "cancelled")) {
+      revalidateProducts(
+        (updated.sellerGroups as any[])
+          .filter((group) => group.status === "cancelled")
+          .flatMap((group) =>
+            (group.items as any[]).map((item) => item.product)
+          )
+      );
+    }
 
     // Seller receives only their own group and the delivery details needed
     // to fulfil that group's part of the combined shipment.

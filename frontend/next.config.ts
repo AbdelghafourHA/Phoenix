@@ -30,8 +30,13 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://res.cloudinary.com",
+  // Product videos (played from Cloudinary)
+  "media-src 'self' blob: https://res.cloudinary.com",
   "font-src 'self' data:",
-  `connect-src 'self' ${apiOrigin}${isProd ? "" : " ws: wss:"}`.trim(),
+  // api.cloudinary.com: the browser sends photos and videos straight to Cloudinary
+  `connect-src 'self' ${apiOrigin} https://api.cloudinary.com${
+    isProd ? "" : " ws: wss:"
+  }`.trim(),
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -63,6 +68,13 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
   images: {
+    // Cloudinary resizes and compresses the pictures itself (lib/image-loader.ts):
+    // the website server and Vercel's paid image optimizer are not used
+    loader: "custom",
+    loaderFile: "./lib/image-loader.ts",
+    // Fewer sizes = fewer copies of each picture for Cloudinary to build and keep
+    deviceSizes: [360, 640, 828, 1080, 1440, 1920],
+    imageSizes: [64, 128, 256, 384],
     remotePatterns: [
       {
         protocol: "https",

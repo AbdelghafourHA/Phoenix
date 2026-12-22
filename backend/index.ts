@@ -20,6 +20,8 @@ import Order from "./models/Order";
 import ShippingZone from "./models/ShippingZone";
 import { apiLimiter } from "./middlewares/rateLimiters";
 import { originGuard } from "./middlewares/originGuard";
+import { changeWatcher } from "./middlewares/changeWatcher";
+import { slowRequestLog } from "./middlewares/slowRequestLog";
 import Session from "./models/Session";
 import AuthToken from "./models/AuthToken";
 import RateLimit from "./models/RateLimit";
@@ -47,6 +49,9 @@ if (process.env.NODE_ENV === "production") {
 // Security headers (this API only sends JSON, so the strictest defaults fit)
 app.use(helmet());
 
+// One log line for every slow request (see middlewares/slowRequestLog.ts)
+app.use(slowRequestLog);
+
 // Compress API responses (gzip/Brotli where supported)
 app.use(compression());
 if (process.env.NODE_ENV === "production" && !process.env.CLIENT_URL) {
@@ -65,6 +70,9 @@ app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use("/api", apiLimiter);
 // Requests that change data must come from our own website (CSRF protection)
 app.use("/api", originGuard);
+// After a successful change made by a seller or the admin, the website's
+// cached pages are refreshed at once (see middlewares/changeWatcher.ts)
+app.use("/api", changeWatcher);
 // Every route reads a small JSON body (100 KB). The CSV import is the only
 // exception: it sends the whole file as text, so its route reads a bigger body
 // (3 MB), but only AFTER the login and role checks (see routes/productRoutes.ts):
@@ -133,12 +141,20 @@ const shutdown = (signal: string, exitCode = 0) => {
     void mongoose.disconnect().finally(() => process.exit(exitCode));
     return;
   }
+  // Stop taking new connections, finish the running requests, then leave.
   server.close(() => {
     void mongoose.disconnect().finally(() => {
       console.log("Shutdown complete.");
       process.exit(exitCode);
     });
   });
+  // Idle keep-alive connections would keep the server open for nothing
+  server.closeIdleConnections();
+  // A request that never ends must not block the restart forever
+  setTimeout(() => {
+    console.error("Shutdown took too long: forcing exit");
+    process.exit(exitCode || 1);
+  }, 15_000).unref();
 };
 
 process.on("SIGTERM", () => shutdown("SIGTERM"));
@@ -178,6 +194,13 @@ const start = async () => {
   server = app.listen(PORT, () =>
     console.log(`🚀 Server running on port ${PORT}`),
   );
+  // Behind a load balancer (Render, Cloudflare...) the balancer closes idle
+  // connections after ~60 s. Node must keep them open LONGER than that, or a
+  // request sent on a connection that Node just closed fails with a 502.
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  // A request that takes more than 2 minutes is not a normal request
+  server.requestTimeout = 120_000;
 };
 
 void start().catch((error) => {

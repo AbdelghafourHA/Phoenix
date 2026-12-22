@@ -1,15 +1,34 @@
 import { Request } from "express";
 import { rateLimit } from "express-rate-limit";
+import { timingSafeEqual } from "crypto";
 
 const tooMany = (message: string) => ({ status: "error", message });
 
-// General limit for the whole API.
-// Generous on purpose: many real users can share one IP (mobile networks, wifi).
+// The website server proves who it is with a secret header (INTERNAL_API_KEY).
+// Optional: without the variable nobody is treated as internal.
+export const isInternalRequest = (req: Request): boolean => {
+  const key = (process.env.INTERNAL_API_KEY ?? "").trim();
+  if (key.length < 16) return false;
+  const given = req.headers["x-internal-key"];
+  if (typeof given !== "string") return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(key);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
+
+// General limit for the whole API: it is only a safety net against a runaway
+// script. The sensitive routes (login, register, orders, uploads, AI...) have
+// their own much stricter limits below.
+// It must be GENEROUS: on mobile networks hundreds of real customers share ONE
+// public IP address, and every page makes several API calls.
 export const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 1000,
+  windowMs: 60 * 1000, // 1 minute
+  limit: 1200,
   standardHeaders: true,
   legacyHeaders: false,
+  // Our own website server (Vercel) sends a secret header. All its visitors
+  // share the same few IP addresses, so it must not be counted like a visitor.
+  skip: (req) => isInternalRequest(req),
   message: tooMany("Too many requests, please try again later"),
 });
 

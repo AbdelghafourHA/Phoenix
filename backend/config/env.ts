@@ -35,6 +35,19 @@ const envSchema = z.object({
   // Checked when it is used (not here), so a mistake never stops the server.
   TWO_FACTOR_KEY: z.string().optional(),
   CLIENT_URL: z.string().optional(),
+  // Website <-> API shared secrets (both optional; see utils/revalidate.ts and
+  // middlewares/rateLimiters.ts). Use long random texts (32+ characters).
+  // REVALIDATE_SECRET: lets the API tell the website "this product changed".
+  REVALIDATE_SECRET: z.string().optional(),
+  // Address of the website (only needed if it differs from the first CLIENT_URL)
+  FRONTEND_URL: z.string().optional(),
+  // INTERNAL_API_KEY: the website server sends it so that it is not counted
+  // like a visitor by the rate limiter (all visitors share its IP address).
+  INTERNAL_API_KEY: z.string().optional(),
+  // Size of the MongoDB connection pool (default 50)
+  MONGO_MAX_POOL: z.coerce.number().int().min(5).max(500).optional(),
+  // Requests slower than this (in ms) are written to the logs (default 1500)
+  SLOW_REQUEST_MS: z.coerce.number().int().min(100).optional(),
   // lax (default): website and API on the same site. none: different sites (testing on vercel.app + onrender.com)
   COOKIE_SAMESITE: z.enum(["lax", "none"]).optional(),
   PORT: z.string().optional(),
