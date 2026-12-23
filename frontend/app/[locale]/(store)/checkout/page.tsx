@@ -146,7 +146,7 @@ function CheckoutContent() {
   const hydrated = useHydrated();
   const items = useCartStore((state) => state.items);
   const removePurchasedItems = useCartStore(
-    (state) => state.removePurchasedItems
+    (state) => state.removePurchasedItems,
   );
   const removeItems = useCartStore((state) => state.removeItems);
   const user = useAuthStore((state) => state.user);
@@ -186,9 +186,9 @@ function CheckoutContent() {
       JSON.stringify(
         items
           .map((item) => [cartKey(item.productId, item.sku), item.quantity])
-          .sort()
+          .sort(),
       ),
-    [items]
+    [items],
   );
 
   useEffect(() => {
@@ -206,7 +206,7 @@ function CheckoutContent() {
       key = crypto.randomUUID();
       localStorage.setItem(
         checkoutStorageKey,
-        JSON.stringify({ key, cart: cartSignature })
+        JSON.stringify({ key, cart: cartSignature }),
       );
     }
 
@@ -303,13 +303,19 @@ function CheckoutContent() {
     t,
   ]);
 
+  // The confirmation is much shorter than the form: without this the browser
+  // keeps the old scroll position (the bottom of the form) and shows the footer
+  useEffect(() => {
+    if (orderNumber) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [orderNumber]);
+
   const lookupKey = useMemo(
     () =>
       items
         .map((item) => cartKey(item.productId, item.sku))
         .sort()
         .join(","),
-    [items]
+    [items],
   );
 
   // Current product prices and availability.
@@ -334,7 +340,7 @@ function CheckoutContent() {
   });
 
   const selectedWilaya = wilayasQuery.data?.find(
-    (wilaya) => wilaya.wilayaCode === Number(values.wilayaCode)
+    (wilaya) => wilaya.wilayaCode === Number(values.wilayaCode),
   );
 
   // Communes belonging to the selected wilaya.
@@ -342,7 +348,7 @@ function CheckoutContent() {
     queryKey: ["checkout-communes", values.wilayaCode],
     queryFn: async () => {
       const response = await apiClient(
-        `/shipping/wilayas/${values.wilayaCode}/communes`
+        `/shipping/wilayas/${values.wilayaCode}/communes`,
       );
       return response.data.communes as Commune[];
     },
@@ -386,7 +392,7 @@ function CheckoutContent() {
   const lines = cartQuery.data ?? [];
 
   const lineByKey = new Map(
-    lines.map((line) => [cartKey(line.productId, line.sku), line])
+    lines.map((line) => [cartKey(line.productId, line.sku), line]),
   );
 
   const unavailable = items.filter((item) => {
@@ -410,7 +416,7 @@ function CheckoutContent() {
       ? items.filter((item) => {
           const row = data.items.find(
             (entry) =>
-              entry.productId === item.productId && entry.sku === item.sku
+              entry.productId === item.productId && entry.sku === item.sku,
           );
           // "removed" is already handled by the cart check
           return !!row && !row.deliverable && row.reason !== "removed";
@@ -431,7 +437,7 @@ function CheckoutContent() {
   const platformEstimate =
     selectedWilaya && values.type === "home"
       ? selectedWilaya.homePrice
-      : selectedWilaya?.officePrice ?? 0;
+      : (selectedWilaya?.officePrice ?? 0);
 
   // With a commune chosen the server's quote decides (a commune can have a
   // price of its own); before that, the price of the wilaya is an estimate
@@ -454,7 +460,7 @@ function CheckoutContent() {
 
   const update = <K extends keyof CheckoutValues>(
     key: K,
-    value: CheckoutValues[K]
+    value: CheckoutValues[K],
   ) => {
     setValues((current) => ({ ...current, [key]: value }));
     clearError(key as FieldKey);
@@ -491,7 +497,7 @@ function CheckoutContent() {
 
   // The backend's own field errors (e.g. "delivery.phone") -> our messages
   const mapServerFieldErrors = (
-    serverErrors: { field: string }[]
+    serverErrors: { field: string }[],
   ): FieldErrors => {
     const messages: Record<string, [FieldKey, string]> = {
       "delivery.fullName": ["fullName", t("fullNameInvalid")],
@@ -585,7 +591,7 @@ function CheckoutContent() {
 
           items: submittedItems.map((item) => {
             const checkedLine = lineByKey.get(
-              cartKey(item.productId, item.sku)
+              cartKey(item.productId, item.sku),
             );
 
             return {
@@ -643,7 +649,7 @@ function CheckoutContent() {
       const checkoutKeyConflict =
         error.status === 409 &&
         String(error.rawMessage ?? error.message).includes(
-          "checkout key was already used"
+          "checkout key was already used",
         );
 
       if (checkoutKeyConflict) {
@@ -676,15 +682,15 @@ function CheckoutContent() {
       const notDeliverable =
         itemsChanged &&
         (error.issues as { reason?: string }[]).some(
-          (issue) => issue?.reason === "not_deliverable"
+          (issue) => issue?.reason === "not_deliverable",
         );
 
       toast.error(
         notDeliverable
           ? t("notDeliverableToast")
           : itemsChanged
-          ? t("itemsChanged")
-          : error.message || t("orderError")
+            ? t("itemsChanged")
+            : error.message || t("orderError"),
       );
 
       if (error.status === 409) {
@@ -754,7 +760,10 @@ function CheckoutContent() {
           </div>
 
           <div className="mt-6 flex w-full flex-col gap-3 sm:flex-row">
-            <Button className="h-11 flex-1 rounded-full shadow-flame active:scale-95" onClick={() => router.push("/")}>
+            <Button
+              className="h-11 flex-1 rounded-full shadow-flame active:scale-95"
+              onClick={() => router.push("/")}
+            >
               {t("continueShopping")}
             </Button>
             <Button
@@ -945,7 +954,9 @@ function CheckoutContent() {
                       clearError("communeId");
                     }}
                     className={`h-11 w-full rounded-xl border bg-secondary px-4 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-primary/15 ${
-                      errors.wilayaCode ? "border-destructive" : "border-transparent"
+                      errors.wilayaCode
+                        ? "border-destructive"
+                        : "border-transparent"
                     }`}
                   >
                     <option value="">{t("selectWilaya")}</option>
@@ -974,7 +985,9 @@ function CheckoutContent() {
                     value={values.communeId}
                     onChange={(e) => update("communeId", e.target.value)}
                     className={`h-11 w-full rounded-xl border bg-secondary px-4 text-sm outline-none transition-colors focus-visible:border-primary focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-primary/15 disabled:opacity-50 ${
-                      errors.communeId ? "border-destructive" : "border-transparent"
+                      errors.communeId
+                        ? "border-destructive"
+                        : "border-transparent"
                     }`}
                   >
                     <option value="">
@@ -1023,8 +1036,8 @@ function CheckoutContent() {
                           ? "—"
                           : formatDeliveryPrice(officeQuoteQuery.data.totalFee)
                         : selectedWilaya
-                        ? formatDeliveryPrice(selectedWilaya.officePrice)
-                        : "—"
+                          ? formatDeliveryPrice(selectedWilaya.officePrice)
+                          : "—"
                     }
                     note={
                       hasCommune && blockedFor(officeQuoteQuery.data).length > 0
@@ -1046,8 +1059,8 @@ function CheckoutContent() {
                           ? "—"
                           : formatDeliveryPrice(homeQuoteQuery.data.totalFee)
                         : selectedWilaya
-                        ? formatDeliveryPrice(selectedWilaya.homePrice)
-                        : "—"
+                          ? formatDeliveryPrice(selectedWilaya.homePrice)
+                          : "—"
                     }
                     note={
                       hasCommune && blockedFor(homeQuoteQuery.data).length > 0
@@ -1093,7 +1106,7 @@ function CheckoutContent() {
                           communesQuery.data
                             ?.filter(
                               (commune) =>
-                                String(commune.id) === values.communeId
+                                String(commune.id) === values.communeId,
                             )
                             .map((commune) => nameForLocale(commune))[0] ?? "",
                       })}
@@ -1101,12 +1114,12 @@ function CheckoutContent() {
                     <ul className="mt-2 space-y-1.5">
                       {blockedItems.map((item) => {
                         const line = lineByKey.get(
-                          cartKey(item.productId, item.sku)
+                          cartKey(item.productId, item.sku),
                         );
                         const row = quote.items.find(
                           (entry) =>
                             entry.productId === item.productId &&
-                            entry.sku === item.sku
+                            entry.sku === item.sku,
                         );
                         const sellerName =
                           line?.status === "ok" ||
@@ -1156,7 +1169,7 @@ function CheckoutContent() {
                             blockedItems.map(({ productId, sku }) => ({
                               productId,
                               sku,
-                            }))
+                            })),
                           );
                           toast.success(t("removedUnavailable"));
                         }}
@@ -1209,9 +1222,7 @@ function CheckoutContent() {
           <aside className="space-y-4 rounded-[26px] bg-white p-5 shadow-lift ring-1 ring-black/[0.04] sm:p-6 lg:sticky lg:top-28">
             <h2 className="text-lg font-bold">{t("summary")}</h2>
 
-            <p className="text-xs text-muted-foreground">
-              {t("oneShipment")}
-            </p>
+            <p className="text-xs text-muted-foreground">{t("oneShipment")}</p>
 
             <div className="space-y-3">
               {items.map((item) => {
@@ -1261,10 +1272,10 @@ function CheckoutContent() {
                   {blockedItems.length > 0
                     ? "—"
                     : selectedWilaya && (!hasCommune || quote)
-                    ? formatDeliveryPrice(deliveryFee)
-                    : selectedWilaya && hasCommune
-                    ? "…"
-                    : "—"}
+                      ? formatDeliveryPrice(deliveryFee)
+                      : selectedWilaya && hasCommune
+                        ? "…"
+                        : "—"}
                 </span>
               </div>
 

@@ -469,73 +469,76 @@ function OrdersContent() {
 
                                     <div className="space-y-3">
                                       {group.items?.map((item, itemIndex) => (
-                                        <div
-                                          key={`${item.sku}-${itemIndex}`}
-                                          className="flex gap-3"
-                                        >
-                                          {item.image ? (
-                                            <Image
-                                              src={item.image}
-                                              alt={orderItemName(item, locale)}
-                                              width={64}
-                                              height={64}
-                                              className="h-16 w-16 rounded-xl border border-border object-cover"
-                                            />
-                                          ) : (
-                                            <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-muted">
-                                              <Package className="h-6 w-6 text-muted-foreground" />
-                                            </div>
-                                          )}
+                                        <div key={`${item.sku}-${itemIndex}`}>
+                                          <div className="flex gap-3">
+                                            {item.image ? (
+                                              <Image
+                                                src={item.image}
+                                                alt={orderItemName(
+                                                  item,
+                                                  locale,
+                                                )}
+                                                width={64}
+                                                height={64}
+                                                className="h-16 w-16 rounded-xl border border-border object-cover"
+                                              />
+                                            ) : (
+                                              <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-muted">
+                                                <Package className="h-6 w-6 text-muted-foreground" />
+                                              </div>
+                                            )}
 
-                                          <div className="min-w-0 flex-1">
-                                            <p className="text-sm font-medium">
-                                              {orderItemName(item, locale)}
-                                            </p>
-
-                                            {Object.entries(
-                                              item.attributes ?? {},
-                                            ).map(([key, value]) => (
-                                              <p
-                                                key={key}
-                                                className="text-xs text-muted-foreground"
-                                              >
-                                                {key}: {value}
+                                            <div className="min-w-0 flex-1">
+                                              <p className="text-sm font-medium">
+                                                {orderItemName(item, locale)}
                                               </p>
-                                            ))}
 
-                                            <p className="mt-1 text-xs text-muted-foreground">
-                                              {formatPrice(
-                                                item.unitPrice,
-                                                locale,
-                                              )}{" "}
-                                              × {item.quantity}
-                                            </p>
-
-                                            {/* Delivered: the customer may rate it */}
-                                            {group.status === "delivered" &&
-                                              item.product && (
-                                                <Link
-                                                  href={`${productPath({
-                                                    _id: item.product,
-                                                    name: item.name,
-                                                  })}#reviews`}
-                                                  className="mt-2 inline-flex items-center gap-1 rounded-full bg-peach px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
+                                              {Object.entries(
+                                                item.attributes ?? {},
+                                              ).map(([key, value]) => (
+                                                <p
+                                                  key={key}
+                                                  className="text-xs text-muted-foreground"
                                                 >
-                                                  <Star
-                                                    className="h-3.5 w-3.5"
-                                                    aria-hidden="true"
-                                                  />
-                                                  {t("rateProduct")}
-                                                </Link>
+                                                  {key}: {value}
+                                                </p>
+                                              ))}
+
+                                              <p className="mt-1 text-xs text-muted-foreground">
+                                                {formatPrice(
+                                                  item.unitPrice,
+                                                  locale,
+                                                )}{" "}
+                                                × {item.quantity}
+                                              </p>
+                                            </div>
+
+                                            <p className="shrink-0 text-sm font-semibold">
+                                              {formatPrice(
+                                                item.lineTotal,
+                                                locale,
                                               )}
+                                            </p>
                                           </div>
 
-                                          <p className="shrink-0 text-sm font-semibold">
-                                            {formatPrice(
-                                              item.lineTotal,
-                                              locale,
+                                          {/* Delivered: the customer may rate it. Under the whole row (not in the
+                                            narrow text column), aligned with the product name. */}
+                                          {group.status === "delivered" &&
+                                            item.product && (
+                                              <Link
+                                                href={`${productPath({
+                                                  _id: item.product,
+                                                  name: item.name,
+                                                })}#reviews`}
+                                                className="ms-[4.75rem] mt-2 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full bg-peach px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
+                                              >
+                                                <Star
+                                                  className="h-3.5 w-3.5 shrink-0"
+                                                  aria-hidden="true"
+                                                />
+                                                {t("rateProduct")}
+                                              </Link>
                                             )}
-                                          </p>
                                         </div>
                                       ))}
                                     </div>
