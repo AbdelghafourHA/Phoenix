@@ -10,7 +10,8 @@ import { getSeller, getProducts, getCategories } from "@/lib/server-api";
 import { parseListParams, buildListQuery } from "@/lib/product-list";
 import { extractSellerId, sellerPath, sellerSegment } from "@/lib/seller-url";
 import { safeDecode } from "@/lib/product-url";
-import { localeAlternates, SITE_URL } from "@/lib/seo";
+import JsonLd from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd, localeAlternates, SITE_URL } from "@/lib/seo";
 
 // NOTE: the folder is called [id], but the value is "store-name-<id>"
 type SearchParams = Record<string, string | string[] | undefined>;
@@ -84,6 +85,7 @@ export default async function SellerPage({ params, searchParams }: Props) {
 
   const t = await getTranslations({ locale, namespace: "Sellers.page" });
   const tc = await getTranslations({ locale, namespace: "Sellers.card" });
+  const tFooter = await getTranslations({ locale, namespace: "Footer" });
 
   // "March 2025" (Western digits in every language, like the rest of the site)
   const memberSince = new Intl.DateTimeFormat(`${locale}-u-nu-latn`, {
@@ -120,12 +122,13 @@ export default async function SellerPage({ params, searchParams }: Props) {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        // "<" is escaped so store text can never close the script tag
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
+      <JsonLd data={jsonLd} />
+      <JsonLd
+        data={breadcrumbJsonLd([
+          { name: tFooter("home"), url: `/${locale}` },
+          { name: tFooter("sellers"), url: `/${locale}/sellers` },
+          { name: seller.name },
+        ])}
       />
 
       {/* Store header */}

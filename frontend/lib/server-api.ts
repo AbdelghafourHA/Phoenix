@@ -95,6 +95,26 @@ export const getProducts = cache(async (query: string) => {
   };
 });
 
+// Light list for the sitemap: only the id, the name and the date of each
+// product (backend GET /products/sitemap). Kept an hour: Google reads the
+// sitemap rarely, so it does not follow the instant refresh.
+export const getSitemapProducts = cache(
+  async (page: number, limit: number) => {
+    const res = await serverFetch(
+      `${API_URL}/products/sitemap?page=${page}&limit=${limit}`,
+      [],
+      3600,
+    );
+    if (!res.ok)
+      throw new ServerApiError(`Backend returned ${res.status}`, res.status);
+    const json = await res.json();
+    return {
+      products: json?.data?.products ?? [],
+      pagination: json?.pagination ?? null,
+    };
+  },
+);
+
 export const getCategories = cache(async (): Promise<CategoryNode[]> => {
   const res = await serverFetch(
     `${API_URL}/categories`,

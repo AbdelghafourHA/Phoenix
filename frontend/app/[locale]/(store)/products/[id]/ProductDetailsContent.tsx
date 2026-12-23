@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { extractProductId } from "@/lib/product-url";
 import { sellerPath } from "@/lib/seller-url";
@@ -42,13 +42,20 @@ interface Variant {
   images?: string[];
 }
 
+interface CategoryRef {
+  name?: { ar?: string; fr?: string; en?: string };
+  slug?: string;
+}
+
 interface Product {
   _id: string;
   name: string;
   nameTranslations?: { fr?: string; en?: string };
   description: ProductDescription;
   brand?: string;
-  category: string;
+  // The API sends the category (and sub-category) with its name and slug
+  category?: CategoryRef | null;
+  subCategory?: CategoryRef | null;
   images: string[];
   // One optional presentation video (shown after the photos)
   video?: { url: string; duration?: number } | null;
@@ -96,6 +103,16 @@ export default function ProductDetailsContent({
   const product: Product = data?.data?.product;
   // The name in the visitor's language (the main name when there is no translation)
   const displayName = productName(product, locale);
+
+  // Category and sub-category shown in the breadcrumb (when the API gave them)
+  const crumbCategories = [product?.category, product?.subCategory].flatMap(
+    (node) => {
+      const slug = node?.slug;
+      const name =
+        node?.name?.[locale as "ar" | "fr" | "en"] || node?.name?.ar;
+      return slug && name ? [{ slug, name }] : [];
+    }
+  );
 
   // 2. Initialize default options: start from the first IN-STOCK variant
   useEffect(() => {
@@ -355,6 +372,22 @@ export default function ProductDetailsContent({
                     {tFooter("products")}
                   </Link>
                 </li>
+                {/* Category and sub-category: more links to the shop pages */}
+                {crumbCategories.map((category) => (
+                  <Fragment key={category.slug}>
+                    <li aria-hidden="true">/</li>
+                    <li>
+                      <Link
+                        href={`/products?category=${encodeURIComponent(
+                          category.slug
+                        )}`}
+                        className="hover:text-primary"
+                      >
+                        {category.name}
+                      </Link>
+                    </li>
+                  </Fragment>
+                ))}
                 <li aria-hidden="true">/</li>
                 <li aria-current="page" className="max-w-[16rem] truncate text-foreground">
                   {displayName}

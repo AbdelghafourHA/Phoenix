@@ -6,6 +6,7 @@ import CategoryTiles from "@/components/home/CategoryTiles";
 import BestSellers from "@/components/home/BestSellers";
 import SectionHeader from "@/components/home/SectionHeader";
 import Reveal from "@/components/shared/Reveal";
+import JsonLd from "@/components/seo/JsonLd";
 import ProductGrid from "@/components/shared/ProductGrid";
 import ProductCard, { type Product } from "@/components/shared/ProductCard";
 import { buttonVariants } from "@/components/ui/button";
@@ -98,29 +99,37 @@ export default async function HomePage({
   const latest = unique(latestRes.products);
   const hasProducts = deals.length + featured.length + latest.length > 0;
 
-  // Lets Google show a search box for the store in its results
+  // Who we are (name + logo for Google's knowledge panel) and a search box
+  // for the store in the results
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: SITE_NAME,
-    url: `${SITE_URL}/${locale}`,
-    inLanguage: locale,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${SITE_URL}/${locale}/products?search={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
+        name: SITE_NAME,
+        url: SITE_URL,
+        logo: `${SITE_URL}/phoenix.png`,
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${SITE_URL}/#website`,
+        name: SITE_NAME,
+        url: `${SITE_URL}/${locale}`,
+        inLanguage: locale,
+        publisher: { "@id": `${SITE_URL}/#organization` },
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${SITE_URL}/${locale}/products?search={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+    ],
   };
 
   return (
     <div className="flex flex-col gap-10 pb-12 md:gap-20 md:pb-24">
-      <script
-        type="application/ld+json"
-        // "<" is escaped so text can never close the script tag
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
-      />
+      <JsonLd data={jsonLd} />
 
       {/* Above the fold: no entrance animation, it must appear instantly */}
       <HeroSlider

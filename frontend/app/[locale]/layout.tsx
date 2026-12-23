@@ -11,7 +11,7 @@ import {
 import { routing } from "@/i18n/routing";
 import { notFound } from "next/navigation";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SITE_URL, SITE_NAME } from "@/lib/seo";
+import { SITE_URL, SITE_NAME, IS_INDEXABLE } from "@/lib/seo";
 
 // ONE modern family for the three languages: Arabic, French and English share
 // the same weights and proportions, so the site looks the same in each.
@@ -37,13 +37,26 @@ export async function generateMetadata({
     },
     description: t("description"),
     keywords: t("keywords"),
+    applicationName: SITE_NAME,
+    // A test copy (localhost, *.vercel.app) must stay out of Google
+    // (see lib/seo.ts). Pages that set their own robots keep theirs.
+    ...(IS_INDEXABLE ? {} : { robots: { index: false, follow: false } }),
     openGraph: {
       title: t("title"),
-      images: ["/phoenix.png"],
+      images: [
+        { url: "/phoenix.png", width: 764, height: 784, alt: SITE_NAME },
+      ],
       description: t("description"),
       type: "website",
       locale: locale === "ar" ? "ar_DZ" : locale === "fr" ? "fr_FR" : "en_US",
       siteName: SITE_NAME,
+    },
+    // The same card when a link is shared on X / Twitter
+    twitter: {
+      card: "summary",
+      title: t("title"),
+      description: t("description"),
+      images: ["/phoenix.png"],
     },
   };
 }

@@ -18,6 +18,7 @@ import {
   exportProducts,
   importTemplate,
 } from "../controllers/productImportController";
+import { getSitemapProducts } from "../controllers/sitemapController";
 import { importLimiter } from "../middlewares/rateLimiters";
 import { validate } from "../middlewares/validate";
 import {
@@ -40,6 +41,9 @@ const router = Router();
 router.get("/", publicCache(20), optionalAuth, getAllProducts);
 // Must stay ABOVE "/:id", otherwise "brands" would be read as an id
 router.get("/brands", publicCache(60), getBrands);
+// Addresses and dates of every product, for the website's sitemap.
+// Also ABOVE "/:id". Cached 5 minutes: Google reads it rarely.
+router.get("/sitemap", publicCache(300), getSitemapProducts);
 // Seller only. Also ABOVE "/:id" for the same reason
 router.get("/my-categories", protect, restrictTo("seller"), getMyCategoryIds);
 // CSV import / export (seller only). Also ABOVE "/:id": "export" is not an id

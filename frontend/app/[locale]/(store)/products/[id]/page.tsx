@@ -1,7 +1,16 @@
 import { notFound, permanentRedirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 import ProductDetailsContent from "./ProductDetailsContent";
+import JsonLd from "@/components/seo/JsonLd";
 import { getProduct } from "@/lib/server-api";
-import { localeAlternates, SITE_URL, SITE_NAME } from "@/lib/seo";
+import {
+  breadcrumbJsonLd,
+  localeAlternates,
+  SITE_URL,
+  SITE_NAME,
+} from "@/lib/seo";
+import { categoryName } from "@/lib/categories";
+import { videoPlayUrl, videoPosterUrl } from "@/lib/cloudinary-video";
 import { productDescription } from "@/lib/product-text";
 import { productName } from "@/lib/product-name";
 import {
@@ -74,49 +83,120 @@ export default async function ProductDetailsPage({ params }: Props) {
 
   // Product structured data (rich results in Google).
   // The price is what the customer really pays: the sale price when there is one.
+  const url = `${SITE_URL}/${locale}${productPath(product)}`;
+  const title = productName(product, locale);
+  const description = productDescription(product.description, locale);
+
   const inStockVariants = (product.variants ?? []).filter(
     (v: any) => v.stock > 0
   );
-  const price = inStockVariants.length
-    ? Math.min(...inStockVariants.map((v: any) => v.discountedPrice ?? v.price))
-    : product.discountedPrice ?? product.basePrice;
+  // Sold out: the price shown is still the price of its variants
+  const pricedVariants = inStockVariants.length
+    ? inStockVariants
+    : product.variants ?? [];
+  const prices: number[] = pricedVariants.length
+    ? pricedVariants.map((v: any) => v.discountedPrice ?? v.price)
+    : [product.discountedPrice ?? product.basePrice];
+  const lowPrice = Math.min(...prices);
+  const highPrice = Math.max(...prices);
+
+  const offerCommon: Record<string, unknown> = {
+    url,
+    priceCurrency: "DZD",
+    availability:
+      inStockVariants.length > 0
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+    itemCondition: "https://schema.org/NewCondition",
+  };
+  if (product.sellerId?.name) {
+    offerCommon.seller = { "@type": "Organization", name: product.sellerId.name };
+  }
+  // A sale that ends: Google can show the price as long as it is valid
+  const saleEnd = product.discount?.endsAt
+    ? new Date(product.discount.endsAt)
+    : null;
+  if (saleEnd && saleEnd.getTime() > Date.now()) {
+    offerCommon.priceValidUntil = saleEnd.toISOString().slice(0, 10);
+  }
 
   const jsonLd: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: productName(product, locale),
-    description: productDescription(product.description, locale),
+    name: title,
+    url,
+    sku: product.variants?.[0]?.sku || product._id,
     image: product.images,
-    category: product.category?.name?.en,
-    offers: {
-      "@type": "Offer",
-      url: `${SITE_URL}/${locale}${productPath(product)}`,
-      priceCurrency: "DZD",
-      price,
-      availability:
-        inStockVariants.length > 0
-          ? "https://schema.org/InStock"
-          : "https://schema.org/OutOfStock",
-    },
+    // The variants have different prices: Google shows "from <lowest price>"
+    offers:
+      lowPrice === highPrice
+        ? { "@type": "Offer", price: lowPrice, ...offerCommon }
+        : {
+            "@type": "AggregateOffer",
+            lowPrice,
+            highPrice,
+            offerCount: Math.max(inStockVariants.length, 1),
+            ...offerCommon,
+          },
   };
+  if (description) jsonLd.description = description;
+  if (product.category?.name?.en) jsonLd.category = product.category.name.en;
   if (product.brand) jsonLd.brand = { "@type": "Brand", name: product.brand };
+
+  // The product video (a page with a video can get a video result in Google)
+  const uploadDate = product.createdAt ?? product.updatedAt;
+  if (product.video?.url && uploadDate) {
+    const poster = videoPosterUrl(product.video.url);
+    if (poster) {
+      jsonLd.video = {
+        "@type": "VideoObject",
+        name: title,
+        description: description || title,
+        thumbnailUrl: poster,
+        contentUrl: videoPlayUrl(product.video.url),
+        uploadDate,
+        ...(product.video.duration > 0
+          ? { duration: `PT${Math.round(product.video.duration)}S` }
+          : {}),
+      };
+    }
+  }
+
+  // Only real reviews: never invent a rating (Google punishes fake ones)
   if (product.numReviews > 0) {
     jsonLd.aggregateRating = {
       "@type": "AggregateRating",
       ratingValue: product.ratings,
       reviewCount: product.numReviews,
+      bestRating: 5,
+      worstRating: 1,
     };
   }
 
+  // Home > Products > Category > Sub-category > Product
+  const tFooter = await getTranslations({ locale, namespace: "Footer" });
+  const asCategory = (value: any) =>
+    value && typeof value === "object" && value.slug && value.name
+      ? { name: categoryName(value, locale), slug: String(value.slug) }
+      : null;
+  const crumbs: { name: string; url?: string }[] = [
+    { name: tFooter("home"), url: `/${locale}` },
+    { name: tFooter("products"), url: `/${locale}/products` },
+  ];
+  for (const node of [asCategory(product.category), asCategory(product.subCategory)]) {
+    if (node) {
+      crumbs.push({
+        name: node.name,
+        url: `/${locale}/products?category=${encodeURIComponent(node.slug)}`,
+      });
+    }
+  }
+  crumbs.push({ name: title });
+
   return (
     <>
-      <script
-        type="application/ld+json"
-        // "<" is escaped so product text can never close the script tag
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
-        }}
-      />
+      <JsonLd data={jsonLd} />
+      <JsonLd data={breadcrumbJsonLd(crumbs)} />
       <ProductDetailsContent initialProduct={product} />
     </>
   );
