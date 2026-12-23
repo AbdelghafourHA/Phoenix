@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   keepPreviousData,
   useInfiniteQuery,
@@ -271,6 +271,37 @@ export default function ProductReviews({ productId }: { productId: string }) {
   const role = hydrated ? user?.role : undefined;
   const isCustomer = role === "customer";
   const isAdmin = role === "super-admin";
+
+  // Opened with /products/...#reviews (the "Rate this product" link): the page
+  // grows while its images load, which pushes the section down after the
+  // browser scrolled to it. Scroll once more when the page is ready, unless the
+  // visitor already scrolled by himself.
+  useEffect(() => {
+    if (window.location.hash !== "#reviews") return;
+
+    let touched = false;
+    const markTouched = () => {
+      touched = true;
+    };
+    const goToReviews = () => {
+      if (!touched) {
+        document.getElementById("reviews")?.scrollIntoView({ block: "start" });
+      }
+    };
+
+    const events = ["wheel", "touchstart", "keydown", "mousedown"] as const;
+    events.forEach((name) =>
+      window.addEventListener(name, markTouched, { passive: true }),
+    );
+    const timer = window.setTimeout(goToReviews, 700);
+    window.addEventListener("load", goToReviews, { once: true });
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("load", goToReviews);
+      events.forEach((name) => window.removeEventListener(name, markTouched));
+    };
+  }, []);
 
   const [sort, setSort] = useState<Sort>("newest");
   const [editing, setEditing] = useState(false);
