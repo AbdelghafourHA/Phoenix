@@ -85,6 +85,17 @@ const fallbackFor = (status: number, lang: Lang): string => {
 
 // Dashboard (Arabic). The keys are the backend's English messages.
 const EXACT_AR: Record<string, string> = {
+  // Product reviews
+  "You can review a product only after it was delivered to you":
+    "يمكنك تقييم المنتج فقط بعد تسليمه إليك",
+  "You already reviewed this product": "لقد قيّمت هذا المنتج من قبل",
+  "Review not found": "التقييم غير موجود",
+  "Choose a rating from 1 to 5 stars": "اختر تقييماً من 1 إلى 5 نجوم",
+  "The review is too long (1000 characters at most)":
+    "التعليق طويل جداً (1000 حرف كحد أقصى)",
+  "Links are not allowed in a review": "الروابط غير مسموحة في التقييم",
+  "Too many review changes. Please try again later":
+    "عدد كبير من تعديلات التقييمات. حاول مرة أخرى لاحقاً.",
   // Accounts
   // Two-step verification (admin)
   "Invalid verification code": "رمز التحقق غير صحيح",
@@ -539,6 +550,35 @@ const PATTERNS_FR: [RegExp, (m: RegExpMatchArray) => string][] = [
 
 // Store (French and English). The Arabic store uses the dictionary above.
 const EXACT_STORE: Record<string, { fr: string; en: string }> = {
+  // Product reviews
+  "You can review a product only after it was delivered to you": {
+    fr: "Vous pouvez noter un produit uniquement après sa livraison",
+    en: "You can review a product only after it was delivered to you.",
+  },
+  "You already reviewed this product": {
+    fr: "Vous avez déjà noté ce produit",
+    en: "You already reviewed this product.",
+  },
+  "Review not found": {
+    fr: "Avis introuvable",
+    en: "Review not found.",
+  },
+  "Choose a rating from 1 to 5 stars": {
+    fr: "Choisissez une note de 1 à 5 étoiles",
+    en: "Choose a rating from 1 to 5 stars.",
+  },
+  "The review is too long (1000 characters at most)": {
+    fr: "L'avis est trop long (1000 caractères maximum)",
+    en: "The review is too long (1000 characters at most).",
+  },
+  "Links are not allowed in a review": {
+    fr: "Les liens ne sont pas autorisés dans un avis",
+    en: "Links are not allowed in a review.",
+  },
+  "Too many review changes. Please try again later": {
+    fr: "Trop de modifications d'avis. Réessayez plus tard.",
+    en: "Too many review changes. Please try again later.",
+  },
   "Invalid verification code": {
     fr: "Code de vérification incorrect",
     en: "Invalid verification code.",

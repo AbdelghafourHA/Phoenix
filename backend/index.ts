@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 import { connectDB } from "./config/db";
 import authRoutes from "./routes/authRoutes";
 import productRoutes from "./routes/productRoutes";
+import reviewRoutes from "./routes/reviewRoutes";
 import uploadRoutes from "./routes/uploadRoutes";
 import sellerRoutes from "./routes/sellerRoutes";
 import categoryRoutes from "./routes/categoryRoutes";
@@ -113,6 +114,9 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+// BEFORE /api/products: that router asks every request that reaches its end to
+// log in, but reading the reviews is public
+app.use("/api/products/:productId/reviews", reviewRoutes);
 app.use("/api/products", productRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/sellers", sellerRoutes);

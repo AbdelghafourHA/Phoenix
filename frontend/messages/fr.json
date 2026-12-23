@@ -478,7 +478,8 @@
     "codPending": "Paiement à la livraison — non encore encaissé",
     "codPaid": "Paiement en espèces encaissé",
     "nothingToPay": "Aucun montant à payer",
-    "deliveredBySeller": "Livraison par ce vendeur"
+    "deliveredBySeller": "Livraison par ce vendeur",
+    "rateProduct": "Noter ce produit"
   },
   "Auth": {
     "genericError": "Une erreur est survenue. Veuillez réessayer.",
@@ -1326,5 +1327,45 @@
       "backToSellers": "Retour aux vendeurs",
       "howOneFee": "Le client paie des frais de livraison uniques par commande, même si elle contient des produits de plusieurs vendeurs."
     }
+  },
+  "Reviews": {
+    "title": "Avis des clients",
+    "basedOn": "{count, plural, one {# avis} other {# avis}}",
+    "distribution": "Avis par nombre d’étoiles",
+    "starsOf": "{count} étoiles sur 5",
+    "verified": "Achat vérifié",
+    "edited": "modifié",
+    "empty": "Aucun avis pour le moment",
+    "emptyHint": "Les clients qui ont reçu ce produit peuvent donner leur avis.",
+    "onlyBuyers": "Seuls les clients qui ont reçu ce produit peuvent le noter.",
+    "login": "Se connecter",
+    "writeTitle": "Noter ce produit",
+    "editTitle": "Modifier votre avis",
+    "ratingLabel": "Votre note",
+    "commentLabel": "Votre avis (facultatif)",
+    "commentPlaceholder": "Qu’avez-vous aimé ou moins aimé ? Le produit correspondait-il à la description ?",
+    "submit": "Publier mon avis",
+    "update": "Enregistrer",
+    "cancel": "Annuler",
+    "yourReview": "Votre avis",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteReview": "Supprimer cet avis",
+    "deleteTitle": "Supprimer cet avis ?",
+    "deleteDesc": "Votre avis sera supprimé et la note du produit sera mise à jour.",
+    "deleteAdminDesc": "Cet avis sera supprimé définitivement et la note du produit sera mise à jour.",
+    "added": "Merci ! Votre avis est publié",
+    "updated": "Votre avis a été modifié",
+    "deleted": "L’avis a été supprimé",
+    "ratingRequired": "Choisissez une note de 1 à 5 étoiles",
+    "tooLong": "L’avis est trop long (1000 caractères maximum)",
+    "noLinks": "Les liens ne sont pas autorisés dans un avis",
+    "loadError": "Impossible de charger les avis",
+    "retry": "Réessayer",
+    "sortLabel": "Trier par",
+    "sortNewest": "Plus récents",
+    "sortHighest": "Mieux notés",
+    "sortLowest": "Moins bien notés",
+    "loadMore": "Afficher plus d’avis"
   }
 }

@@ -20,6 +20,7 @@ import {
   Phone,
   User,
   Truck,
+  Star,
 } from "lucide-react";
 import { useState } from "react";
 import Image from "next/image";
@@ -35,6 +36,8 @@ import { orderItemName } from "@/lib/product-name";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 
 type OrderItem = {
+  // The product (to link to its reviews once the order is delivered)
+  product?: string;
   sku: string;
   name: string;
   // The French / English names at the time of the order
@@ -503,6 +506,21 @@ function OrdersContent() {
                                               )}{" "}
                                               × {item.quantity}
                                             </p>
+
+                                            {/* Delivered: the customer may rate it */}
+                                            {group.status === "delivered" &&
+                                              item.product && (
+                                                <Link
+                                                  href={`/products/${item.product}#reviews`}
+                                                  className="mt-2 inline-flex items-center gap-1 rounded-full bg-peach px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
+                                                >
+                                                  <Star
+                                                    className="h-3.5 w-3.5"
+                                                    aria-hidden="true"
+                                                  />
+                                                  {t("rateProduct")}
+                                                </Link>
+                                              )}
                                           </div>
 
                                           <p className="shrink-0 text-sm font-semibold">

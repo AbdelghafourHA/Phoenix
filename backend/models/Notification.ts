@@ -13,6 +13,7 @@ export const NOTIFICATION_TYPES = [
   "seller_order_cancelled",
   "stock_low",
   "stock_out",
+  "seller_new_review",
   "account_disabled",
   "account_enabled",
   // admin

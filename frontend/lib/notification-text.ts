@@ -171,6 +171,16 @@ export function notificationText(
         en: { title: "Out of stock", body: product },
       }[lang];
 
+    case "seller_new_review": {
+      const stars = Math.max(1, Math.min(5, Number(p.rating) || 0));
+      const mark = "★".repeat(stars) + "☆".repeat(5 - stars);
+      return {
+        ar: { title: "تقييم جديد لمنتجك", body: `${product} • ${mark}` },
+        fr: { title: "Nouvel avis sur votre produit", body: `${product} • ${mark}` },
+        en: { title: "New review on your product", body: `${product} • ${mark}` },
+      }[lang];
+    }
+
     case "account_disabled":
       return {
         ar: { title: "تم تعطيل حسابك", body: "تواصل مع الإدارة للاستفسار" },

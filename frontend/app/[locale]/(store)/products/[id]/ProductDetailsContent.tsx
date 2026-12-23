@@ -32,6 +32,7 @@ import { productName } from "@/lib/product-name";
 import PriceTag from "@/components/shared/PriceTag";
 import { useAddToCart } from "@/hooks/use-add-to-cart";
 import { videoPlayUrl, videoPosterUrl } from "@/lib/cloudinary-video";
+import ProductReviews from "@/components/product/ProductReviews";
 
 interface Variant {
   sku: string;
@@ -435,17 +436,20 @@ export default function ProductDetailsContent({
 
             {/* Only once there are real reviews: "0 (0 reviews)" looks broken */}
             {product.numReviews > 0 && (
-              <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="#reviews"
+                className="flex w-fit flex-wrap items-center gap-2 transition-opacity hover:opacity-80"
+              >
                 <div className="flex items-center gap-1 rounded-full bg-amber/10 px-2.5 py-1 text-sm font-bold text-amber">
                   <Star className="h-4 w-4 fill-amber" />
                   <span className="tabular-nums">
                     {Math.round(product.ratings * 10) / 10}
                   </span>
                 </div>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-sm text-muted-foreground underline-offset-4 hover:underline">
                   ({t("reviews", { count: product.numReviews })})
                 </span>
-              </div>
+              </a>
             )}
           </div>
 
@@ -574,6 +578,9 @@ export default function ProductDetailsContent({
           </div>
         </div>
       </div>
+
+      {/* Reviews: read by everybody, written by customers who got the product */}
+      <ProductReviews productId={id} />
     </div>
   );
 }

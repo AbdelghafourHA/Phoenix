@@ -110,6 +110,18 @@ export const videoUploadLimiter = rateLimit({
   message: tooMany("Too many videos uploaded. Please wait a while and try again"),
 });
 
+// Reviews: per CUSTOMER. A person writes a few reviews a day (and may fix a
+// typo), never dozens. Only successful writes count.
+export const reviewWriteLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: 20,
+  keyGenerator: perSeller,
+  skipFailedRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: tooMany("Too many review changes. Please try again later"),
+});
+
 export const aiHourlyLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   limit: 6,

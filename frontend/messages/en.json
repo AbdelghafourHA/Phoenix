@@ -478,7 +478,8 @@
     "codPending": "Cash on delivery — payment not collected yet",
     "codPaid": "Cash payment collected",
     "nothingToPay": "Nothing to pay",
-    "deliveredBySeller": "Delivery by this seller"
+    "deliveredBySeller": "Delivery by this seller",
+    "rateProduct": "Rate this product"
   },
   "Auth": {
     "genericError": "Something went wrong. Please try again.",
@@ -1326,5 +1327,45 @@
       "backToSellers": "Back to sellers",
       "howOneFee": "The customer pays one delivery fee per order, even when the order includes products from several sellers."
     }
+  },
+  "Reviews": {
+    "title": "Customer reviews",
+    "basedOn": "{count, plural, one {# review} other {# reviews}}",
+    "distribution": "Reviews by number of stars",
+    "starsOf": "{count} out of 5 stars",
+    "verified": "Verified purchase",
+    "edited": "edited",
+    "empty": "No reviews yet",
+    "emptyHint": "Customers who received this product can share what they think of it.",
+    "onlyBuyers": "Only customers who received this product can review it.",
+    "login": "Log in",
+    "writeTitle": "Rate this product",
+    "editTitle": "Edit your review",
+    "ratingLabel": "Your rating",
+    "commentLabel": "Your review (optional)",
+    "commentPlaceholder": "What did you like or dislike? Was it as described?",
+    "submit": "Publish my review",
+    "update": "Save changes",
+    "cancel": "Cancel",
+    "yourReview": "Your review",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteReview": "Delete this review",
+    "deleteTitle": "Delete this review?",
+    "deleteDesc": "Your review will be removed and the product rating will be updated.",
+    "deleteAdminDesc": "This review will be removed for good and the product rating will be updated.",
+    "added": "Thank you! Your review is published",
+    "updated": "Your review was updated",
+    "deleted": "The review was deleted",
+    "ratingRequired": "Choose a rating from 1 to 5 stars",
+    "tooLong": "The review is too long (1000 characters at most)",
+    "noLinks": "Links are not allowed in a review",
+    "loadError": "The reviews could not be loaded",
+    "retry": "Try again",
+    "sortLabel": "Sort by",
+    "sortNewest": "Newest",
+    "sortHighest": "Highest rated",
+    "sortLowest": "Lowest rated",
+    "loadMore": "Show more reviews"
   }
 }
