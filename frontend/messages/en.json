@@ -276,7 +276,7 @@
     "description": "Product Description",
     "seller": "Seller",
     "share": "Share",
-    "reviews": "{count} reviews",
+    "reviews": "{count, plural, one {# review} other {# reviews}}",
     "unavailableCombo": "Not available with your current selection",
     "brand": "Brand",
     "unknownSeller": "Unknown",

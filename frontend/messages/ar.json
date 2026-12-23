@@ -276,7 +276,7 @@
     "description": "وصف المنتج",
     "seller": "البائع",
     "share": "مشاركة",
-    "reviews": "{count} تقييم",
+    "reviews": "{count, plural, one {تقييم واحد} two {تقييمان} few {# تقييمات} many {# تقييماً} other {# تقييم}}",
     "unavailableCombo": "غير متوفر مع اختيارك الحالي",
     "brand": "العلامة التجارية",
     "unknownSeller": "غير معروف",
