@@ -53,13 +53,7 @@ interface ReviewsPage {
 // Stars: the filled part is a width, so 4.3 shows 4 stars and a bit. The fill
 // starts on the reading side ("start"), so it is right in Arabic too.
 // ---------------------------------------------------------------------------
-function Stars({
-  value,
-  className,
-}: {
-  value: number;
-  className?: string;
-}) {
+function Stars({ value, className }: { value: number; className?: string }) {
   const percent = Math.max(0, Math.min(100, (value / 5) * 100));
   const row = (filled: boolean) =>
     [1, 2, 3, 4, 5].map((n) => (
@@ -67,7 +61,7 @@ function Stars({
         key={n}
         className={cn(
           "aspect-square h-full w-auto shrink-0",
-          filled ? "fill-amber text-amber" : "text-border"
+          filled ? "fill-amber text-amber" : "text-border",
         )}
         aria-hidden="true"
       />
@@ -129,9 +123,7 @@ function StarPicker({
     // Move the focus to the star that became the choice
     const group = event.currentTarget as HTMLElement;
     requestAnimationFrame(() =>
-      group
-        .querySelector<HTMLElement>(`[data-star="${next}"]`)
-        ?.focus()
+      group.querySelector<HTMLElement>(`[data-star="${next}"]`)?.focus(),
     );
   };
 
@@ -159,7 +151,7 @@ function StarPicker({
           <Star
             className={cn(
               "h-8 w-8 transition-colors",
-              n <= shown ? "fill-amber text-amber" : "text-border"
+              n <= shown ? "fill-amber text-amber" : "text-border",
             )}
             aria-hidden="true"
           />
@@ -294,7 +286,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
     initialPageParam: 1,
     queryFn: ({ pageParam }) =>
       apiClient(
-        `/products/${productId}/reviews?page=${pageParam}&limit=${PAGE_SIZE}&sort=${sort}`
+        `/products/${productId}/reviews?page=${pageParam}&limit=${PAGE_SIZE}&sort=${sort}`,
       ),
     getNextPageParam: (last) =>
       last.pagination.page < last.pagination.totalPages
@@ -336,10 +328,10 @@ export default function ProductReviews({ productId }: { productId: string }) {
 
   const save = useMutation({
     mutationFn: (body: { rating: number; comment: string }) =>
-      apiClient(
-        `/products/${productId}/reviews${myReview ? "/mine" : ""}`,
-        { method: myReview ? "PUT" : "POST", body: JSON.stringify(body) }
-      ),
+      apiClient(`/products/${productId}/reviews${myReview ? "/mine" : ""}`, {
+        method: myReview ? "PUT" : "POST",
+        body: JSON.stringify(body),
+      }),
     onSuccess: () => {
       toast.success(myReview ? t("updated") : t("added"));
       closeForm();
@@ -407,8 +399,16 @@ export default function ProductReviews({ productId }: { productId: string }) {
   const starLabel = (count: number) => t("starsOf", { count });
   const showForm = isCustomer && canReview && (!myReview || editing);
   const loginHref = `/login?redirect=${encodeURIComponent(
-    `${pathname}#reviews`
+    `${pathname}#reviews`,
   )}`;
+
+  // The left column (summary / invitation) exists only when it has something
+  // to show; otherwise the form and the list use the whole width
+  const showSummary = Boolean(summary && summary.count > 0);
+  const showHint =
+    (hydrated && !user) ||
+    (isCustomer && mine.isSuccess && !canReview && !myReview);
+  const hasSidebar = list.isLoading || showSummary || showHint;
 
   return (
     <section
@@ -423,75 +423,82 @@ export default function ProductReviews({ productId }: { productId: string }) {
         {t("title")}
       </h2>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[18rem_1fr] lg:gap-12">
+      <div
+        className={cn(
+          "mt-6 grid gap-8",
+          hasSidebar && "lg:grid-cols-[18rem_1fr] lg:gap-12",
+        )}
+      >
         {/* ---------------- Summary + who may write ---------------- */}
-        <div className="space-y-6">
-          {list.isLoading ? (
-            <Skeleton className="h-32 w-full rounded-3xl" />
-          ) : summary && summary.count > 0 ? (
-            <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/[0.04]">
-              <div className="flex items-end gap-3">
-                <span className="text-5xl font-bold leading-none tabular-nums text-foreground">
-                  {summary.average.toFixed(1)}
-                </span>
-                <div className="pb-1">
-                  <Stars value={summary.average} className="h-5" />
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {t("basedOn", { count: summary.count })}
-                  </p>
+        {hasSidebar && (
+          <div className="space-y-6">
+            {list.isLoading ? (
+              <Skeleton className="h-32 w-full rounded-3xl" />
+            ) : summary && summary.count > 0 ? (
+              <div className="rounded-3xl bg-white p-5 shadow-card ring-1 ring-black/[0.04]">
+                <div className="flex items-end gap-3">
+                  <span className="text-5xl font-bold leading-none tabular-nums text-foreground">
+                    {summary.average.toFixed(1)}
+                  </span>
+                  <div className="pb-1">
+                    <Stars value={summary.average} className="h-5" />
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {t("basedOn", { count: summary.count })}
+                    </p>
+                  </div>
                 </div>
+
+                <ul className="mt-5 space-y-1.5" aria-label={t("distribution")}>
+                  {([5, 4, 3, 2, 1] as const).map((star) => {
+                    const n = summary.distribution[String(star) as "1"] ?? 0;
+                    const width = summary.count ? (n / summary.count) * 100 : 0;
+                    return (
+                      <li
+                        key={star}
+                        className="flex items-center gap-2 text-xs text-muted-foreground"
+                      >
+                        <span className="flex w-6 shrink-0 items-center gap-0.5 tabular-nums">
+                          {star}
+                          <Star
+                            className="h-3 w-3 fill-amber text-amber"
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <span className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
+                          <span
+                            className="block h-full rounded-full bg-amber"
+                            style={{ width: `${width}%` }}
+                          />
+                        </span>
+                        <span className="w-7 shrink-0 text-end tabular-nums">
+                          {n}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
+            ) : null}
 
-              <ul className="mt-5 space-y-1.5" aria-label={t("distribution")}>
-                {([5, 4, 3, 2, 1] as const).map((star) => {
-                  const n = summary.distribution[String(star) as "1"] ?? 0;
-                  const width = summary.count ? (n / summary.count) * 100 : 0;
-                  return (
-                    <li
-                      key={star}
-                      className="flex items-center gap-2 text-xs text-muted-foreground"
-                    >
-                      <span className="flex w-6 shrink-0 items-center gap-0.5 tabular-nums">
-                        {star}
-                        <Star
-                          className="h-3 w-3 fill-amber text-amber"
-                          aria-hidden="true"
-                        />
-                      </span>
-                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
-                        <span
-                          className="block h-full rounded-full bg-amber"
-                          style={{ width: `${width}%` }}
-                        />
-                      </span>
-                      <span className="w-7 shrink-0 text-end tabular-nums">
-                        {n}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          ) : null}
-
-          {/* The invitation, by who is looking */}
-          {hydrated && !user && (
-            <p className="rounded-2xl bg-peach px-4 py-3 text-sm text-foreground/80">
-              {t("onlyBuyers")}{" "}
-              <Link
-                href={loginHref}
-                className="font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                {t("login")}
-              </Link>
-            </p>
-          )}
-          {isCustomer && mine.isSuccess && !canReview && !myReview && (
-            <p className="rounded-2xl bg-peach px-4 py-3 text-sm text-foreground/80">
-              {t("onlyBuyers")}
-            </p>
-          )}
-        </div>
+            {/* The invitation, by who is looking */}
+            {hydrated && !user && (
+              <p className="rounded-2xl bg-peach px-4 py-3 text-sm text-foreground/80">
+                {t("onlyBuyers")}{" "}
+                <Link
+                  href={loginHref}
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  {t("login")}
+                </Link>
+              </p>
+            )}
+            {isCustomer && mine.isSuccess && !canReview && !myReview && (
+              <p className="rounded-2xl bg-peach px-4 py-3 text-sm text-foreground/80">
+                {t("onlyBuyers")}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* ---------------- Form, own review, list ---------------- */}
         <div className="min-w-0">
@@ -554,7 +561,7 @@ export default function ProductReviews({ productId }: { productId: string }) {
                       "shrink-0 tabular-nums",
                       comment.length > MAX_COMMENT
                         ? "text-destructive"
-                        : "text-muted-foreground"
+                        : "text-muted-foreground",
                     )}
                   >
                     {comment.length}/{MAX_COMMENT}

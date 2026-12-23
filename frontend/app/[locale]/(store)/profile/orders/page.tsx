@@ -33,6 +33,7 @@ import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import Reveal from "@/components/shared/Reveal";
 import { orderItemName } from "@/lib/product-name";
+import { productPath } from "@/lib/product-url";
 import ConfirmDialog from "@/components/shared/ConfirmDialog";
 
 type OrderItem = {
@@ -147,7 +148,7 @@ function OrdersContent() {
 
   const currentPage = Math.max(
     1,
-    Math.floor(Number(searchParams.get("page"))) || 1
+    Math.floor(Number(searchParams.get("page"))) || 1,
   );
 
   const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
@@ -198,7 +199,7 @@ function OrdersContent() {
 
   const toggleOrder = (orderNumber: string) => {
     setExpandedOrder((current) =>
-      current === orderNumber ? null : orderNumber
+      current === orderNumber ? null : orderNumber,
     );
   };
 
@@ -237,7 +238,10 @@ function OrdersContent() {
     return (
       <div className="container mx-auto max-w-xl px-4 py-16 text-center">
         <p>{t("loadError")}</p>
-        <Button onClick={() => refetch()} className="mt-5 rounded-full shadow-flame">
+        <Button
+          onClick={() => refetch()}
+          className="mt-5 rounded-full shadow-flame"
+        >
           {t("retry")}
         </Button>
       </div>
@@ -319,7 +323,7 @@ function OrdersContent() {
 
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-semibold ${statusColor(
-                          order.status
+                          order.status,
                         )}`}
                       >
                         {t(`status.${order.status}`)}
@@ -373,7 +377,7 @@ function OrdersContent() {
                             : t(
                                 order.paymentStatus === "paid"
                                   ? "codPaid"
-                                  : "codPending"
+                                  : "codPending",
                               )}
                         </p>
                       </div>
@@ -381,7 +385,7 @@ function OrdersContent() {
                       <div className="flex flex-wrap items-center gap-2">
                         {order.sellerGroups.length > 0 &&
                           order.sellerGroups.every(
-                            (group) => group.status === "pending"
+                            (group) => group.status === "pending",
                           ) && (
                             <Button
                               type="button"
@@ -456,7 +460,7 @@ function OrdersContent() {
 
                                       <span
                                         className={`rounded-full px-2.5 py-1 text-xs font-medium ${statusColor(
-                                          group.status
+                                          group.status,
                                         )}`}
                                       >
                                         {t(`status.${group.status}`)}
@@ -489,7 +493,7 @@ function OrdersContent() {
                                             </p>
 
                                             {Object.entries(
-                                              item.attributes ?? {}
+                                              item.attributes ?? {},
                                             ).map(([key, value]) => (
                                               <p
                                                 key={key}
@@ -502,7 +506,7 @@ function OrdersContent() {
                                             <p className="mt-1 text-xs text-muted-foreground">
                                               {formatPrice(
                                                 item.unitPrice,
-                                                locale
+                                                locale,
                                               )}{" "}
                                               × {item.quantity}
                                             </p>
@@ -511,7 +515,10 @@ function OrdersContent() {
                                             {group.status === "delivered" &&
                                               item.product && (
                                                 <Link
-                                                  href={`/products/${item.product}#reviews`}
+                                                  href={`${productPath({
+                                                    _id: item.product,
+                                                    name: item.name,
+                                                  })}#reviews`}
                                                   className="mt-2 inline-flex items-center gap-1 rounded-full bg-peach px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-white"
                                                 >
                                                   <Star
@@ -526,7 +533,7 @@ function OrdersContent() {
                                           <p className="shrink-0 text-sm font-semibold">
                                             {formatPrice(
                                               item.lineTotal,
-                                              locale
+                                              locale,
                                             )}
                                           </p>
                                         </div>
@@ -543,12 +550,12 @@ function OrdersContent() {
                                           {t("deliveredBySeller")}:{" "}
                                           {formatPrice(
                                             group.deliveryFee ?? 0,
-                                            locale
+                                            locale,
                                           )}
                                         </div>
                                       )}
                                   </div>
-                                )
+                                ),
                               )}
                             </div>
                           </div>
@@ -589,7 +596,7 @@ function OrdersContent() {
                                   {t(
                                     detailedOrder.delivery.type === "home"
                                       ? "homeDelivery"
-                                      : "officeDelivery"
+                                      : "officeDelivery",
                                   )}
                                 </p>
 
@@ -630,7 +637,7 @@ function OrdersContent() {
                                   <span>
                                     {formatPrice(
                                       detailedOrder.subtotal,
-                                      locale
+                                      locale,
                                     )}
                                   </span>
                                 </div>
@@ -643,7 +650,7 @@ function OrdersContent() {
                                   <span>
                                     {formatPrice(
                                       detailedOrder.deliveryFee,
-                                      locale
+                                      locale,
                                     )}
                                   </span>
                                 </div>
@@ -711,7 +718,7 @@ function OrdersContent() {
                       >
                         {page}
                       </Button>
-                    )
+                    ),
                   )}
                 </div>
 
