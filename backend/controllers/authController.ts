@@ -598,7 +598,6 @@ export const bulkDeleteSellers = async (
     });
     await Product.deleteMany({ sellerId: { $in: uniqueIds } });
     await deleteReviewsOfProducts(productIds);
-    await Product.deleteMany({ sellerId: { $in: uniqueIds } });
     const result = await User.deleteMany({
       _id: { $in: uniqueIds },
       role: "seller",
