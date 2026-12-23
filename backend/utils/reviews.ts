@@ -30,7 +30,7 @@ export const reviewerName = (fullName: string): string => {
 // ---------------------------------------------------------------------------
 export const findDeliveredOrder = async (
   userId: string | Types.ObjectId,
-  productId: string | Types.ObjectId
+  productId: string | Types.ObjectId,
 ): Promise<{ _id: Types.ObjectId } | null> => {
   const order = await Order.findOne({
     customer: new Types.ObjectId(String(userId)),
@@ -63,7 +63,7 @@ const round = (value: number, digits: number): number => {
 // The numbers shown above the list of reviews (computed from the reviews
 // themselves, so they always agree with the list)
 export const ratingSummary = async (
-  productId: string | Types.ObjectId
+  productId: string | Types.ObjectId,
 ): Promise<RatingSummary> => {
   const rows = await Review.aggregate<{ _id: number; count: number }>([
     { $match: { product: new Types.ObjectId(String(productId)) } },
@@ -91,7 +91,7 @@ export const ratingSummary = async (
 // It COUNTS the reviews again every time (no "+1 / -1" shortcuts): the numbers
 // can never drift, even if two reviews are saved at the same moment.
 export const recomputeProductRating = async (
-  productId: string | Types.ObjectId
+  productId: string | Types.ObjectId,
 ): Promise<{ average: number; count: number }> => {
   const { average, count } = await ratingSummary(productId);
 
@@ -99,8 +99,37 @@ export const recomputeProductRating = async (
     { _id: new Types.ObjectId(String(productId)) },
     { $set: { ratings: average, numReviews: count } },
     // A new rating is not an edit of the product: keep its "updated" date
-    { timestamps: false }
+    { timestamps: false },
   );
 
   return { average, count };
+};
+
+// ---------------------------------------------------------------------------
+// A product was deleted (alone, in a bulk delete, or with its seller): its
+// reviews go with it, so no orphan stays in the database. The product (and its
+// average) no longer exists, so nothing needs recounting.
+// This never throws: the product is already gone, and a failure here must not
+// turn a successful delete into an error. Any leftover is removed later by
+// `scripts/cleanupOrphanReviews.ts --delete`.
+// ---------------------------------------------------------------------------
+const DELETE_CHUNK = 1000;
+
+export const deleteReviewsOfProducts = async (
+  productIds: (string | Types.ObjectId)[],
+): Promise<void> => {
+  try {
+    for (let i = 0; i < productIds.length; i += DELETE_CHUNK) {
+      const chunk = productIds
+        .slice(i, i + DELETE_CHUNK)
+        .map((id) => new Types.ObjectId(String(id)));
+      await Review.deleteMany({ product: { $in: chunk } });
+    }
+  } catch (error) {
+    console.error(
+      "Could not delete the reviews of deleted products " +
+        "(run scripts/cleanupOrphanReviews.ts --delete):",
+      error,
+    );
+  }
 };

@@ -33,6 +33,7 @@ import {
   passwordChangeBlocked,
   PASSWORD_CHANGE_WINDOW,
 } from "./accountController";
+import { deleteReviewsOfProducts } from "../utils/reviews";
 
 // Used to make "unknown email" take as long as "wrong password"
 const DUMMY_HASH = bcrypt.hashSync("not-a-real-password", 10);
@@ -127,7 +128,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
         sendTooMany(
           res,
           "Too many login attempts, please try again in 15 minutes",
-          await secondsLeft(rule.name, rule.value)
+          await secondsLeft(rule.name, rule.value),
         );
         return;
       }
@@ -135,7 +136,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
 
     const fail = async (): Promise<void> => {
       await Promise.all(
-        limits.map((rule) => addHit(rule.name, rule.value, LOGIN_WINDOW_MS))
+        limits.map((rule) => addHit(rule.name, rule.value, LOGIN_WINDOW_MS)),
       );
       res
         .status(401)
@@ -176,7 +177,7 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       const challenge = await issueAuthToken(
         String(user._id),
         "two_factor",
-        user.email
+        user.email,
       );
       res.status(200).json({
         status: "success",
@@ -217,7 +218,7 @@ export const login2fa = async (req: Request, res: Response): Promise<void> => {
       sendTooMany(
         res,
         "Too many attempts, please try again in 15 minutes",
-        await secondsLeft("twofactor-ip", ip)
+        await secondsLeft("twofactor-ip", ip),
       );
       return;
     }
@@ -236,20 +237,18 @@ export const login2fa = async (req: Request, res: Response): Promise<void> => {
     }
     const userId = String(found.user);
 
-    if (
-      (await getCount("twofactor-user", userId)) >= TWO_FACTOR_USER_LIMIT
-    ) {
+    if ((await getCount("twofactor-user", userId)) >= TWO_FACTOR_USER_LIMIT) {
       await AuthToken.deleteOne({ tokenHash });
       sendTooMany(
         res,
         "Too many attempts, please try again in 15 minutes",
-        await secondsLeft("twofactor-user", userId)
+        await secondsLeft("twofactor-user", userId),
       );
       return;
     }
 
     const user = await User.findById(userId).select(
-      "name email role image emailVerified locale isActive twoFactor.enabled"
+      "name email role image emailVerified locale isActive twoFactor.enabled",
     );
     if (
       !user ||
@@ -305,9 +304,8 @@ export const login2fa = async (req: Request, res: Response): Promise<void> => {
 
     const withBackup = result === "ok-backup";
     const left = withBackup
-      ? ((
-          await User.findById(userId).select("+twoFactor.backupCodes").lean()
-        )?.twoFactor?.backupCodes?.length ?? 0)
+      ? ((await User.findById(userId).select("+twoFactor.backupCodes").lean())
+          ?.twoFactor?.backupCodes?.length ?? 0)
       : undefined;
 
     res.status(200).json({
@@ -325,7 +323,7 @@ export const login2fa = async (req: Request, res: Response): Promise<void> => {
 
 export const createSeller = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { name, email, password, image } = req.body;
@@ -369,13 +367,13 @@ export const createSeller = async (
 
 export const getAllSellers = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
     const limit = Math.min(
       100,
-      Math.max(1, Math.floor(Number(req.query.limit)) || 12)
+      Math.max(1, Math.floor(Number(req.query.limit)) || 12),
     );
     const skip = (page - 1) * limit;
 
@@ -417,7 +415,7 @@ export const getAllSellers = async (
 
 export const updateSeller = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id } = req.params;
@@ -495,7 +493,7 @@ const deleteSellerImages = async (sellerIds: string[]) => {
   for (const id of sellerIds) {
     try {
       await cloudinary.api.delete_resources_by_prefix(
-        `phoenix_mall/products/${id}/`
+        `phoenix_mall/products/${id}/`,
       );
     } catch (error) {
       console.error(`Failed to delete images of seller ${id}`, error);
@@ -505,7 +503,7 @@ const deleteSellerImages = async (sellerIds: string[]) => {
 
 export const deleteSeller = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id } = req.params;
@@ -528,11 +526,13 @@ export const deleteSeller = async (
     if (await Order.exists({ "sellerGroups.seller": id })) {
       throw new AppError(
         "This seller has orders and cannot be deleted. Disable the account instead.",
-        409
+        409,
       );
     }
 
+    const productIds = await Product.distinct("_id", { sellerId: id });
     await Product.deleteMany({ sellerId: id });
+    await deleteReviewsOfProducts(productIds);
     await User.findByIdAndDelete(id);
     await deleteSellerImages([String(id)]);
 
@@ -548,7 +548,7 @@ export const deleteSeller = async (
 // Delete several sellers (and their products) at once. Admin only.
 export const bulkDeleteSellers = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { sellerIds } = req.body;
@@ -590,10 +590,14 @@ export const bulkDeleteSellers = async (
     if (await Order.exists({ "sellerGroups.seller": { $in: uniqueIds } })) {
       throw new AppError(
         "Some of the selected sellers have orders and cannot be deleted. Disable them instead.",
-        409
+        409,
       );
     }
-
+    const productIds = await Product.distinct("_id", {
+      sellerId: { $in: uniqueIds },
+    });
+    await Product.deleteMany({ sellerId: { $in: uniqueIds } });
+    await deleteReviewsOfProducts(productIds);
     await Product.deleteMany({ sellerId: { $in: uniqueIds } });
     const result = await User.deleteMany({
       _id: { $in: uniqueIds },
@@ -613,7 +617,7 @@ export const bulkDeleteSellers = async (
 
 export const toggleSellerFeatured = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id } = req.params;
@@ -627,7 +631,7 @@ export const toggleSellerFeatured = async (
     const updatedSeller = await User.findByIdAndUpdate(
       id,
       { isFeatured: !seller.isFeatured },
-      { new: true }
+      { new: true },
     ).select("-password");
 
     res.status(200).json({
@@ -648,7 +652,7 @@ export const toggleSellerFeatured = async (
 export const getMe = async (req: Request, res: Response): Promise<void> => {
   try {
     const user = await User.findById((req as any).user.id).select(
-      "name email role image emailVerified locale"
+      "name email role image emailVerified locale",
     );
 
     if (!user) {
@@ -672,7 +676,7 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
 // PUT /auth/me: a customer or a seller edits HIS OWN name, logo and password
 export const updateMyProfile = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const userId = (req as any).user.id as string;
@@ -765,13 +769,13 @@ export const updateMyProfile = async (
 
 export const getAllCustomers = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
     const limit = Math.min(
       100,
-      Math.max(1, Math.floor(Number(req.query.limit)) || 12)
+      Math.max(1, Math.floor(Number(req.query.limit)) || 12),
     );
     const skip = (page - 1) * limit;
 
@@ -822,7 +826,7 @@ export const getAllCustomers = async (
 
 export const deleteCustomer = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id } = req.params;
@@ -837,7 +841,7 @@ export const deleteCustomer = async (
     if (await Order.exists({ customer: id })) {
       throw new AppError(
         "This customer has orders and cannot be deleted. Disable the account instead.",
-        409
+        409,
       );
     }
 
@@ -857,7 +861,7 @@ export const deleteCustomer = async (
 //    or { all: true }           -> every customer
 export const bulkDeleteCustomers = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { customerIds, all } = req.body;
@@ -914,7 +918,7 @@ export const bulkDeleteCustomers = async (
     if (await Order.exists({ customer: { $in: uniqueIds } })) {
       throw new AppError(
         "Some of the selected customers have orders and cannot be deleted. Disable them instead.",
-        409
+        409,
       );
     }
 
@@ -947,13 +951,13 @@ const setAccountActive =
       const user = await User.findOneAndUpdate(
         { _id: id, role },
         { isActive },
-        { new: true }
+        { new: true },
       ).select("-password");
 
       if (!user) {
         throw new AppError(
           role === "seller" ? "Seller not found" : "Customer not found",
-          404
+          404,
         );
       }
 
@@ -973,7 +977,7 @@ const setAccountActive =
             link: "/seller",
             // no lang: written in the seller's own language
             mail: {},
-          })
+          }),
         );
       }
 

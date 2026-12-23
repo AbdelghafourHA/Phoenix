@@ -21,6 +21,7 @@ import { expandSearchQuery } from "../utils/aiSearch";
 import { isGeminiConfigured } from "../utils/gemini";
 import { getDisabledSellerIds } from "../utils/disabledSellers";
 import { inspectVideo } from "../utils/productMedia";
+import { deleteReviewsOfProducts } from "../utils/reviews";
 
 // Every image a product uses: its main images + the images of all its variants.
 const collectImages = (product: {
@@ -49,7 +50,7 @@ const collectMedia = (product: {
 // (another seller's image, an external site...), or undefined if all are fine.
 export const findForeignImage = (
   images: Iterable<string>,
-  ownerIds: string[]
+  ownerIds: string[],
 ): string | undefined =>
   [...images].find((img) => !ownerIds.some((id) => isOwnUpload(img, id)));
 
@@ -78,7 +79,7 @@ const isNewProduct = (createdAt?: Date | string): boolean =>
 // the variant on the product page.
 const getQuickAdd = (
   options?: unknown[],
-  variants?: { sku: string; stock: number }[]
+  variants?: { sku: string; stock: number }[],
 ): { sku: string; stock: number } | null =>
   (options?.length ?? 0) === 0 && variants && variants.length === 1
     ? { sku: variants[0].sku, stock: variants[0].stock }
@@ -89,9 +90,9 @@ const enrichProductWithDiscount = <
     basePrice: number;
     discount?: DiscountInfo | null;
     variants?: { price: number; [key: string]: any }[];
-  }
+  },
 >(
-  product: T
+  product: T,
 ) => {
   const discountStatus = getDiscountStatus(product.discount);
   const isDiscountActive = discountStatus === "active";
@@ -120,7 +121,7 @@ const enrichProductWithDiscount = <
 //  - the sub-category must be active and belong to that category
 const checkCategories = async (
   categoryId: string,
-  subCategoryId?: string | null
+  subCategoryId?: string | null,
 ): Promise<string | null> => {
   const main = await Category.findOne({
     _id: categoryId,
@@ -145,7 +146,7 @@ const checkCategories = async (
 
 export const createProduct = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const sellerId = (req as any).user.id;
@@ -162,7 +163,7 @@ export const createProduct = async (
 
     const categoryError = await checkCategories(
       productData.category,
-      productData.subCategory
+      productData.subCategory,
     );
     if (categoryError) {
       res.status(400).json({ status: "error", message: categoryError });
@@ -184,7 +185,7 @@ export const createProduct = async (
       audience: productData.audience || null,
       status: getStatusFromStock(
         productData.status ?? "active",
-        productData.variants
+        productData.variants,
       ),
       sellerId,
     });
@@ -211,7 +212,7 @@ const brandRegex = (brand: string) =>
 // (in another product) with a different spelling, reuse that spelling.
 export const canonicalBrand = async (
   brand: string,
-  excludeProductId?: string
+  excludeProductId?: string,
 ): Promise<string> => {
   const existing = await Product.findOne({
     brand: brandRegex(brand),
@@ -245,7 +246,7 @@ const getCategoryNames = async () => {
     id: category._id,
     isSub: !!category.parent,
     key: normalizeSearchText(
-      `${category.name.ar} ${category.name.fr} ${category.name.en}`
+      `${category.name.ar} ${category.name.fr} ${category.name.en}`,
     ),
   }));
   categoryNamesCache = { at: Date.now(), items };
@@ -392,13 +393,13 @@ const toObjectId = (id: unknown) => new Types.ObjectId(String(id));
 
 export const getAllProducts = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
     const limit = Math.min(
       100,
-      Math.max(1, Math.floor(Number(req.query.limit)) || 15)
+      Math.max(1, Math.floor(Number(req.query.limit)) || 15),
     );
     const skip = (page - 1) * limit;
 
@@ -475,7 +476,7 @@ export const getAllProducts = async (
     if (req.query.category) {
       Object.assign(
         filter,
-        await categoryFilterFromSlug(String(req.query.category))
+        await categoryFilterFromSlug(String(req.query.category)),
       );
     }
     if (req.query.audience && AUDIENCES.includes(String(req.query.audience))) {
@@ -518,7 +519,7 @@ export const getAllProducts = async (
             { "discount.endsAt": null },
             { "discount.endsAt": { $gt: now } },
           ],
-        }
+        },
       );
     }
 
@@ -558,7 +559,7 @@ export const getAllProducts = async (
             if (alternatives.length > 0) {
               const extra = (
                 await Promise.all(
-                  alternatives.map((phrase) => buildSearchCondition(phrase))
+                  alternatives.map((phrase) => buildSearchCondition(phrase)),
                 )
               ).filter((condition) => condition !== null);
               if (extra.length > 0) {
@@ -641,9 +642,9 @@ export const getAllProducts = async (
         // Total units over all variants (the seller's table shows it)
         totalStock: (variants ?? []).reduce(
           (sum: number, variant: { stock: number }) => sum + variant.stock,
-          0
+          0,
         ),
-      })
+      }),
     );
 
     const totalPages = Math.ceil(totalProducts / limit);
@@ -687,7 +688,7 @@ export const getBrands = async (req: Request, res: Response): Promise<void> => {
     if (req.query.category) {
       Object.assign(
         match,
-        await categoryFilterFromSlug(String(req.query.category))
+        await categoryFilterFromSlug(String(req.query.category)),
       );
     }
 
@@ -721,7 +722,7 @@ export const getBrands = async (req: Request, res: Response): Promise<void> => {
 
 export const getSingleProduct = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id } = req.params;
@@ -739,7 +740,7 @@ export const getSingleProduct = async (
 
     // A disabled seller's products are not for sale: only the admin can open them
     const productOwnerId = String(
-      (product.sellerId as any)?._id ?? product.sellerId
+      (product.sellerId as any)?._id ?? product.sellerId,
     );
     const reqUser = (req as any).user as { role: string } | undefined;
     if (reqUser?.role !== "super-admin") {
@@ -757,7 +758,7 @@ export const getSingleProduct = async (
         | { id: string; role: string }
         | undefined;
       const ownerId = String(
-        (product.sellerId as any)?._id ?? product.sellerId
+        (product.sellerId as any)?._id ?? product.sellerId,
       );
       const canSee =
         !!user && (user.role === "super-admin" || user.id === ownerId);
@@ -781,7 +782,7 @@ export const getSingleProduct = async (
 
 export const updateProduct = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id } = req.params;
@@ -857,7 +858,7 @@ export const updateProduct = async (
       updates.brand !== undefined ||
       Object.keys(updates).some(
         (key) =>
-          key.startsWith("description.") || key.startsWith("nameTranslations.")
+          key.startsWith("description.") || key.startsWith("nameTranslations."),
       )
     ) {
       updates.searchKey = buildSearchKey({
@@ -885,9 +886,9 @@ export const updateProduct = async (
         updates.subCategory !== undefined
           ? updates.subCategory
           : updates.category !== undefined &&
-            updates.category !== product.category.toString()
-          ? null
-          : product.subCategory?.toString() ?? null;
+              updates.category !== product.category.toString()
+            ? null
+            : (product.subCategory?.toString() ?? null);
 
       const categoryChanged =
         newCategory !== product.category.toString() ||
@@ -914,7 +915,7 @@ export const updateProduct = async (
       const prices: number[] = [
         updates.basePrice ?? product.basePrice,
         ...(updates.variants ?? product.variants).map(
-          (variant: { price: number }) => variant.price
+          (variant: { price: number }) => variant.price,
         ),
       ];
       if (prices.some((price) => fixedValue >= price)) {
@@ -932,7 +933,7 @@ export const updateProduct = async (
     // difference is applied on top of the live stock, so those orders are kept.
     if (updates.variants) {
       const liveStock = new Map<string, number>(
-        product.variants.map((v) => [v.sku, v.stock] as [string, number])
+        product.variants.map((v) => [v.sku, v.stock] as [string, number]),
       );
       updates.variants = updates.variants.map((variant: any) => {
         const { stockBase, ...rest } = variant;
@@ -948,7 +949,7 @@ export const updateProduct = async (
     // Status follows the stock (draft stays draft)
     updates.status = getStatusFromStock(
       updates.status ?? product.status,
-      updates.variants ?? product.variants
+      updates.variants ?? product.variants,
     );
 
     // A product without any image (e.g. created by a CSV import) stays a draft
@@ -985,7 +986,7 @@ export const updateProduct = async (
     const updatedProduct = await Product.findOneAndUpdate(
       { _id: id, updatedAt: (product as any).updatedAt },
       { $set: updates },
-      { new: true, runValidators: true }
+      { new: true, runValidators: true },
     ).lean();
 
     if (!updatedProduct) {
@@ -1006,7 +1007,7 @@ export const updateProduct = async (
     //    not send (e.g. variants) keep their images.
     const imagesAfter = collectImages(updatedProduct);
     const removedImages = [...imagesBefore].filter(
-      (img) => !imagesAfter.has(img)
+      (img) => !imagesAfter.has(img),
     );
     // A replaced or removed video is deleted as well
     if (product.video?.url && product.video.url !== updatedProduct.video?.url) {
@@ -1031,7 +1032,7 @@ export const updateProduct = async (
 // opening the full edit page. Body: { adjustments: [{ sku, delta }] }
 export const adjustProductStock = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id } = req.params;
@@ -1053,7 +1054,7 @@ export const adjustProductStock = async (
     if (!isSuperAdmin && product.sellerId.toString() !== currentUserId) {
       throw new AppError(
         "Unauthorized: You can only edit your own products",
-        403
+        403,
       );
     }
 
@@ -1080,14 +1081,14 @@ export const adjustProductStock = async (
           adjustments.map(({ delta }, index) => [
             `variants.$[v${index}].stock`,
             delta,
-          ])
+          ]),
         ),
       },
       {
         arrayFilters: adjustments.map(({ sku }, index) => ({
           [`v${index}.sku`]: sku,
         })),
-      }
+      },
     );
 
     if (result.matchedCount === 0) {
@@ -1095,7 +1096,7 @@ export const adjustProductStock = async (
       // changed (an order, another tab) and is now too low for this removal
       throw new AppError(
         "Not enough stock to remove that amount. Please refresh and try again.",
-        409
+        409,
       );
     }
 
@@ -1118,7 +1119,7 @@ export const adjustProductStock = async (
 
       const changed = await Product.updateOne(
         { _id: id, status: saved.status },
-        { $set: { status } }
+        { $set: { status } },
       );
       if (changed.modifiedCount === 1) {
         saved = { ...saved, status };
@@ -1144,7 +1145,7 @@ export const adjustProductStock = async (
 
 export const deleteProduct = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id } = req.params;
@@ -1172,6 +1173,7 @@ export const deleteProduct = async (
     // Delete from the database FIRST, then clean up Cloudinary.
     // If Cloudinary fails we only keep a stray image, never a product with broken images.
     await Product.findByIdAndDelete(id);
+    await deleteReviewsOfProducts([product._id]);
     await deleteImagesFromCloudinary(collectMedia(product), [
       product.sellerId.toString(),
       currentUserId,
@@ -1189,7 +1191,7 @@ export const deleteProduct = async (
 
 export const bulkDeleteProducts = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { productIds, categoryId, all } = req.body;
@@ -1204,7 +1206,7 @@ export const bulkDeleteProducts = async (
     if ([hasProductIds, hasCategoryId, hasAll].filter(Boolean).length !== 1) {
       throw new AppError(
         "Provide exactly one of: productIds, categoryId or all",
-        400
+        400,
       );
     }
 
@@ -1259,7 +1261,7 @@ export const bulkDeleteProducts = async (
     if (expectedCount !== null && products.length !== expectedCount) {
       throw new AppError(
         "Some products were not found, are not yours, or were already deleted",
-        404
+        404,
       );
     }
 
@@ -1267,6 +1269,7 @@ export const bulkDeleteProducts = async (
     const result = await Product.deleteMany({
       _id: { $in: products.map((product) => product._id) },
     });
+    await deleteReviewsOfProducts(products.map((product) => product._id));
 
     // Collect all main and variant images
     const images = new Set<string>();
@@ -1304,7 +1307,7 @@ export const bulkDeleteProducts = async (
 // Sellers can only change their own products; the admin can change any.
 export const bulkUpdateProductStatus = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { productIds, status } = req.body;
@@ -1341,7 +1344,7 @@ export const bulkUpdateProductStatus = async (
     if (products.length !== uniqueIds.length) {
       throw new AppError(
         "Some products were not found or have been deleted",
-        404
+        404,
       );
     }
 
@@ -1359,7 +1362,7 @@ export const bulkUpdateProductStatus = async (
     if (status === "draft") {
       await Product.updateMany(
         { _id: { $in: uniqueIds } },
-        { $set: { status: "draft" } }
+        { $set: { status: "draft" } },
       );
     } else {
       // Publishing a product with no stock makes it "out_of_stock", not "active"
@@ -1375,11 +1378,11 @@ export const bulkUpdateProductStatus = async (
       await Promise.all([
         Product.updateMany(
           { _id: { $in: inStockIds } },
-          { $set: { status: "active" } }
+          { $set: { status: "active" } },
         ),
         Product.updateMany(
           { _id: { $in: outOfStockIds } },
-          { $set: { status: "out_of_stock" } }
+          { $set: { status: "out_of_stock" } },
         ),
       ]);
     }
@@ -1399,7 +1402,7 @@ export const bulkUpdateProductStatus = async (
 
 export const applyDiscount = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const sellerId = (req as any).user.id;
@@ -1413,7 +1416,7 @@ export const applyDiscount = async (
     if ([hasProductIds, hasCategoryId, hasAll].filter(Boolean).length !== 1) {
       throw new AppError(
         "Provide exactly one of: productIds, categoryId or all",
-        400
+        400,
       );
     }
 
@@ -1466,7 +1469,7 @@ export const applyDiscount = async (
       if (discount.type === "percentage" && discount.value > MAX_PERCENTAGE) {
         throw new AppError(
           `Percentage discount cannot exceed ${MAX_PERCENTAGE}%`,
-          400
+          400,
         );
       }
 
@@ -1490,7 +1493,7 @@ export const applyDiscount = async (
       if (startsAt && endsAt && endsAt <= startsAt) {
         throw new AppError(
           "Discount end date must be after its start date",
-          400
+          400,
         );
       }
 
@@ -1509,7 +1512,7 @@ export const applyDiscount = async (
     }
 
     const products = await Product.find(filter).select(
-      "_id basePrice variants.price"
+      "_id basePrice variants.price",
     );
 
     if (products.length === 0) {
@@ -1531,7 +1534,7 @@ export const applyDiscount = async (
       if (invalidProduct) {
         throw new AppError(
           "The fixed discount must be lower than every affected product and variant price",
-          400
+          400,
         );
       }
     }
@@ -1539,7 +1542,7 @@ export const applyDiscount = async (
     await Product.updateMany(
       { _id: { $in: products.map((product) => product._id) }, sellerId },
       { $set: { discount: cleanDiscount } },
-      { runValidators: true }
+      { runValidators: true },
     );
 
     res.status(200).json({
@@ -1556,7 +1559,7 @@ export const applyDiscount = async (
 
 export const toggleProductFeatured = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id } = req.params;
@@ -1572,7 +1575,7 @@ export const toggleProductFeatured = async (
     const updatedProduct = await Product.findByIdAndUpdate(
       id,
       { isFeatured: !product.isFeatured },
-      { new: true }
+      { new: true },
     );
 
     res.status(200).json({
@@ -1592,7 +1595,7 @@ export const toggleProductFeatured = async (
 // included). The discount dialog only offers these categories.
 export const getMyCategoryIds = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const match = {
