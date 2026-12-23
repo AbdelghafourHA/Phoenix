@@ -15,6 +15,10 @@ import {
 
 const currentUser = (req: Request) => (req as AuthRequest).user!;
 
+// Express 5 types a route parameter as string | string[]. Ours are always one
+// string (the routes check them with validateObjectId).
+const param = (req: Request, name: string): string => String(req.params[name]);
+
 const DEFAULT_LIMIT = 10;
 const MAX_LIMIT = 30;
 
@@ -71,16 +75,16 @@ const afterChange = async (productId: string) => {
 // ---------------------------------------------------------------------------
 export const getProductReviews = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
-    const productId = req.params.productId;
+    const productId = param(req, "productId");
     await loadVisibleProduct(productId);
 
     const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
     const limit = Math.min(
       MAX_LIMIT,
-      Math.max(1, Math.floor(Number(req.query.limit)) || DEFAULT_LIMIT)
+      Math.max(1, Math.floor(Number(req.query.limit)) || DEFAULT_LIMIT),
     );
     const sort = SORTS[String(req.query.sort)] ?? SORTS.newest;
 
@@ -116,11 +120,11 @@ export const getProductReviews = async (
 // ---------------------------------------------------------------------------
 export const getMyReview = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id: userId } = currentUser(req);
-    const productId = req.params.productId;
+    const productId = param(req, "productId");
 
     const [review, order] = await Promise.all([
       Review.findOne({ product: productId, user: userId })
@@ -147,11 +151,11 @@ export const getMyReview = async (
 // ---------------------------------------------------------------------------
 export const createReview = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id: userId } = currentUser(req);
-    const productId = req.params.productId;
+    const productId = param(req, "productId");
     const { rating, comment } = req.body as { rating: number; comment: string };
 
     const product = await loadVisibleProduct(productId);
@@ -161,7 +165,7 @@ export const createReview = async (
     if (!order) {
       throw new AppError(
         "You can review a product only after it was delivered to you",
-        403
+        403,
       );
     }
 
@@ -195,7 +199,7 @@ export const createReview = async (
         type: "seller_new_review",
         params: { productName: product.name, rating },
         link: `/products/${productId}#reviews`,
-      })
+      }),
     );
 
     res.status(201).json({
@@ -213,17 +217,17 @@ export const createReview = async (
 // ---------------------------------------------------------------------------
 export const updateMyReview = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id: userId } = currentUser(req);
-    const productId = req.params.productId;
+    const productId = param(req, "productId");
     const { rating, comment } = req.body as { rating: number; comment: string };
 
     const review = await Review.findOneAndUpdate(
       { product: productId, user: userId },
       { $set: { rating, comment } },
-      { new: true }
+      { new: true },
     ).lean();
     if (!review) throw new AppError("Review not found", 404);
 
@@ -244,11 +248,11 @@ export const updateMyReview = async (
 // ---------------------------------------------------------------------------
 export const deleteMyReview = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const { id: userId } = currentUser(req);
-    const productId = req.params.productId;
+    const productId = param(req, "productId");
 
     const deleted = await Review.findOneAndDelete({
       product: productId,
@@ -274,10 +278,11 @@ export const deleteMyReview = async (
 // ---------------------------------------------------------------------------
 export const deleteReviewAsAdmin = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
-    const { productId, reviewId } = req.params;
+    const productId = param(req, "productId");
+    const reviewId = param(req, "reviewId");
 
     const deleted = await Review.findOneAndDelete({
       _id: reviewId,
